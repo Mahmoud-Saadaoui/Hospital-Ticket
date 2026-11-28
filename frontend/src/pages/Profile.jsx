@@ -25,8 +25,8 @@ const ACCEPTED_IMAGE_TYPES = [
 
 const Profile = () => {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const updateUser = useUpdateUser();
+  const { user, updateUser: updateAuthUser } = useAuth();
+  const updateUserMutation = useUpdateUser();
   const uploadUserImage = useUploadUserImage();
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
@@ -58,7 +58,7 @@ const Profile = () => {
     setLocalError("");
 
     try {
-      await updateUser.mutateAsync({
+      await updateUserMutation.mutateAsync({
         userId: user.id,
         payload: { name, email, phone, password },
       });
@@ -90,7 +90,11 @@ const Profile = () => {
 
     try {
       const response = await uploadUserImage.mutateAsync(file);
-      setProfilePhoto(response?.data?.profilePhoto?.url || profilePhoto);
+      const nextProfilePhoto = response?.data?.profilePhoto;
+      setProfilePhoto(nextProfilePhoto?.url || profilePhoto);
+      if (nextProfilePhoto) {
+        updateAuthUser({ profilePhoto: nextProfilePhoto });
+      }
     } catch (error) {
       setLocalError(getApiError(error, t("errors.generic")).message);
     }
@@ -194,7 +198,7 @@ const Profile = () => {
 
                 <LoadingButton
                   type="submit"
-                  loading={updateUser.isPending}
+                  loading={updateUserMutation.isPending}
                 >
                   {t("common.save")}
                 </LoadingButton>

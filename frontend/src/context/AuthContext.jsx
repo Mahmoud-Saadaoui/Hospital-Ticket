@@ -12,6 +12,7 @@ import {
 import { AuthContext } from "./AuthContext.js";
 
 const AUTH_USER_KEY = "hospital-ticket-user";
+let initialRefreshPromise = null;
 
 const getUserFromResponse = (response) => {
   const data = response?.data;
@@ -30,7 +31,9 @@ const getUserFromResponse = (response) => {
 
 const readStoredUser = () => {
   try {
-    const storedUser = sessionStorage.getItem(AUTH_USER_KEY);
+    const storedUser =
+      localStorage.getItem(AUTH_USER_KEY) ||
+      sessionStorage.getItem(AUTH_USER_KEY);
     return storedUser ? JSON.parse(storedUser) : null;
   } catch {
     return null;
@@ -39,14 +42,16 @@ const readStoredUser = () => {
 
 const storeUser = (user) => {
   if (user) {
-    sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    sessionStorage.removeItem(AUTH_USER_KEY);
   } else {
+    localStorage.removeItem(AUTH_USER_KEY);
     sessionStorage.removeItem(AUTH_USER_KEY);
   }
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(readStoredUser);
   const [accessToken, setAccessTokenState] = useState(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [authError, setAuthError] = useState(null);
@@ -58,8 +63,28 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((userUpdates) => {
+    setUser((currentUser) => {
+      const nextUser = currentUser
+        ? { ...currentUser, ...userUpdates }
+        : currentUser;
+
+      if (nextUser) {
+        storeUser(nextUser);
+      }
+
+      return nextUser;
+    });
+  }, []);
+
   const refreshSession = useCallback(async () => {
-    const response = await refreshRequest();
+    if (!initialRefreshPromise) {
+      initialRefreshPromise = refreshRequest().finally(() => {
+        initialRefreshPromise = null;
+      });
+    }
+
+    const response = await initialRefreshPromise;
     const accessToken = response?.data?.accessToken;
 
     if (!accessToken) {
@@ -164,6 +189,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    updateUser,
     refreshSession,
   }), [
     user,
@@ -173,6 +199,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    updateUser,
     refreshSession,
   ]);
 
