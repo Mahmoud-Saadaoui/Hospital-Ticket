@@ -8,6 +8,10 @@ const {
 const fs = require("fs");
 const httpStatusText = require("../utils/httpStatusText");
 const AllowedSpecialties = require("../utils/specialties");
+const { normalizePhone } = require("../utils/normalizePhone");
+
+// Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
+const DEFAULT_PHONE_COUNTRY = "TN";
 
 const getPagination = (req) => {
   const requestedPage = Number.parseInt(req.query.page, 10);
@@ -35,6 +39,46 @@ const buildPagination = (page, limit, total) => ({
   hasPreviousPage: page > 1,
 });
 
+// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
+const fail = (res, status, title, code) =>
+  res.status(status).json({
+    status: httpStatusText.FAIL,
+    data: { title, code },
+  });
+
+const sendDoctorConflict = (res, field) =>
+  field === "email"
+    ? fail(res, 409, "Doctor email already exists", "DOCTOR_EMAIL_EXISTS")
+    : fail(res, 409, "Doctor phone already exists", "DOCTOR_PHONE_EXISTS");
+
+// Gère les erreurs MongoDB/Mongoose communes à la création et à la modification.
+// Retourne true si l'erreur a été traitée.
+const handleDoctorWriteError = (error, res) => {
+  // Collision d'index unique (notamment en cas de requêtes concurrentes)
+  if (error.code === 11000) {
+    const field = Object.keys(error.keyPattern || error.keyValue || {})[0];
+    if (field === "email" || field === "phone") {
+      sendDoctorConflict(res, field);
+      return true;
+    }
+  }
+
+  if (error.name === "ValidationError") {
+    const firstMessage =
+      Object.values(error.errors || {})[0]?.message || "Validation error";
+    fail(res, 400, firstMessage, "VALIDATION_ERROR");
+    return true;
+  }
+
+  // Identifiant invalide (ex: /doctors/abc)
+  if (error.name === "CastError" && error.path === "_id") {
+    fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
+    return true;
+  }
+
+  return false;
+};
+
 /**
  *
  * @desc Create New Doctor
@@ -47,45 +91,42 @@ const createDoctor = async (req, res, next) => {
     // Idéalement à factoriser dans un middleware isAdmin réutilisable
     const creator = await User.findById(req.userId);
     if (!creator || creator.isAdmin !== true) {
-      return res.status(403).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Only admin can create Doctor",
-        },
-      });
+      return fail(res, 403, "Only admin can create Doctor", "FORBIDDEN");
     }
 
-    const { fullName, specialty, phone, bio } = req.body;
+    const { fullName, specialty, bio } = req.body;
     const email =
       typeof req.body.email === "string"
         ? req.body.email.trim().toLowerCase()
         : "";
 
-    if (!fullName || !email || !phone || !specialty) {
-      return res.status(400).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "All fields are required",
-        },
-      });
+    if (!fullName || !email || !req.body.phone || !specialty) {
+      return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+    }
+
+    const phone = normalizePhone(
+      req.body.phone,
+      req.body.country || DEFAULT_PHONE_COUNTRY
+    );
+    if (!phone) {
+      return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
     }
 
     if (!AllowedSpecialties.includes(specialty)) {
-      return res.status(400).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Specialization is not allowed",
-        },
-      });
+      return fail(
+        res,
+        400,
+        "Specialization is not allowed",
+        "SPECIALTY_NOT_ALLOWED"
+      );
     }
 
     const existingDoctor = await Doctor.findOne({ $or: [{ email }, { phone }] });
     if (existingDoctor) {
-      const emailTaken = existingDoctor.email === email;
-      return res.status(409).json({
-        status: httpStatusText.FAIL,
-        data: { title: "Doctor email already exists", code: "DOCTOR_EXISTS" }
-      });
+      return sendDoctorConflict(
+        res,
+        existingDoctor.email === email ? "email" : "phone"
+      );
     }
 
     const doctor = await Doctor.create({
@@ -103,30 +144,7 @@ const createDoctor = async (req, res, next) => {
       },
     });
   } catch (error) {
-    // Gère les collisions d'index unique (notamment en cas de requêtes concurrentes)
-    if (
-      error.code === 11000 &&
-      (error.keyPattern?.email || error.keyValue?.email)
-    ) {
-      return res.status(409).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Doctor email already exists",
-        },
-      });
-    }
-
-    if (error.name === "ValidationError") {
-      const firstMessage =
-        Object.values(error.errors || {})[0]?.message || "Validation error";
-      return res.status(400).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: firstMessage,
-        },
-      });
-    }
-
+    if (handleDoctorWriteError(error, res)) return;
     return next(error);
   }
 };
@@ -166,12 +184,7 @@ const getAllDoctor = async (req, res) => {
 const getDoctorById = async (req, res) => {
   const doctor = await Doctor.findById(req.params.id);
   if (!doctor) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "doctor not found",
-      },
-    });
+    return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
   }
   res.status(200).json({
     status: httpStatusText.SUCCESS,
@@ -195,12 +208,7 @@ const getDoctorPatients = async (req, res) => {
     select: "fullName email phone",
   });
   if (!doctor) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "doctor not found",
-      },
-    });
+    return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
   }
   res.status(200).json({
     status: httpStatusText.SUCCESS,
@@ -257,12 +265,7 @@ const getDoctorsBySpecialty = async (req, res) => {
 const getSpecialties = async (req, res) => {
   const specialties = await Doctor.distinct("specialty");
   if (!specialties.length) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        doctor: "Add specialty first",
-      },
-    });
+    return fail(res, 404, "Add specialty first", "NO_SPECIALTIES");
   }
 
   res.status(200).json({
@@ -281,37 +284,82 @@ const getSpecialties = async (req, res) => {
  * @access private (only Admin)
  */
 
-const updateDoctor = async (req, res) => {
+const updateDoctor = async (req, res, next) => {
   try {
+    // Droits d'abord, pour ne rien révéler à un non-admin
+    if (req.isAdmin !== true) {
+      return fail(res, 403, "you are not authorized", "FORBIDDEN");
+    }
+
     const doctorId = req.params.id;
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
-      return res.status(404).json({
-        status: httpStatusText.FAIL,
-        data: {
-          doctor: "doctor not found",
-        },
-      });
+      return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
     }
-    if (req.isAdmin !== true) {
-      return res.status(404).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "you are not authorized",
-        },
-      });
+
+    // On ne modifie que les champs envoyés
+    const updates = {};
+
+    if (req.body.fullName !== undefined) updates.fullName = req.body.fullName;
+    if (req.body.bio !== undefined) updates.bio = req.body.bio;
+
+    if (req.body.specialty !== undefined) {
+      if (!AllowedSpecialties.includes(req.body.specialty)) {
+        return fail(
+          res,
+          400,
+          "Specialization is not allowed",
+          "SPECIALTY_NOT_ALLOWED"
+        );
+      }
+      updates.specialty = req.body.specialty;
     }
+
+    if (req.body.email !== undefined) {
+      const email =
+        typeof req.body.email === "string"
+          ? req.body.email.trim().toLowerCase()
+          : "";
+      if (!email) {
+        return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+      }
+      updates.email = email;
+    }
+
+    if (req.body.phone !== undefined) {
+      const phone = normalizePhone(
+        req.body.phone,
+        req.body.country || DEFAULT_PHONE_COUNTRY
+      );
+      if (!phone) {
+        return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
+      }
+      updates.phone = phone;
+    }
+
+    // Doublons : on exclut le médecin qu'on est en train de modifier
+    const conflictFilters = [];
+    if (updates.email) conflictFilters.push({ email: updates.email });
+    if (updates.phone) conflictFilters.push({ phone: updates.phone });
+
+    if (conflictFilters.length) {
+      const existingDoctor = await Doctor.findOne({
+        _id: { $ne: doctorId },
+        $or: conflictFilters,
+      });
+      if (existingDoctor) {
+        return sendDoctorConflict(
+          res,
+          updates.email && existingDoctor.email === updates.email
+            ? "email"
+            : "phone"
+        );
+      }
+    }
+
     const updatedDoctor = await Doctor.findByIdAndUpdate(
       doctorId,
-      {
-        $set: {
-          fullName: req.body.fullName,
-          specialty: req.body.specialty,
-          email: req.body.email,
-          phone: req.body.phone,
-          bio: req.body.bio,
-        },
-      },
+      { $set: updates },
       { new: true, runValidators: true, context: "query" }
     );
 
@@ -322,10 +370,8 @@ const updateDoctor = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({
-      status: httpStatusText.ERROR,
-      message: error.message,
-    });
+    if (handleDoctorWriteError(error, res)) return;
+    return next(error);
   }
 };
 
@@ -336,26 +382,18 @@ const updateDoctor = async (req, res) => {
  * @method DELETE
  * @access private (only Admin)
  */
-const deleteDoctor = async (req, res) => {
+const deleteDoctor = async (req, res, next) => {
   try {
+    if (req.isAdmin !== true) {
+      return fail(res, 403, "you are not authorized", "FORBIDDEN");
+    }
+
     const doctorId = req.params.id;
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
-      return res.status(404).json({
-        status: httpStatusText.FAIL,
-        data: {
-          doctor: "doctor not found",
-        },
-      });
+      return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
     }
-    if (req.isAdmin !== true) {
-      return res.status(404).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "you are not authorized",
-        },
-      });
-    }
+
     await Doctor.findByIdAndDelete(doctorId);
 
     res.status(200).json({
@@ -365,10 +403,8 @@ const deleteDoctor = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({
-      status: httpStatusText.ERROR,
-      message: error.message,
-    });
+    if (handleDoctorWriteError(error, res)) return;
+    return next(error);
   }
 };
 
@@ -384,20 +420,10 @@ const profilePhotoUpload = async (req, res) => {
   //GET doctor from db
   const doctor = await Doctor.findById(req.params.id);
   if (!doctor) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "doctor not found",
-      },
-    });
+    return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
   }
   if (!req.file) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Send a photo",
-      },
-    });
+    return fail(res, 400, "Send a photo", "NO_PHOTO");
   }
   //GET img path
   const imagepath = path.join(__dirname, `../images/${req.file.filename}`);

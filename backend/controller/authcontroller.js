@@ -11,6 +11,13 @@ const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
+// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
+const fail = (res, status, title, code) =>
+  res.status(status).json({
+    status: httpStatusText.FAIL,
+    data: { title, code },
+  });
+
 /**
  *
  * @desc register
@@ -18,64 +25,62 @@ const cookieOptions = {
  * @method POST
  * @access public
  */
-const register = async (req, res) => {
-  const { name, email, password, phone } = req.body;
-  if (!name || !email || !phone || !password) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "All fieldes are required",
-      },
+const register = async (req, res, next) => {
+  try {
+    const { name, email, password, phone } = req.body;
+    if (!name || !email || !phone || !password) {
+      return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+    }
+    const foundUser = await User.findOne({ email }).exec();
+    if (foundUser) {
+      return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
+    }
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = await User.create({
+      name,
+      email,
+      phone,
+      password: hashedPassword,
+      isAdmin: false,
     });
-  }
-  const foundUser = await User.findOne({ email }).exec();
-  if (foundUser) {
-    return res.status(409).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "User already exists",
+    const accessToken = jwt.sign(
+      {
+        userInfo: {
+          id: user._id,
+          isAdmin: user.isAdmin,
+        },
       },
-    });
-  }
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const user = await User.create({
-    name,
-    email,
-    phone,
-    password: hashedPassword,
-    isAdmin: false,
-  });
-  const accessToken = jwt.sign(
-    {
-      userInfo: {
-        id: user._id,
+      process.env.ACCESS_TOKEN_SECRET,
+      { expiresIn: "15m" }
+    );
+    const refreshToken = jwt.sign(
+      {
+        userInfo: {
+          id: user._id,
+          isAdmin: user.isAdmin,
+        },
+      },
+      process.env.REFRESH_TOKEN_SECRET,
+      { expiresIn: "7d" }
+    );
+    res.cookie("jwt", refreshToken, cookieOptions);
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: {
+        accessToken,
+        id: user.id,
+        name: user.name,
+        email: user.email,
         isAdmin: user.isAdmin,
       },
-    },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: "15m" }
-  );
-  const refreshToken = jwt.sign(
-    {
-      userInfo: {
-        id: user._id,
-        isAdmin: user.isAdmin,
-      },
-    },
-    process.env.REFRESH_TOKEN_SECRET,
-    { expiresIn: "7d" }
-  );
-  res.cookie("jwt", refreshToken, cookieOptions);
-  res.json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      accessToken,
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      isAdmin: user.isAdmin,
-    },
-  });
+    });
+  } catch (error) {
+    // Deux inscriptions simultanées avec le même email (si l'index unique existe sur User.email)
+    if (error.code === 11000) {
+      return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
+    }
+    return next(error);
+  }
 };
 
 /**
@@ -88,31 +93,16 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "All fieldes are required",
-      },
-    });
+    return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
   }
   const foundUser = await User.findOne({ email }).select("+password").exec();
   if (!foundUser) {
-    return res.status(401).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Invalid credentials",
-      },
-    });
+    return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
   const match = await bcrypt.compare(password, foundUser.password);
 
   if (!match) {
-    return res.status(401).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Invalid credentials",
-      },
-    });
+    return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
 
   const accessToken = jwt.sign(
@@ -158,44 +148,24 @@ const login = async (req, res) => {
 
 const refresh = async (req, res) => {
   const cookies = req.cookies;
-  if (!cookies.jwt) {
-    return res.status(401).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Unauthorized",
-      },
-    });
+  if (!cookies?.jwt) {
+    return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
   const refreshToken = cookies.jwt;
   let decoded;
   try {
     decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
   } catch {
-    return res.status(403).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Forbidden",
-      },
-    });
+    return fail(res, 403, "Forbidden", "FORBIDDEN");
   }
 
   if (!decoded?.userInfo?.id) {
-    return res.status(403).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Forbidden",
-      },
-    });
+    return fail(res, 403, "Forbidden", "FORBIDDEN");
   }
 
   const foundUser = await User.findById(decoded.userInfo.id).exec();
   if (!foundUser) {
-    return res.status(401).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Unauthorized",
-      },
-    });
+    return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
 
   const accessToken = jwt.sign(
@@ -231,7 +201,7 @@ const logout = (req, res) => {
   }
   res.clearCookie("jwt", cookieOptions);
   res.json({
-    status: httpStatusText.FAIL,
+    status: httpStatusText.SUCCESS,
     data: {
       title: "Logout success",
     },

@@ -5,6 +5,21 @@ const mongoose = require("mongoose");
 const sendEmail = require("../utils/sendEmail");
 const httpStatusText = require("../utils/httpStatusText");
 
+// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
+const fail = (res, status, title, code) =>
+  res.status(status).json({
+    status: httpStatusText.FAIL,
+    data: { title, code },
+  });
+
+// Annule la transaction seulement si elle est encore active
+// (évite une 2e erreur si le commit a déjà eu lieu)
+const safeAbort = async (session) => {
+  if (session.inTransaction()) {
+    await session.abortTransaction();
+  }
+};
+
 /**
  *
  * @desc Create New appointment
@@ -16,43 +31,27 @@ const httpStatusText = require("../utils/httpStatusText");
 const createAppointment = async (req, res) => {
   const { doctorId, appointmentDate } = req.body;
   if (!mongoose.Types.ObjectId.isValid(doctorId)) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Invalid doctor id",
-      },
-    });
+    return fail(res, 400, "Invalid doctor id", "INVALID_DOCTOR_ID");
   }
 
   const appointmentTime = new Date(appointmentDate);
   if (Number.isNaN(appointmentTime.getTime())) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Invalid appointment date",
-      },
-    });
+    return fail(res, 400, "Invalid appointment date", "INVALID_APPOINTMENT_DATE");
   }
 
   if (appointmentTime.getTime() <= Date.now()) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Invalid time ",
-      },
-    });
+    return fail(res, 400, "Appointment date must be in the future", "APPOINTMENT_DATE_IN_PAST");
   }
 
   const hours = appointmentTime.getHours();
   const minutes = appointmentTime.getMinutes();
   if (!(hours >= 8 && hours < 16 && (minutes === 0 || minutes === 30))) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title:
-          "Appointment are Only avaliable every half hours from 8am to 4pm ",
-      },
-    });
+    return fail(
+      res,
+      400,
+      "Appointments are only available every half hour from 8am to 4pm",
+      "INVALID_APPOINTMENT_SLOT"
+    );
   }
 
   const session = await mongoose.startSession();
@@ -65,23 +64,13 @@ const createAppointment = async (req, res) => {
     const patient = await User.findById(req.userId).session(session);
 
     if (!doctor) {
-      await session.abortTransaction();
-      return res.status(404).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "doctor not found ",
-        },
-      });
+      await safeAbort(session);
+      return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
     }
 
     if (!patient) {
-      await session.abortTransaction();
-      return res.status(401).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Unauthorized",
-        },
-      });
+      await safeAbort(session);
+      return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
     }
 
     const startOfDay = new Date(appointmentTime);
@@ -99,13 +88,13 @@ const createAppointment = async (req, res) => {
     }).session(session);
 
     if (existingPatientAppointment) {
-      await session.abortTransaction();
-      return res.status(400).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Patient already have ticket",
-        },
-      });
+      await safeAbort(session);
+      return fail(
+        res,
+        400,
+        "Patient already have ticket",
+        "PATIENT_ALREADY_HAS_TICKET"
+      );
     }
 
     const dailyAppointments = await Appointment.countDocuments({
@@ -118,13 +107,13 @@ const createAppointment = async (req, res) => {
 
     const availableSlotsPerDay = 16;
     if (dailyAppointments >= availableSlotsPerDay) {
-      await session.abortTransaction();
-      return res.status(400).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "All tickets for today are booked",
-        },
-      });
+      await safeAbort(session);
+      return fail(
+        res,
+        400,
+        "All tickets for today are booked",
+        "TICKETS_FULLY_BOOKED"
+      );
     }
 
     newAppointment = await Appointment.create(
@@ -168,14 +157,9 @@ const createAppointment = async (req, res) => {
       },
     });
   } catch (error) {
-    await session.abortTransaction();
+    await safeAbort(session);
     if (error?.code === 11000) {
-      return res.status(409).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Appointment is booked",
-        },
-      });
+      return fail(res, 409, "Appointment is booked", "APPOINTMENT_BOOKED");
     }
     console.error("Appointment creation failed:", error);
     return res.status(500).json({
@@ -185,7 +169,6 @@ const createAppointment = async (req, res) => {
   } finally {
     await session.endSession();
   }
-
 };
 
 /**
@@ -201,12 +184,7 @@ const getAllAppointment = async (req, res) => {
     .populate("doctor", "fullName specialty")
     .select("appointmentDate barcode doctor");
   if (!appointments.length) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "doctor not found ther are no appointment ",
-      },
-    });
+    return fail(res, 404, "There are no appointments", "NO_APPOINTMENTS");
   }
   res.status(200).json({
     status: httpStatusText.SUCCESS,
@@ -226,25 +204,23 @@ const getAllAppointment = async (req, res) => {
 
 const getPatientAppointments = async (req, res) => {
   const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return fail(res, 400, "Invalid id", "INVALID_ID");
+  }
   if (!req.isAdmin && req.userId.toString() !== id.toString()) {
-    return res.status(403).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Forbidden",
-      },
-    });
+    return fail(res, 403, "Forbidden", "FORBIDDEN");
   }
   const appointmens = await Appointment.find({ patient: id })
     .populate("doctor", "fullName specialty")
     .select("appointmentDate barcode doctor");
 
   if (!appointmens.length) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "There are no appointment for this patien",
-      },
-    });
+    return fail(
+      res,
+      404,
+      "There are no appointments for this patient",
+      "NO_APPOINTMENTS"
+    );
   }
 
   res.status(200).json({
@@ -266,6 +242,11 @@ const getPatientAppointments = async (req, res) => {
 const cancelAppointments = async (req, res) => {
   const appointmenId = req.params.id;
   const patientid = req.userId;
+
+  if (!mongoose.Types.ObjectId.isValid(appointmenId)) {
+    return fail(res, 400, "Invalid id", "INVALID_ID");
+  }
+
   const session = await mongoose.startSession();
 
   try {
@@ -275,13 +256,8 @@ const cancelAppointments = async (req, res) => {
       session
     );
     if (!appointment) {
-      await session.abortTransaction();
-      return res.status(404).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "there are no appointment",
-        },
-      });
+      await safeAbort(session);
+      return fail(res, 404, "Appointment not found", "APPOINTMENT_NOT_FOUND");
     }
 
     const isOwner =
@@ -289,13 +265,13 @@ const cancelAppointments = async (req, res) => {
       appointment.patient.toString() === patientid.toString();
 
     if (!req.isAdmin && !isOwner) {
-      await session.abortTransaction();
-      return res.status(403).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "you cant cancel this appointment",
-        },
-      });
+      await safeAbort(session);
+      return fail(
+        res,
+        403,
+        "You cannot cancel this appointment",
+        "CANNOT_CANCEL_APPOINTMENT"
+      );
     }
 
     await Appointment.deleteOne({ _id: appointmenId }).session(session);
@@ -323,7 +299,7 @@ const cancelAppointments = async (req, res) => {
       },
     });
   } catch (error) {
-    await session.abortTransaction();
+    await safeAbort(session);
     console.error("Appointment cancellation failed:", error);
     return res.status(500).json({
       status: httpStatusText.ERROR,

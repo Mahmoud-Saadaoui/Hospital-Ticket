@@ -1,15 +1,33 @@
 const DEFAULT_ERROR_MESSAGE = "Une erreur est survenue.";
 
-const TITLE_ERROR_KEYS = {
-  "Invalid credentials": "errors.invalidCredentials",
-  Unauthorized: "errors.unauthorized",
-  Forbidden: "errors.forbidden",
-  "User already exists": "errors.userAlreadyExists",
-  "Patient already have ticket": "appointment.alreadyBooked",
-  "All tickets for today are booked": "appointment.fullyBooked",
-  "Appointment is booked": "appointment.booked",
+const ERROR_CODE_KEYS = {
+  ALL_FIELDS_REQUIRED: "errors.allFieldsRequired",
+  SPECIALTY_NOT_ALLOWED: "errors.specialtyNotAllowed",
+  DOCTOR_NOT_FOUND: "errors.doctorNotFound",
+  NO_PHOTO: "errors.noPhoto",
+  NO_SPECIALTIES: "errors.noSpecialties",
+  VALIDATION_ERROR: "errors.invalidRequest",
+  INVALID_CREDENTIALS: "errors.invalidCredentials",
+  UNAUTHORIZED: "errors.unauthorized",
+  FORBIDDEN: "errors.forbidden",
+  USER_ALREADY_EXISTS: "errors.userAlreadyExists",
+  DOCTOR_EMAIL_EXISTS: "errors.doctorEmailExists",
+  DOCTOR_PHONE_EXISTS: "errors.doctorPhoneExists",
+  INVALID_PHONE: "errors.invalidPhone",
+  PATIENT_ALREADY_HAS_TICKET: "appointment.alreadyBooked",
+  TICKETS_FULLY_BOOKED: "appointment.fullyBooked",
+  APPOINTMENT_BOOKED: "appointment.booked",
+  INVALID_DOCTOR_ID: "errors.invalidRequest",
+  INVALID_ID: "errors.invalidRequest",
+  INVALID_APPOINTMENT_DATE: "errors.invalidAppointmentDate",
+  APPOINTMENT_DATE_IN_PAST: "errors.appointmentDateInPast",
+  INVALID_APPOINTMENT_SLOT: "errors.invalidAppointmentSlot",
+  NO_APPOINTMENTS: "errors.noAppointments",
+  APPOINTMENT_NOT_FOUND: "errors.appointmentNotFound",
+  CANNOT_CANCEL_APPOINTMENT: "errors.cannotCancelAppointment",
 };
 
+// Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)
 const STATUS_ERROR_KEYS = {
   400: "errors.invalidRequest",
   401: "errors.unauthorized",
@@ -26,6 +44,7 @@ const getApiError = (error, fallbackMessage = DEFAULT_ERROR_MESSAGE) => {
   const status = response?.status ?? null;
   const fieldErrors = payload?.data?.errors ?? null;
   const title = payload?.data?.title;
+  const code = payload?.data?.code ?? null;
 
   const message =
     title ||
@@ -39,8 +58,9 @@ const getApiError = (error, fallbackMessage = DEFAULT_ERROR_MESSAGE) => {
     status,
     responseStatus: payload?.status ?? null,
     title,
+    code,
     message,
-    translationKey: TITLE_ERROR_KEYS[title] || STATUS_ERROR_KEYS[status] || null,
+    translationKey: ERROR_CODE_KEYS[code] || STATUS_ERROR_KEYS[status] || null,
     fieldErrors,
     isNetworkError: !response && Boolean(error?.request),
   };

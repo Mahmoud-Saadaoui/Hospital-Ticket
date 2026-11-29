@@ -82,7 +82,21 @@
         "tooLarge": "The file is too large.",
         "tooManyRequests": "Too many attempts. Try again later.",
         "network": "The server is unreachable.",
-        "generic": "An error occurred."
+        "generic": "An error occurred.",
+        "allFieldsRequired": "All required fields must be filled in.",
+        "specialtyNotAllowed": "This specialty is not allowed.",
+        "doctorNotFound": "Doctor not found.",
+        "noPhoto": "Please send a photo.",
+        "noSpecialties": "No specialties available. Add a doctor first.",
+        "doctorEmailExists": "This email address is already used by a doctor.",
+        "doctorPhoneExists": "This phone number is already used by a doctor.",
+        "invalidPhone": "Invalid phone number. Use the international format (e.g. +216 22 123 456).",
+        "invalidAppointmentDate": "Invalid appointment date.",
+        "appointmentDateInPast": "The appointment must be set for a future date.",
+        "invalidAppointmentSlot": "Appointments are available every 30 minutes, from 8am to 4pm.",
+        "noAppointments": "No appointments found.",
+        "appointmentNotFound": "Appointment not found.",
+        "cannotCancelAppointment": "You cannot cancel this appointment."
     },
     "patient": {
         "homeTitle": "Find the right doctor",
