@@ -79,13 +79,12 @@ const createDoctor = async (req, res, next) => {
       });
     }
 
-    const existingDoctor = await Doctor.findOne({ email });
+    const existingDoctor = await Doctor.findOne({ $or: [{ email }, { phone }] });
     if (existingDoctor) {
+      const emailTaken = existingDoctor.email === email;
       return res.status(409).json({
         status: httpStatusText.FAIL,
-        data: {
-          title: "Doctor email already exists",
-        },
+        data: { title: "Doctor email already exists", code: "DOCTOR_EXISTS" }
       });
     }
 
