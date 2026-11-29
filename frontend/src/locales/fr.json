@@ -3,18 +3,25 @@
     "welcome": "Bienvenue"
   },
   "header": {
-    "appName": "MonApp",
+    "appName": "Sehha",
+    "home": "Accueil",
+    "doctors": "Médecins",
+    "myAppointments": "Mes rendez-vous",
+    "dashboard": "Tableau de bord",
+    "users": "Utilisateurs",
+    "appointments": "Rendez-vous",
+    "navigation": "Navigation principale",
+    "menu": "Menu",
     "settings": "Paramètres",
     "theme": "Thème",
     "light": "Clair",
     "dark": "Sombre",
-    "system": "Système",
+    "system": "Automatique",
     "language": "Langue",
     "profile": "Profil",
     "logout": "Déconnexion",
     "login": "Connexion",
-    "register": "Inscription",
-    "admin": "Administration"
+    "register": "Inscription"
   },
   "footer": {
     "rights": "Tous droits réservés.",

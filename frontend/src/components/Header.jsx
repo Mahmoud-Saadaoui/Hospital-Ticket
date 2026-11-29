@@ -20,11 +20,18 @@ import {
   PersonIcon,
   ExitIcon,
 } from '@radix-ui/react-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useTheme from '../hooks/useTheme';
 import useAuth from '../hooks/useAuth';
+
+// Langues disponibles : chaque langue est affichée dans son propre nom (jamais traduit)
+const LANGUAGES = [
+  { code: 'fr', label: 'Français' },
+  { code: 'en', label: 'English' },
+  { code: 'ar', label: 'العربية' },
+];
 
 export const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -33,7 +40,16 @@ export const Header = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Switch Theme
+  // "fr-FR" ou "en-US" (détection du navigateur) deviennent "fr" / "en"
+  const currentLanguage = (i18n.resolvedLanguage || i18n.language || 'fr').split('-')[0];
+
+  // Langue et sens d'écriture du document (RTL pour l'arabe).
+  // Peut aussi être placé dans App.jsx, une seule fois pour toute l'application.
+  useEffect(() => {
+    document.documentElement.lang = currentLanguage;
+    document.documentElement.dir = i18n.dir(currentLanguage);
+  }, [currentLanguage, i18n]);
+
   const { setTheme } = useTheme();
   const onThemeChange = (newTheme) => setTheme(newTheme);
   const onLanguageChange = (lng) => i18n.changeLanguage(lng);
@@ -63,25 +79,62 @@ export const Header = () => {
   let navLinks;
   if (!isAuthenticated) {
     navLinks = [
-      { to: '/', label: t('header.home', { defaultValue: 'Accueil' }), end: true },
-      { to: '/doctors', label: t('header.doctors', { defaultValue: 'Doctors' }) },
+      { to: '/', label: t('header.home'), end: true },
+      { to: '/doctors', label: t('header.doctors') },
     ];
   } else if (isAdmin) {
     navLinks = [
-      { to: '/admin', label: t('header.dashboard', { defaultValue: 'Dashboard' }), end: true },
-      { to: '/admin/doctors', label: t('header.doctors', { defaultValue: 'Doctors' }) },
-      { to: '/admin/users', label: t('header.users', { defaultValue: 'Users' }) },
-      { to: '/admin/appointments', label: t('header.appointments', { defaultValue: 'Appointments' }) },
+      { to: '/admin', label: t('header.dashboard'), end: true },
+      { to: '/admin/doctors', label: t('header.doctors') },
+      { to: '/admin/users', label: t('header.users') },
+      { to: '/admin/appointments', label: t('header.appointments') },
     ];
   } else {
     navLinks = [
-      { to: '/', label: t('header.home', { defaultValue: 'Accueil' }), end: true },
-      { to: '/doctors', label: t('header.doctors', { defaultValue: 'Doctors' }) },
-      { to: '/appointments', label: t('header.myAppointments', { defaultValue: 'Mes rendez-vous' }) },
+      { to: '/', label: t('header.home'), end: true },
+      { to: '/doctors', label: t('header.doctors') },
+      { to: '/appointments', label: t('header.myAppointments') },
     ];
   }
 
   const logoTarget = isAuthenticated && isAdmin ? '/admin' : '/';
+
+  // Thème + langue, partagés entre le menu desktop et le menu mobile
+  const renderSettingsItems = (iconSize = 14) => (
+    <>
+      <DropdownMenu.Sub>
+        <DropdownMenu.SubTrigger>
+          <SunIcon width={iconSize + 2} height={iconSize + 2} style={{ marginInlineEnd: 8 }} />
+          {t('header.theme')}
+        </DropdownMenu.SubTrigger>
+        <DropdownMenu.SubContent>
+          <DropdownMenu.Item onClick={() => onThemeChange('light')}>
+            <SunIcon width={iconSize} height={iconSize} /> {t('header.light')}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onClick={() => onThemeChange('dark')}>
+            <MoonIcon width={iconSize} height={iconSize} /> {t('header.dark')}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onClick={() => onThemeChange('system')}>
+            <DesktopIcon width={iconSize} height={iconSize} /> {t('header.system')}
+          </DropdownMenu.Item>
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Sub>
+
+      <DropdownMenu.Sub>
+        <DropdownMenu.SubTrigger>
+          <GlobeIcon width={iconSize + 2} height={iconSize + 2} style={{ marginInlineEnd: 8 }} />
+          {t('header.language')}
+        </DropdownMenu.SubTrigger>
+        <DropdownMenu.SubContent>
+          {LANGUAGES.map(({ code, label }) => (
+            <DropdownMenu.Item key={code} onClick={() => onLanguageChange(code)}>
+              {label} {currentLanguage === code && '✓'}
+            </DropdownMenu.Item>
+          ))}
+        </DropdownMenu.SubContent>
+      </DropdownMenu.Sub>
+    </>
+  );
 
   return (
     <Box
@@ -107,13 +160,8 @@ export const Header = () => {
             </Flex>
 
             {/* 2. Navigation Desktop */}
-            <Flex
-              asChild
-              gap="1"
-              align="center"
-              display={{ initial: 'none', md: 'flex' }}
-            >
-              <nav aria-label={t('header.navigation', { defaultValue: 'Navigation' })}>
+            <Flex asChild gap="1" align="center" display={{ initial: 'none', md: 'flex' }}>
+              <nav aria-label={t('header.navigation')}>
                 {navLinks.map((link) => (
                   <NavLink key={link.to} to={link.to} end={link.end} style={{ textDecoration: 'none' }}>
                     {({ isActive }) => (
@@ -130,9 +178,8 @@ export const Header = () => {
               </nav>
             </Flex>
 
-            {/* 3. Actions Desktop (à droite) */}
+            {/* 3. Actions Desktop */}
             <Flex gap="3" align="center" display={{ initial: 'none', md: 'flex' }}>
-              {/* Paramètres : thème + langue */}
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
                   <IconButton
@@ -145,41 +192,7 @@ export const Header = () => {
                   </IconButton>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content size="2" style={{ minWidth: 180 }}>
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      <SunIcon width="16" height="16" style={{ marginInlineEnd: 8 }} />
-                      {t('header.theme')}
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.SubContent>
-                      <DropdownMenu.Item onClick={() => onThemeChange('light')}>
-                        <SunIcon width="14" height="14" /> {t('header.light')}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onThemeChange('dark')}>
-                        <MoonIcon width="14" height="14" /> {t('header.dark')}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onThemeChange('system')}>
-                        <DesktopIcon width="14" height="14" /> {t('header.system')}
-                      </DropdownMenu.Item>
-                    </DropdownMenu.SubContent>
-                  </DropdownMenu.Sub>
-
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      <GlobeIcon width="16" height="16" style={{ marginInlineEnd: 8 }} />
-                      {t('header.language')}
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.SubContent>
-                      <DropdownMenu.Item onClick={() => onLanguageChange('fr')}>
-                        Français {i18n.language === 'fr' && '✓'}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onLanguageChange('en')}>
-                        English {i18n.language === 'en' && '✓'}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onLanguageChange('ar')}>
-                        العربية {i18n.language === 'ar' && '✓'}
-                      </DropdownMenu.Item>
-                    </DropdownMenu.SubContent>
-                  </DropdownMenu.Sub>
+                  {renderSettingsItems(14)}
                 </DropdownMenu.Content>
               </DropdownMenu.Root>
 
@@ -189,6 +202,7 @@ export const Header = () => {
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger>
                     <button
+                      type="button"
                       aria-label={t('header.profile')}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                     >
@@ -229,7 +243,7 @@ export const Header = () => {
               )}
             </Flex>
 
-            {/* Menu Mobile */}
+            {/* 4. Menu Mobile */}
             <Box display={{ initial: 'block', md: 'none' }}>
               <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
                 <DropdownMenu.Trigger>
@@ -237,7 +251,7 @@ export const Header = () => {
                     variant="ghost"
                     color="gray"
                     size="3"
-                    aria-label={t('header.menu', { defaultValue: 'Menu' })}
+                    aria-label={t('header.menu')}
                   >
                     {isOpen ? (
                       <Cross2Icon width="20" height="20" />
@@ -248,7 +262,6 @@ export const Header = () => {
                 </DropdownMenu.Trigger>
 
                 <DropdownMenu.Content variant="soft" size="2" style={{ minWidth: 220 }}>
-                  {/* Liens de navigation selon le rôle */}
                   {navLinks.map((link) => (
                     <DropdownMenu.Item key={link.to} asChild>
                       <Link to={link.to}>{link.label}</Link>
@@ -272,35 +285,7 @@ export const Header = () => {
 
                   <DropdownMenu.Separator />
 
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      <GearIcon width="14" height="14" style={{ marginInlineEnd: 6 }} />
-                      {t('header.theme')}
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.SubContent>
-                      <DropdownMenu.Item onClick={() => onThemeChange('light')}>{t('header.light')}</DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onThemeChange('dark')}>{t('header.dark')}</DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onThemeChange('system')}>{t('header.system')}</DropdownMenu.Item>
-                    </DropdownMenu.SubContent>
-                  </DropdownMenu.Sub>
-
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      <GlobeIcon width="14" height="14" style={{ marginInlineEnd: 6 }} />
-                      {t('header.language')}
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.SubContent>
-                      <DropdownMenu.Item onClick={() => onLanguageChange('fr')}>
-                        Français {i18n.language === 'fr' && '✓'}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onLanguageChange('en')}>
-                        English {i18n.language === 'en' && '✓'}
-                      </DropdownMenu.Item>
-                      <DropdownMenu.Item onClick={() => onLanguageChange('ar')}>
-                        العربية {i18n.language === 'ar' && '✓'}
-                      </DropdownMenu.Item>
-                    </DropdownMenu.SubContent>
-                  </DropdownMenu.Sub>
+                  {renderSettingsItems(14)}
 
                   {isAuthenticated && (
                     <>
