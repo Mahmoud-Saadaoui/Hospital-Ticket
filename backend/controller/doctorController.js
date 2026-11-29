@@ -42,47 +42,94 @@ const buildPagination = (page, limit, total) => ({
  * @method POST
  * @access private (only admin)
  */
-const createDoctor = async (req, res) => {
-  const { fullName, specialty, email, phone, bio } = req.body;
-  if (!fullName || !email || !phone || !specialty) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
+const createDoctor = async (req, res, next) => {
+  try {
+    // Idéalement à factoriser dans un middleware isAdmin réutilisable
+    const creator = await User.findById(req.userId);
+    if (!creator || creator.isAdmin !== true) {
+      return res.status(403).json({
+        status: httpStatusText.FAIL,
+        data: {
+          title: "Only admin can create Doctor",
+        },
+      });
+    }
+
+    const { fullName, specialty, phone, bio } = req.body;
+    const email =
+      typeof req.body.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+
+    if (!fullName || !email || !phone || !specialty) {
+      return res.status(400).json({
+        status: httpStatusText.FAIL,
+        data: {
+          title: "All fields are required",
+        },
+      });
+    }
+
+    if (!AllowedSpecialties.includes(specialty)) {
+      return res.status(400).json({
+        status: httpStatusText.FAIL,
+        data: {
+          title: "Specialization is not allowed",
+        },
+      });
+    }
+
+    const existingDoctor = await Doctor.findOne({ email });
+    if (existingDoctor) {
+      return res.status(409).json({
+        status: httpStatusText.FAIL,
+        data: {
+          title: "Doctor email already exists",
+        },
+      });
+    }
+
+    const doctor = await Doctor.create({
+      fullName,
+      email,
+      phone,
+      bio,
+      specialty,
+    });
+
+    return res.status(201).json({
+      status: httpStatusText.SUCCESS,
       data: {
-        title: "All fields are required",
+        doctor,
       },
     });
+  } catch (error) {
+    // Gère les collisions d'index unique (notamment en cas de requêtes concurrentes)
+    if (
+      error.code === 11000 &&
+      (error.keyPattern?.email || error.keyValue?.email)
+    ) {
+      return res.status(409).json({
+        status: httpStatusText.FAIL,
+        data: {
+          title: "Doctor email already exists",
+        },
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      const firstMessage =
+        Object.values(error.errors || {})[0]?.message || "Validation error";
+      return res.status(400).json({
+        status: httpStatusText.FAIL,
+        data: {
+          title: firstMessage,
+        },
+      });
+    }
+
+    return next(error);
   }
-  if (!AllowedSpecialties.includes(specialty)) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Specialization is not allowed",
-      },
-    });
-  }
-  //Only admin
-  const creator = await User.findById(req.userId);
-  if (!creator || creator.isAdmin !== true) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Only admin can create Doctor",
-      },
-    });
-  }
-  const doctor = await Doctor.create({
-    fullName,
-    email,
-    phone,
-    bio,
-    specialty,
-  });
-  res.status(201).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      doctor,
-    },
-  });
 };
 
 /**
