@@ -2,8 +2,14 @@ const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
 const User = require("../models/User");
 const mongoose = require("mongoose");
-const sendEmail = require("../utils/sendEmail");
+const {
+  sendAppointmentConfirmation,
+} = require("../services/notifications/notificationService");
 const httpStatusText = require("../utils/httpStatusText");
+const {
+  getClinicDayBounds,
+  isValidClinicSlot,
+} = require("../utils/timezone");
 
 // Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
 const fail = (res, status, title, code) =>
@@ -43,9 +49,7 @@ const createAppointment = async (req, res) => {
     return fail(res, 400, "Appointment date must be in the future", "APPOINTMENT_DATE_IN_PAST");
   }
 
-  const hours = appointmentTime.getHours();
-  const minutes = appointmentTime.getMinutes();
-  if (!(hours >= 8 && hours < 16 && (minutes === 0 || minutes === 30))) {
+  if (!isValidClinicSlot(appointmentTime)) {
     return fail(
       res,
       400,
@@ -73,10 +77,9 @@ const createAppointment = async (req, res) => {
       return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
     }
 
-    const startOfDay = new Date(appointmentTime);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(startOfDay);
-    endOfDay.setDate(endOfDay.getDate() + 1);
+    const clinicDay = getClinicDayBounds(appointmentTime);
+    const startOfDay = clinicDay.start;
+    const endOfDay = clinicDay.end;
 
     const existingPatientAppointment = await Appointment.findOne({
       doctor: doctorId,
@@ -139,16 +142,15 @@ const createAppointment = async (req, res) => {
 
     await session.commitTransaction();
 
-    try {
-      await sendEmail({
-        to: patient.email,
-        barcodeText: newAppointment.barcode,
-        barcodeImage: newAppointment.barcodeImage,
-        appointmentDate: newAppointment.appointmentDate,
-      });
-    } catch (emailError) {
-      console.error("Appointment email failed:", emailError);
-    }
+    await sendAppointmentConfirmation({
+      to: patient.email,
+      recipientUserId: patient._id,
+      appointmentId: newAppointment._id,
+      barcodeText: newAppointment.barcode,
+      barcodeImage: newAppointment.barcodeImage,
+      appointmentDate: newAppointment.appointmentDate,
+      locale: req.language || "fr",
+    });
 
     return res.status(201).json({
       status: httpStatusText.SUCCESS,
@@ -162,10 +164,12 @@ const createAppointment = async (req, res) => {
       return fail(res, 409, "Appointment is booked", "APPOINTMENT_BOOKED");
     }
     console.error("Appointment creation failed:", error);
-    return res.status(500).json({
-      status: httpStatusText.ERROR,
-      message: "Unable to create appointment",
-    });
+    return fail(
+      res,
+      500,
+      "Unable to create appointment",
+      "INTERNAL_SERVER_ERROR"
+    );
   } finally {
     await session.endSession();
   }
@@ -301,10 +305,12 @@ const cancelAppointments = async (req, res) => {
   } catch (error) {
     await safeAbort(session);
     console.error("Appointment cancellation failed:", error);
-    return res.status(500).json({
-      status: httpStatusText.ERROR,
-      message: "Unable to cancel appointment",
-    });
+    return fail(
+      res,
+      500,
+      "Unable to cancel appointment",
+      "INTERNAL_SERVER_ERROR"
+    );
   } finally {
     await session.endSession();
   }

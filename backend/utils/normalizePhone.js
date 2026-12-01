@@ -1,5 +1,10 @@
 const { parsePhoneNumberFromString } = require("libphonenumber-js");
 
+const normalizeEmail = (value) =>
+  typeof value === "string" && value.trim()
+    ? value.trim().toLowerCase()
+    : null;
+
 // Retourne le numéro au format E.164 (ex: +21622123456) ou null s'il est invalide.
 // defaultCountry (ex: "TN") ne sert que si le numéro est saisi sans préfixe international.
 const normalizePhone = (value, defaultCountry) => {
@@ -15,3 +20,4 @@ const normalizePhone = (value, defaultCountry) => {
 };
 
 module.exports = { normalizePhone };
+module.exports.normalizeEmail = normalizeEmail;

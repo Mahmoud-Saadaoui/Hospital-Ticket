@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const User = require("./User");
 const Doctor = require("./Doctor");
+const { isValidClinicSlot } = require("../utils/timezone");
 
 const appointmentSchema = new mongoose.Schema({
   barcode: {
@@ -24,10 +25,7 @@ const appointmentSchema = new mongoose.Schema({
     required: true,
     validate: {
       validator: function (date) {
-        const hours = date.getHours();
-        const minutes = date.getMinutes();
-        // from 8am To 4pm every 30min
-        return hours >= 8 && hours < 16 && (minutes === 0 || minutes === 30);
+        return isValidClinicSlot(date);
       },
       message: "Appointment are Only avaliable every half hours from 8am",
     },

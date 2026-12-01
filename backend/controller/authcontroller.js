@@ -1,7 +1,13 @@
 const User = require("../models/User");
+const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const httpStatusText = require("../utils/httpStatusText");
+const {
+  ContactConflictError,
+  syncOwnerContacts,
+} = require("../services/contactRegistryService");
+const { clearCsrfCookie } = require("../middleware/csrfProtection");
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
@@ -26,23 +32,41 @@ const fail = (res, status, title, code) =>
  * @access public
  */
 const register = async (req, res, next) => {
+  const session = await mongoose.startSession();
   try {
     const { name, email, password, phone } = req.body;
     if (!name || !email || !phone || !password) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
     }
-    const foundUser = await User.findOne({ email }).exec();
+    session.startTransaction();
+    const foundUser = await User.findOne({ email }).session(session).exec();
     if (foundUser) {
+      await session.abortTransaction();
       return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
     }
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({
-      name,
-      email,
-      phone,
-      password: hashedPassword,
-      isAdmin: false,
+    const [user] = await User.create(
+      [
+        {
+          name,
+          email,
+          phone,
+          password: hashedPassword,
+          isAdmin: false,
+          emailVerified: true,
+          legacyIsAdmin: false,
+        },
+      ],
+      { session }
+    );
+    await syncOwnerContacts({
+      ownerType: "User",
+      ownerId: user._id,
+      email: user.email,
+      phone: user.phone,
+      session,
     });
+    await session.commitTransaction();
     const accessToken = jwt.sign(
       {
         userInfo: {
@@ -72,14 +96,29 @@ const register = async (req, res, next) => {
         name: user.name,
         email: user.email,
         isAdmin: user.isAdmin,
+        emailVerified: user.emailVerified !== false,
+        legacyIsAdmin: user.legacyIsAdmin === true,
       },
     });
   } catch (error) {
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
+    if (error instanceof ContactConflictError) {
+      return fail(
+        res,
+        409,
+        "Contact already exists",
+        "CONTACT_ALREADY_EXISTS"
+      );
+    }
     // Deux inscriptions simultanées avec le même email (si l'index unique existe sur User.email)
     if (error.code === 11000) {
       return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
     }
     return next(error);
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -134,6 +173,8 @@ const login = async (req, res) => {
       name: foundUser.name,
       email: foundUser.email,
       isAdmin: foundUser.isAdmin,
+      emailVerified: foundUser.emailVerified !== false,
+      legacyIsAdmin: foundUser.legacyIsAdmin === true,
     },
   });
 };
@@ -197,9 +238,11 @@ const refresh = async (req, res) => {
 const logout = (req, res) => {
   const cookies = req.cookies;
   if (!cookies?.jwt) {
+    clearCsrfCookie(res);
     return res.sendStatus(204); //not content
   }
   res.clearCookie("jwt", cookieOptions);
+  clearCsrfCookie(res);
   res.json({
     status: httpStatusText.SUCCESS,
     data: {

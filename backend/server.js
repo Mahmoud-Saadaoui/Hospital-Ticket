@@ -3,15 +3,13 @@ require("dotenv").config();
 const express = require("express");
 const app = express();
 
-//CRON
-const cleanupAppointments = require("./config/cronJobs");
-
 const cors = require("cors");
 const corsOption = require("./config/corsOption");
 const cookieParser = require("cookie-parser");
 const path = require("path");
 const errorHandler = require("./middleware/errorHandler");
 const requestLogger = require("./middleware/requestLogger");
+const { fail, safeErrorMetadata } = require("./utils/apiError");
 
 //connect DB
 const mongoose = require("mongoose");
@@ -49,16 +47,9 @@ app.use("/doctor", require("./routes/doctorRoutes"));
 app.use("/appointment", require("./routes/appointmentRoutes"));
 
 app.use((req, res) => {
-  res.status(404).json({
-    status: "fail",
-    data: {
-      title: "Route not found",
-    },
-  });
+  fail(res, 404, "Route not found", "NOT_FOUND");
 });
 app.use(errorHandler);
-
-cleanupAppointments();
 
 //if connect done
 mongoose.connection.once("open", () => {
@@ -70,5 +61,5 @@ mongoose.connection.once("open", () => {
 
 // if not
 mongoose.connection.on("error", (err) => {
-  console.log(err);
+  console.error("Database connection error", safeErrorMetadata(err));
 });

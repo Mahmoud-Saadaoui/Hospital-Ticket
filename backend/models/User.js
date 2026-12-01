@@ -1,4 +1,8 @@
 const mongoose = require("mongoose");
+const {
+  applyNormalizedContactFields,
+  registerContactUpdateHooks,
+} = require("../services/identityService");
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -13,10 +17,24 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    emailNormalized: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: true,
+    },
     phone: {
       type: String,
       required: true,
       trim: true,
+    },
+    phoneNormalized: {
+      type: String,
+      trim: true,
+      default: null,
     },
     password: {
       type: String,
@@ -37,6 +55,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    legacyIsAdmin: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -44,5 +66,13 @@ const userSchema = new mongoose.Schema(
     toObject: { virtuals: true },
   }
 );
+
+userSchema.pre("validate", function normalizeContacts(next) {
+  applyNormalizedContactFields(this);
+  this.legacyIsAdmin = this.isAdmin === true;
+  next();
+});
+
+registerContactUpdateHooks(userSchema); 
 
 module.exports = mongoose.model("User", userSchema);

@@ -29,7 +29,8 @@ const isAuthRequest = (url = "") =>
   url.includes("/auth/login") ||
   url.includes("/auth/register") ||
   url.includes("/auth/refresh") ||
-  url.includes("/auth/logout");
+  url.includes("/auth/logout") ||
+  url.includes("/auth/csrf");
 
 const isAccessTokenExpired = (token) => {
   if (!token) {

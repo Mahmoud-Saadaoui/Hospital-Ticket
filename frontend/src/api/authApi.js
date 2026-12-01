@@ -1,5 +1,23 @@
 import axiosInstance, { clearAccessToken } from "./axiosInstance";
 
+let csrfToken = null;
+
+const ensureCsrfToken = async () => {
+  if (csrfToken) return csrfToken;
+
+  const response = await axiosInstance.get("/auth/csrf", {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  });
+  csrfToken = response.data?.data?.csrfToken || null;
+
+  if (!csrfToken) {
+    throw new Error("CSRF token response is invalid");
+  }
+
+  return csrfToken;
+};
+
 export const register = async ({ name, email, phone, password }) => {
   const response = await axiosInstance.post("/auth/register", {
     name,
@@ -21,13 +39,27 @@ export const login = async ({ email, password }) => {
 };
 
 export const refresh = async () => {
-  const response = await axiosInstance.get("/auth/refresh");
+  const token = await ensureCsrfToken();
+  const response = await axiosInstance.get("/auth/refresh", {
+    headers: { "X-CSRF-Token": token },
+    skipAuth: true,
+    skipAuthRefresh: true,
+  });
   return response.data;
 };
 
 export const logout = async () => {
   try {
-    const response = await axiosInstance.post("/auth/logout");
+    const token = await ensureCsrfToken();
+    const response = await axiosInstance.post(
+      "/auth/logout",
+      {},
+      {
+        headers: { "X-CSRF-Token": token },
+        skipAuth: true,
+        skipAuthRefresh: true,
+      }
+    );
 
     return {
       status: response.status,
@@ -38,6 +70,7 @@ export const logout = async () => {
           response.data?.data?.title === "Logout success"),
     };
   } finally {
+    csrfToken = null;
     clearAccessToken();
   }
 };

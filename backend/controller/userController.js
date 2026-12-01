@@ -7,6 +7,12 @@ const {
 } = require("../utils/cloudinary");
 const fs = require("fs");
 const httpStatusText = require("../utils/httpStatusText");
+const { fail } = require("../utils/apiError");
+const mongoose = require("mongoose");
+const {
+  ContactConflictError,
+  syncOwnerContacts,
+} = require("../services/contactRegistryService");
 
 /**
  *
@@ -20,12 +26,7 @@ const getAllUsers = async (req, res) => {
     "-password -passwordResetCode -passwordResetExpires -passwordResetVerified"
   );
   if (!user.length) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Not user found",
-      },
-    });
+    return fail(res, 404, "No users found", "NO_USERS");
   }
   res.status(200).json({
     status: httpStatusText.SUCCESS,
@@ -47,12 +48,7 @@ const getUser = async (req, res) => {
     "-password -passwordResetCode -passwordResetExpires -passwordResetVerified"
   );
   if (!user) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Not user found",
-      },
-    });
+    return fail(res, 404, "User not found", "USER_NOT_FOUND");
   }
   res.status(200).json({
     status: httpStatusText.SUCCESS,
@@ -70,59 +66,76 @@ const getUser = async (req, res) => {
  * @access private (only owner)
  */
 const updateUser = async (req, res) => {
-  const user = await User.findById(req.params.id);
+  const session = await mongoose.startSession();
   const userId = req.userId;
   const { email } = req.body;
-  if (!user) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "The post not found",
-      },
-    });
-  }
-  if (user._id.toString() !== userId) {
-    return res.status(404).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Cant access this post",
-      },
-    });
-  }
-  const checkEmail = await User.findOne({
-    email,
-    _id: { $ne: req.params.id },
-  }).exec();
-  if (checkEmail) {
-    return res.status(409).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "User already exists",
-      },
-    });
-  }
+  try {
+    session.startTransaction();
+    const user = await User.findById(req.params.id).session(session);
+    if (!user) {
+      await session.abortTransaction();
+      return fail(res, 404, "User not found", "USER_NOT_FOUND");
+    }
+    if (user._id.toString() !== userId) {
+      await session.abortTransaction();
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const checkEmail = await User.findOne({
+      email,
+      _id: { $ne: req.params.id },
+    })
+      .session(session)
+      .exec();
+    if (checkEmail) {
+      await session.abortTransaction();
+      return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
+    }
 
-  const hashedPassword = await bcrypt.hash(req.body.password, 10);
-  const updatedUser = await User.findByIdAndUpdate(
-    req.params.id,
-    {
-      $set: {
-        name: req.body.name,
-        email: req.body.email,
-        password: hashedPassword,
-        phone: req.body.phone,
+    const hashedPassword = await bcrypt.hash(req.body.password, 10);
+    const updatedUser = await User.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          name: req.body.name,
+          email: req.body.email,
+          password: hashedPassword,
+          phone: req.body.phone,
+        },
       },
-    },
-    { new: true, runValidators: true }
-  )
-    .select("-password")
-    .lean();
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      updatedUser,
-    },
-  });
+      { new: true, runValidators: true, session }
+    )
+      .select("-password")
+      .lean();
+    await syncOwnerContacts({
+      ownerType: "User",
+      ownerId: user._id,
+      email: updatedUser.email,
+      phone: updatedUser.phone,
+      session,
+    });
+    await session.commitTransaction();
+    res.status(200).json({
+      status: httpStatusText.SUCCESS,
+      data: {
+        updatedUser,
+      },
+    });
+  } catch (error) {
+    if (session.inTransaction()) {
+      await session.abortTransaction();
+    }
+    if (error instanceof ContactConflictError) {
+      return fail(
+        res,
+        409,
+        "Contact already exists",
+        "CONTACT_ALREADY_EXISTS"
+      );
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
 };
 
 /**
@@ -135,12 +148,7 @@ const updateUser = async (req, res) => {
 const deleteUser = async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Not user found",
-      },
-    });
+    return fail(res, 404, "User not found", "USER_NOT_FOUND");
   }
   await User.findByIdAndDelete(req.params.id);
   res.status(200).json({
@@ -161,12 +169,7 @@ const deleteUser = async (req, res) => {
 
 const profilePhotoUpload = async (req, res) => {
   if (!req.file) {
-    return res.status(400).json({
-      status: httpStatusText.FAIL,
-      data: {
-        title: "Send the Photo",
-      },
-    });
+    return fail(res, 400, "Send the Photo", "NO_PHOTO");
   }
   //GET img path
   const imagepath = path.join(__dirname, `../images/${req.file.filename}`);
@@ -175,12 +178,7 @@ const profilePhotoUpload = async (req, res) => {
     const uploadToCloudinary = await cloudinaryUploadImg(imagepath);
     const user = await User.findById(req.userId);
     if (!user) {
-      return res.status(401).json({
-        status: httpStatusText.FAIL,
-        data: {
-          title: "Unauthorized",
-        },
-      });
+      return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
     }
 
     if (user.profilePhoto.publicId !== null) {

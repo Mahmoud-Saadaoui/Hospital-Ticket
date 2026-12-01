@@ -1,4 +1,5 @@
 const fs = require("fs/promises");
+const { fail } = require("../utils/apiError");
 
 const isPng = (buffer) =>
   buffer.length >= 8 &&
@@ -33,12 +34,7 @@ const validateImageFile = async (req, res, next) => {
 
     if (!valid) {
       await fs.unlink(req.file.path).catch(() => {});
-      return res.status(400).json({
-        status: "fail",
-        data: {
-          title: "Invalid image file",
-        },
-      });
+      return fail(res, 400, "Invalid image file", "INVALID_FILE_FORMAT");
     }
 
     return next();

@@ -11,6 +11,8 @@ const ERROR_CODE_KEYS = {
   UNAUTHORIZED: "errors.unauthorized",
   FORBIDDEN: "errors.forbidden",
   USER_ALREADY_EXISTS: "errors.userAlreadyExists",
+  NO_USERS: "errors.noUsers",
+  USER_NOT_FOUND: "errors.userNotFound",
   DOCTOR_EMAIL_EXISTS: "errors.doctorEmailExists",
   DOCTOR_PHONE_EXISTS: "errors.doctorPhoneExists",
   INVALID_PHONE: "errors.invalidPhone",
@@ -25,6 +27,15 @@ const ERROR_CODE_KEYS = {
   NO_APPOINTMENTS: "errors.noAppointments",
   APPOINTMENT_NOT_FOUND: "errors.appointmentNotFound",
   CANNOT_CANCEL_APPOINTMENT: "errors.cannotCancelAppointment",
+  MALFORMED_JSON: "errors.malformedJson",
+  INVALID_FILE_FORMAT: "errors.invalidFileFormat",
+  REQUEST_TOO_LARGE: "errors.tooLarge",
+  RATE_LIMITED: "errors.tooManyRequests",
+  NOT_FOUND: "errors.notFound",
+  CONFLICT: "errors.conflict",
+  INTERNAL_SERVER_ERROR: "errors.generic",
+  CONTACT_ALREADY_EXISTS: "errors.contactAlreadyExists",
+  CSRF_FAILED: "errors.csrfFailed",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

@@ -1,6 +1,10 @@
 const mongoose = require("mongoose");
 const User = require("./User");
 const AllowedSpecialties = require("../utils/specialties");
+const {
+  applyNormalizedContactFields,
+  registerContactUpdateHooks,
+} = require("../services/identityService");
 const doctorSchema = new mongoose.Schema(
   {
     fullName: {
@@ -20,11 +24,21 @@ const doctorSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    emailNormalized: {
+      type: String,
+      trim: true,
+      default: null,
+    },
     phone: {
       type: String,
       required: true,
       trim: true,
       unique: true,
+    },
+    phoneNormalized: {
+      type: String,
+      trim: true,
+      default: null,
     },
     bio: String,
     profilePhoto: {
@@ -47,5 +61,12 @@ const doctorSchema = new mongoose.Schema(
     toObject: { virtuals: true },
   }
 );
+
+doctorSchema.pre("validate", function normalizeContacts(next) {
+  applyNormalizedContactFields(this);
+  next();
+});
+
+registerContactUpdateHooks(doctorSchema); 
 
 module.exports = mongoose.model("Doctor", doctorSchema);

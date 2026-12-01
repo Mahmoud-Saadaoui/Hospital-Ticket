@@ -5,14 +5,12 @@ import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
 import { useCreateAppointment } from "../../hooks/useAppointments";
 import { getAppointmentSlots } from "../../utils/appointmentSlots";
+import { getClinicDateKey } from "../../utils/date";
 import { getApiErrorMessage } from "../../utils/apiError";
 import LoadingButton from "../common/LoadingButton";
 
 const getTodayValue = () => {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${today.getFullYear()}-${month}-${day}`;
+  return getClinicDateKey(new Date());
 };
 
 const AppointmentBookingForm = ({ doctorId }) => {
@@ -29,7 +27,7 @@ const AppointmentBookingForm = ({ doctorId }) => {
     }
 
     return getAppointmentSlots(
-      new Date(`${date}T00:00:00`),
+      date,
       new Date(),
       i18n.language
     );

@@ -26,6 +26,8 @@ const getUserFromResponse = (response) => {
     name: data.name ?? "",
     email: data.email ?? "",
     isAdmin: data.isAdmin === true,
+    emailVerified: data.emailVerified !== false,
+    legacyIsAdmin: data.legacyIsAdmin === true,
   };
 };
 

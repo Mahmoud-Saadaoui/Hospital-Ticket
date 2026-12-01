@@ -1,3 +1,5 @@
+const { fail } = require("../utils/apiError");
+
 const buckets = new Map();
 
 const rateLimit = ({
@@ -16,12 +18,7 @@ const rateLimit = ({
 
   current.count += 1;
   if (current.count > max) {
-    return res.status(429).json({
-      status: "fail",
-      data: {
-        title: message,
-      },
-    });
+    return fail(res, 429, message, "RATE_LIMITED");
   }
 
   return next();

@@ -4,7 +4,7 @@ const requestLogger = (req, res, next) => {
   res.on("finish", () => {
     const duration = Date.now() - startedAt;
     console.log(
-      `${req.method} ${req.originalUrl} ${res.statusCode} ${duration}ms`
+      `${req.method} ${req.path} ${res.statusCode} ${duration}ms`
     );
   });
 

@@ -7,8 +7,13 @@ const {
 } = require("../utils/cloudinary");
 const fs = require("fs");
 const httpStatusText = require("../utils/httpStatusText");
+const mongoose = require("mongoose");
 const AllowedSpecialties = require("../utils/specialties");
 const { normalizePhone } = require("../utils/normalizePhone");
+const {
+  ContactConflictError,
+  syncOwnerContacts,
+} = require("../services/contactRegistryService");
 
 // Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
 const DEFAULT_PHONE_COUNTRY = "TN";
@@ -50,6 +55,9 @@ const sendDoctorConflict = (res, field) =>
   field === "email"
     ? fail(res, 409, "Doctor email already exists", "DOCTOR_EMAIL_EXISTS")
     : fail(res, 409, "Doctor phone already exists", "DOCTOR_PHONE_EXISTS");
+
+const sendContactConflict = (res) =>
+  fail(res, 409, "Contact already exists", "CONTACT_ALREADY_EXISTS");
 
 // Gère les erreurs MongoDB/Mongoose communes à la création et à la modification.
 // Retourne true si l'erreur a été traitée.
@@ -129,13 +137,41 @@ const createDoctor = async (req, res, next) => {
       );
     }
 
-    const doctor = await Doctor.create({
-      fullName,
-      email,
-      phone,
-      bio,
-      specialty,
-    });
+    const session = await mongoose.startSession();
+    let doctor;
+    try {
+      session.startTransaction();
+      [doctor] = await Doctor.create(
+        [
+          {
+            fullName,
+            email,
+            phone,
+            bio,
+            specialty,
+          },
+        ],
+        { session }
+      );
+      await syncOwnerContacts({
+        ownerType: "Doctor",
+        ownerId: doctor._id,
+        email: doctor.email,
+        phone: doctor.phone,
+        session,
+      });
+      await session.commitTransaction();
+    } catch (error) {
+      if (session.inTransaction()) {
+        await session.abortTransaction();
+      }
+      if (error instanceof ContactConflictError) {
+        return sendContactConflict(res);
+      }
+      throw error;
+    } finally {
+      await session.endSession();
+    }
 
     return res.status(201).json({
       status: httpStatusText.SUCCESS,
@@ -246,12 +282,7 @@ const getDoctorsBySpecialty = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({
-      status: httpStatusText.ERROR,
-      data: {
-        message: "Unable to fetch doctors",
-      },
-    });
+    return fail(res, 500, "Unable to fetch doctors", "INTERNAL_SERVER_ERROR");
   }
 };
 /**
@@ -357,11 +388,34 @@ const updateDoctor = async (req, res, next) => {
       }
     }
 
-    const updatedDoctor = await Doctor.findByIdAndUpdate(
-      doctorId,
-      { $set: updates },
-      { new: true, runValidators: true, context: "query" }
-    );
+    const session = await mongoose.startSession();
+    let updatedDoctor;
+    try {
+      session.startTransaction();
+      updatedDoctor = await Doctor.findByIdAndUpdate(
+        doctorId,
+        { $set: updates },
+        { new: true, runValidators: true, context: "query", session }
+      );
+      await syncOwnerContacts({
+        ownerType: "Doctor",
+        ownerId: doctorId,
+        email: updatedDoctor.email,
+        phone: updatedDoctor.phone,
+        session,
+      });
+      await session.commitTransaction();
+    } catch (error) {
+      if (session.inTransaction()) {
+        await session.abortTransaction();
+      }
+      if (error instanceof ContactConflictError) {
+        return sendContactConflict(res);
+      }
+      throw error;
+    } finally {
+      await session.endSession();
+    }
 
     res.status(200).json({
       status: httpStatusText.SUCCESS,
