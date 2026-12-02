@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import DoctorImageUpload from "./DoctorImageUpload";
-import { getSpecialtyLabel } from "../../utils/specialties";
+import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
-function DoctorTable({ doctors, onEdit, onDelete, isDeleting }) {
-  const { t } = useTranslation();
+function DoctorTable({ doctors, onEdit, onDelete, onSuspend, onReactivate, isDeleting, isUpdatingStatus }) {
+  const { t, i18n } = useTranslation();
 
   return (
     <div className="doctor-table-wrapper">
@@ -38,7 +38,7 @@ function DoctorTable({ doctors, onEdit, onDelete, isDeleting }) {
                 </td>
                 <td data-label={t("doctor.fullName")}>{doctor.fullName}</td>
                 <td data-label={t("doctor.specialty")}>
-                  {getSpecialtyLabel(doctor.specialty, t)}
+                  {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
                 </td>
                 <td data-label={t("doctor.email")}>{doctor.email}</td>
                 <td data-label={t("doctor.phone")}>{doctor.phone}</td>
@@ -51,6 +51,25 @@ function DoctorTable({ doctors, onEdit, onDelete, isDeleting }) {
                     >
                       {t("common.edit")}
                     </button>
+                    {doctor.status === "suspended" ? (
+                      <button
+                        type="button"
+                        className="admin-button admin-button--small"
+                        onClick={() => onReactivate(doctor)}
+                        disabled={isUpdatingStatus}
+                      >
+                        {t("doctor.reactivate")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="admin-button admin-button--small admin-button--danger"
+                        onClick={() => onSuspend(doctor)}
+                        disabled={isUpdatingStatus}
+                      >
+                        {t("doctor.suspend")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="admin-button admin-button--small admin-button--danger"

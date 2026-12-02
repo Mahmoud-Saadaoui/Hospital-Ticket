@@ -10,22 +10,17 @@ import {
     getDoctorPatients,
     getDoctors,
     getDoctorsBySpecialty,
-    getSpecialties,
+    reactivateDoctor,
+    suspendDoctor,
     uploadDoctorImage,
   updateDoctor,
 } from "../api/doctorsApi";
 
-export const useSpecialties = () =>
+export const useDoctorsBySpecialty = (specialtyId, page = 1, limit = 10) =>
   useQuery({
-    queryKey: ["doctors", "specialties"],
-    queryFn: getSpecialties,
-  });
-
-export const useDoctorsBySpecialty = (specialty, page = 1, limit = 10) =>
-  useQuery({
-    queryKey: ["doctors", "by-specialty", specialty, { page, limit }],
-    queryFn: () => getDoctorsBySpecialty(specialty, { page, limit }),
-    enabled: Boolean(specialty),
+    queryKey: ["doctors", "by-specialty", specialtyId, { page, limit }],
+    queryFn: () => getDoctorsBySpecialty(specialtyId, { page, limit }),
+    enabled: Boolean(specialtyId),
     placeholderData: keepPreviousData,
   });
 
@@ -73,6 +68,22 @@ export const useDeleteDoctor = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["doctors", "all"] });
     },
+  });
+};
+
+export const useSuspendDoctor = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ doctorId, reason }) => suspendDoctor(doctorId, reason),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["doctors"] }),
+  });
+};
+
+export const useReactivateDoctor = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: reactivateDoctor,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["doctors"] }),
   });
 };
 

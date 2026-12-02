@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Specialty = require("../models/Specialty");
 const ClinicConfig = require("../models/ClinicConfig");
 const Doctor = require("../models/Doctor");
@@ -19,6 +20,24 @@ const getClinicConfig = async () => {
 const listSpecialties = ({ activeOnly = false } = {}) => {
   const filter = activeOnly ? { active: true } : {};
   return Specialty.find(filter).sort({ displayOrder: 1, "name.en": 1 });
+};
+
+const resolveActiveSpecialty = async (value) => {
+  const filter = mongoose.Types.ObjectId.isValid(value)
+    ? { _id: value }
+    : { $or: [{ key: normalizeKey(value) }, { "name.en": value }] };
+  const specialty = await Specialty.findOne(filter);
+  if (!specialty) {
+    const error = new Error("Specialty not found");
+    error.code = "SPECIALTY_NOT_FOUND";
+    throw error;
+  }
+  if (!specialty.active) {
+    const error = new Error("Specialty is inactive");
+    error.code = "SPECIALTY_INACTIVE";
+    throw error;
+  }
+  return specialty;
 };
 
 const createSpecialty = async ({ name, key, displayOrder, active = true }) => {
@@ -110,6 +129,7 @@ module.exports = {
   normalizeKey,
   getClinicConfig,
   listSpecialties,
+  resolveActiveSpecialty,
   createSpecialty,
   updateSpecialty,
   deleteSpecialty,

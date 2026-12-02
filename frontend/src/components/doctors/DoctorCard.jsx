@@ -1,10 +1,10 @@
 import { Avatar, Button, Card, Flex, Text } from "@radix-ui/themes";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getSpecialtyLabel } from "../../utils/specialties";
+import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const DoctorCard = ({ doctor }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const initials = doctor.fullName
     ?.split(" ")
     .map((part) => part[0])
@@ -33,7 +33,7 @@ const DoctorCard = ({ doctor }) => {
               {doctor.fullName}
             </Text>
             <Text size="2" color="gray">
-              {getSpecialtyLabel(doctor.specialty, t)}
+              {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
             </Text>
           </Flex>
         </Flex>

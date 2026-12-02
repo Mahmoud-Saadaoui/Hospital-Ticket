@@ -2,10 +2,10 @@ import { Avatar, Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppointmentBookingForm from "../../components/appointments/AppointmentBookingForm";
-import { getSpecialtyLabel } from "../../utils/specialties";
+import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const DoctorDetailsPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const location = useLocation();
   const doctor = location.state?.doctor;
 
@@ -56,7 +56,7 @@ const DoctorDetailsPage = () => {
                   {doctor.fullName}
                 </Heading>
                 <Text color="gray">
-                  {getSpecialtyLabel(doctor.specialty, t)}
+                  {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
                 </Text>
               </Flex>
             </Flex>

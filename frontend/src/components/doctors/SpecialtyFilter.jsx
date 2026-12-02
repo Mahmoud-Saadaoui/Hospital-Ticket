@@ -1,6 +1,5 @@
 import { Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
-import { getSpecialtyLabel } from "../../utils/specialties";
 
 const SpecialtyFilter = ({ specialties, value, onChange }) => {
   const { t } = useTranslation();
@@ -24,8 +23,8 @@ const SpecialtyFilter = ({ specialties, value, onChange }) => {
       >
         <option value="">{t("common.search")}</option>
         {specialties.map((specialty) => (
-          <option key={specialty} value={specialty}>
-            {getSpecialtyLabel(specialty, t)}
+          <option key={specialty._id} value={specialty._id}>
+            {specialty.localizedName || specialty.name?.en}
           </option>
         ))}
       </select>

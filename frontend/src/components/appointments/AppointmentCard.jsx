@@ -5,7 +5,7 @@ import { formatDateTime } from "../../utils/date";
 import { getBarcodeImageSource } from "../../utils/barcode";
 import { useCancelAppointment } from "../../hooks/useAppointments";
 import { getApiErrorMessage } from "../../utils/apiError";
-import { getSpecialtyLabel } from "../../utils/specialties";
+import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const AppointmentCard = ({ appointment }) => {
   const { t, i18n } = useTranslation();
@@ -38,7 +38,7 @@ const AppointmentCard = ({ appointment }) => {
           </Text>
           <Text color="gray">
             {appointment.doctor?.specialty
-              ? getSpecialtyLabel(appointment.doctor.specialty, t)
+              ? getSpecialtyDisplayName(appointment.doctor.specialtyId, i18n.language) || appointment.doctor.specialty
               : t("doctor.specialty")}
           </Text>
         </Flex>

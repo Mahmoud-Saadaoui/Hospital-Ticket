@@ -18,10 +18,10 @@ Notes in parentheses: `verify` = marked done from the files seen, confirm agains
 - [x] TASK-08 — Preserve current login and role compatibility for pilot (verify)
 - [x] TASK-09 — Verify MongoDB version and select index strategy (skipped: fresh database, partial indexes defined in the model)
 - [x] TASK-10 — Implement Release-1 CSRF protection for cookie endpoints
-- [ ] TASK-11 — Add Specialty model/service/API and `ClinicConfig.specialtyMode`
-- [ ] TASK-12 — Migrate doctors to one `specialtyId`
-- [ ] TASK-13 — Remove hard-coded specialty consumers
-- [ ] TASK-14 — Specialty admin CRUD and doctor suspension lifecycle
+- [x] TASK-11 — Add Specialty model/service/API and `ClinicConfig.specialtyMode`
+- [x] TASK-12 — Migrate doctors to one `specialtyId`
+- [x] TASK-13 — Remove hard-coded specialty consumers
+- [x] TASK-14 — Specialty admin CRUD and doctor suspension lifecycle
 - [ ] TASK-15 — Add roles (`admin`, `staff`, `patient`) and specialty scopes
 - [ ] TASK-16 — Add reusable role/scope middleware
 - [ ] TASK-17 — Admin creates staff directly (name, email, password)

@@ -1,6 +1,9 @@
 const NotificationDelivery = require("../../models/NotificationDelivery");
 const { createEmailAdapter } = require("./emailAdapter");
-const { renderAppointmentConfirmation } = require("./emailTemplates");
+const {
+  renderAppointmentConfirmation,
+  renderDoctorSuspension,
+} = require("./emailTemplates");
 
 const classifyEmailError = () => "EMAIL_DELIVERY_FAILED";
 
@@ -81,6 +84,50 @@ const createNotificationService = ({
         status: "failed",
         errorCode: classifyEmailError(error),
       };
+    }
+  },
+  async sendDoctorSuspension({
+    to,
+    recipientUserId,
+    appointmentId,
+    doctorName,
+    appointmentDate,
+    locale = "fr",
+  }) {
+    const template = renderDoctorSuspension({ locale, doctorName, appointmentDate });
+    let delivery;
+    try {
+      delivery = await DeliveryModel.create({
+        type: "doctor_suspension",
+        channel: "email",
+        recipientUserId,
+        recipientEmail: to,
+        templateKey: "doctor_suspension",
+        locale,
+        appointmentId,
+        status: "pending",
+        attempts: 1,
+      });
+      const result = await emailAdapter.send({
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to,
+        subject: template.subject,
+        text: template.text,
+        html: template.html,
+      });
+      await DeliveryModel.updateOne(
+        { _id: delivery._id },
+        { $set: { status: "sent", providerMessageId: result.providerMessageId } }
+      );
+      return { status: "sent", deliveryId: delivery._id };
+    } catch (error) {
+      if (delivery?._id) {
+        await DeliveryModel.updateOne(
+          { _id: delivery._id },
+          { $set: { status: "failed", lastErrorCode: classifyEmailError(error) } }
+        ).catch(() => {});
+      }
+      return { status: "failed", errorCode: classifyEmailError(error) };
     }
   },
 });

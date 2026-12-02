@@ -9,7 +9,10 @@ import {
   useDeleteDoctor,
   useDoctors,
   useUpdateDoctor,
+  useReactivateDoctor,
+  useSuspendDoctor,
 } from "../../hooks/useDoctors";
+import { useSpecialties } from "../../hooks/useSpecialties";
 import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError";
 
 const getDoctorsFromResponse = (response) =>
@@ -23,9 +26,13 @@ function AdminDoctorsPage() {
   const [page, setPage] = useState(1);
   const [successMessage, setSuccessMessage] = useState("");
   const doctorsQuery = useDoctors(page, 10);
+  const specialtiesQuery = useSpecialties();
+  const specialtyData = specialtiesQuery.data?.data;
   const createMutation = useCreateDoctor();
   const updateMutation = useUpdateDoctor();
   const deleteMutation = useDeleteDoctor();
+  const suspendMutation = useSuspendDoctor();
+  const reactivateMutation = useReactivateDoctor();
 
   const doctors = getDoctorsFromResponse(doctorsQuery.data);
   const pagination = doctorsQuery.data?.data?.pagination;
@@ -35,6 +42,7 @@ function AdminDoctorsPage() {
   const mutationError = mutation.error
     ? getApiErrorMessage(mutation.error, t("common.error"), t)
     : "";
+  const statusMutation = suspendMutation.isPending || reactivateMutation.isPending;
 
   const handleSubmit = async (payload) => {
     setSuccessMessage("");
@@ -128,8 +136,11 @@ function AdminDoctorsPage() {
             {t("admin.doctorsDescription")}
           </Dialog.Description>
           <DoctorForm
-            key={selectedDoctor?._id || selectedDoctor?.id || "new"}
+            key={`${selectedDoctor?._id || selectedDoctor?.id || "new"}-${specialtyData?.config?.defaultSpecialtyId || ""}`}
             doctor={selectedDoctor}
+            specialties={specialtiesQuery.data?.data?.specialties || []}
+            specialtyMode={specialtyData?.config?.specialtyMode}
+            defaultSpecialtyId={specialtyData?.config?.defaultSpecialtyId}
             isSaving={mutation.isPending}
             errorMessage={mutationError}
             onSubmit={handleSubmit}
@@ -231,6 +242,16 @@ function AdminDoctorsPage() {
               }}
               onDelete={handleDelete}
               isDeleting={deleteMutation.isPending}
+              isUpdatingStatus={statusMutation}
+              onSuspend={(doctor) =>
+                suspendMutation.mutate({
+                  doctorId: doctor._id || doctor.id,
+                  reason: "",
+                })
+              }
+              onReactivate={(doctor) =>
+                reactivateMutation.mutate(doctor._id || doctor.id)
+              }
             />
             <Pagination pagination={pagination} onPageChange={setPage} />
           </>

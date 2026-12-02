@@ -72,6 +72,11 @@ const createAppointment = async (req, res) => {
       return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
     }
 
+    if (doctor.status === "suspended") {
+      await safeAbort(session);
+      return fail(res, 400, "Doctor is suspended", "DOCTOR_SUSPENDED");
+    }
+
     if (!patient) {
       await safeAbort(session);
       return fail(res, 401, "Unauthorized", "UNAUTHORIZED");

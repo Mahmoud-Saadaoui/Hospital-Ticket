@@ -1,6 +1,4 @@
 const mongoose = require("mongoose");
-const User = require("./User");
-const AllowedSpecialties = require("../utils/specialties");
 const {
   applyNormalizedContactFields,
   registerContactUpdateHooks,
@@ -12,10 +10,13 @@ const doctorSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    specialty: {
-      type: String,
-      enum: AllowedSpecialties,
+    // Kept temporarily for compatibility reads and the read-only migration report.
+    specialty: { type: String, trim: true },
+    specialtyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Specialty",
       required: true,
+      index: true,
     },
     email: {
       type: String,
@@ -48,6 +49,9 @@ const doctorSchema = new mongoose.Schema(
         publicId: null,
       },
     },
+    status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
+    suspendedAt: { type: Date, default: null },
+    suspensionReason: { type: String, trim: true, default: null },
     patients: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -67,6 +71,6 @@ doctorSchema.pre("validate", function normalizeContacts(next) {
   next();
 });
 
-registerContactUpdateHooks(doctorSchema); 
+registerContactUpdateHooks(doctorSchema);
 
 module.exports = mongoose.model("Doctor", doctorSchema);

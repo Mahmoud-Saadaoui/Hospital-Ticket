@@ -19,6 +19,7 @@ import AdminDoctorsPage from "./pages/admin/AdminDoctorsPage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import DoctorPatientsPage from "./pages/admin/DoctorPatientsPage";
 import AdminAppointmentsPage from "./pages/admin/AdminAppointmentsPage";
+import AdminSpecialtiesPage from "./pages/admin/AdminSpecialtiesPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -86,6 +87,7 @@ function Router() {
           children: [
             { index: true, element: <AdminDashboardPage /> },
             { path: "doctors", element: <AdminDoctorsPage /> },
+            { path: "specialties", element: <AdminSpecialtiesPage /> },
             { path: "doctors/:id/patients", element: <DoctorPatientsPage /> },
             { path: "users", element: <AdminUsersPage /> },
             { path: "appointments", element: <AdminAppointmentsPage /> },

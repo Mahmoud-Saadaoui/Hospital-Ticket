@@ -9,15 +9,17 @@ import LoadingState from "../../components/common/LoadingState";
 import {
   useDoctorsBySpecialty,
 } from "../../hooks/useDoctors";
+import { useSpecialties } from "../../hooks/useSpecialties";
 import getApiError from "../../utils/apiError";
-import { SPECIALTIES } from "../../utils/specialties";
 
 const DoctorsPage = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(1);
-  const specialties = SPECIALTIES;
-  const selectedSpecialty = searchParams.get("specialty") || specialties[0];
+  const specialtiesQuery = useSpecialties();
+  const specialties = specialtiesQuery.data?.data?.specialties || [];
+  const specialtyMode = specialtiesQuery.data?.data?.config?.specialtyMode;
+  const selectedSpecialty = searchParams.get("specialty") || specialtiesQuery.data?.data?.config?.defaultSpecialtyId || specialties[0]?._id;
   const doctorsQuery = useDoctorsBySpecialty(selectedSpecialty, page, 10);
   const doctors = doctorsQuery.data?.data?.doctors ?? [];
   const pagination = doctorsQuery.data?.data?.pagination;
@@ -45,7 +47,7 @@ const DoctorsPage = () => {
           <Text color="gray">{t("patient.bookAppointment")}</Text>
         </Flex>
 
-        {specialties.length > 0 && (
+        {specialtyMode !== "single" && specialties.length > 0 && (
           <SpecialtyFilter
             specialties={specialties}
             value={selectedSpecialty}

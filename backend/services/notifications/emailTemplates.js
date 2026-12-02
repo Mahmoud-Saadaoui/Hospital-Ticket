@@ -27,6 +27,24 @@ const labels = {
   },
 };
 
+const suspensionLabels = {
+  fr: {
+    subject: "Modification de votre rendez-vous",
+    heading: "Modification de rendez-vous",
+    message: "Votre médecin ne pourra pas assurer ce rendez-vous. La clinique vous contactera pour la suite.",
+  },
+  en: {
+    subject: "Appointment update",
+    heading: "Appointment update",
+    message: "Your doctor will not be available for this appointment. The clinic will contact you about the next steps.",
+  },
+  ar: {
+    subject: "تحديث الموعد",
+    heading: "تحديث الموعد",
+    message: "لن يتمكن طبيبك من إجراء هذا الموعد. ستتواصل معك العيادة بشأن الخطوات التالية.",
+  },
+};
+
 const escapeHtml = (value) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -72,4 +90,16 @@ const renderAppointmentConfirmation = ({
 module.exports = {
   escapeHtml,
   renderAppointmentConfirmation,
+  renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate }) => {
+    const copy = suspensionLabels[locale] || suspensionLabels.fr;
+    const formattedDate = new Intl.DateTimeFormat(
+      locale === "ar" ? "ar-TN" : `${locale}-TN`,
+      { dateStyle: "full", timeStyle: "short", timeZone: CLINIC_TIMEZONE }
+    ).format(new Date(appointmentDate));
+    return {
+      subject: copy.subject,
+      html: `<!doctype html><html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"><body><main><h2>${copy.heading}</h2><p>${copy.message}</p><p>${escapeHtml(doctorName)} — ${escapeHtml(formattedDate)}</p></main></body></html>`,
+      text: `${copy.heading}\n${copy.message}\n${doctorName} — ${formattedDate}`,
+    };
+  },
 };

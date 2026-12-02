@@ -10,11 +10,21 @@ import {
 } from '@radix-ui/themes';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { SPECIALTIES, getSpecialtyLabel } from '../utils/specialties';
+import { useSpecialties } from '../hooks/useSpecialties';
+import {
+  getSpecialtyDisplayName,
+  shouldShowSpecialtySelector,
+} from '../utils/specialtyUi';
 
 const Home = () => {
   const { t } = useTranslation();
-  const specialties = SPECIALTIES;
+  const specialtiesQuery = useSpecialties();
+  const specialties = specialtiesQuery.data?.data?.specialties || [];
+  const specialtyMode = specialtiesQuery.data?.data?.config?.specialtyMode;
+  const showSpecialties = shouldShowSpecialtySelector(
+    specialtyMode,
+    specialties.length
+  );
 
   return (
     <Container size="4" py={{ initial: '6', sm: '9' }}>
@@ -65,18 +75,18 @@ const Home = () => {
             {t('patient.specialties')}
           </Heading>
 
-          {specialties.length === 0 && (
+          {showSpecialties && specialties.length === 0 && (
               <Text color="gray">{t('common.empty')}</Text>
           )}
 
-          {specialties.length > 0 && (
+          {showSpecialties && specialties.length > 0 && (
             <Grid
               columns={{ initial: '1', sm: '2', lg: '4' }}
               gap={{ initial: '3', sm: '4' }}
             >
               {specialties.map((specialty) => (
                 <Card
-                  key={specialty}
+                  key={specialty._id}
                   asChild
                   style={{
                     backgroundColor: 'var(--color-surface-muted)',
@@ -84,7 +94,7 @@ const Home = () => {
                   }}
                 >
                   <Link
-                    to={`/doctors?specialty=${encodeURIComponent(specialty)}`}
+                    to={`/doctors?specialty=${encodeURIComponent(specialty._id)}`}
                     style={{
                       color: 'var(--color-text)',
                       textDecoration: 'none',
@@ -92,7 +102,7 @@ const Home = () => {
                   >
                     <Flex direction="column" gap="2" p="4">
                       <Text size="4" weight="bold">
-                        {getSpecialtyLabel(specialty, t)}
+                        {getSpecialtyDisplayName(specialty, specialtiesQuery.data?.data?.locale || 'en')}
                       </Text>
                       <Text size="2" color="gray">
                         {t('patient.doctors')}

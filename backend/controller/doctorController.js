@@ -8,12 +8,13 @@ const {
 const fs = require("fs");
 const httpStatusText = require("../utils/httpStatusText");
 const mongoose = require("mongoose");
-const AllowedSpecialties = require("../utils/specialties");
+const { resolveActiveSpecialty } = require("../services/specialtyService");
 const { normalizePhone } = require("../utils/normalizePhone");
 const {
   ContactConflictError,
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
+const doctorService = require("../services/doctorService");
 
 // Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
 const DEFAULT_PHONE_COUNTRY = "TN";
@@ -78,6 +79,28 @@ const handleDoctorWriteError = (error, res) => {
     return true;
   }
 
+  if (error.code === "SPECIALTY_NOT_FOUND") {
+    fail(res, 404, error.message, error.code);
+    return true;
+  }
+
+  if (error.code === "SPECIALTY_INACTIVE") {
+    fail(res, 400, error.message, error.code);
+    return true;
+  }
+
+  if (
+    [
+      "DOCTOR_NOT_FOUND",
+      "DOCTOR_ALREADY_SUSPENDED",
+      "DOCTOR_HAS_HISTORY",
+      "DOCTOR_HAS_BOOKING_EXCEPTION",
+    ].includes(error.code)
+  ) {
+    fail(res, error.code === "DOCTOR_NOT_FOUND" ? 404 : 409, error.message, error.code);
+    return true;
+  }
+
   // Identifiant invalide (ex: /doctors/abc)
   if (error.name === "CastError" && error.path === "_id") {
     fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
@@ -102,13 +125,13 @@ const createDoctor = async (req, res, next) => {
       return fail(res, 403, "Only admin can create Doctor", "FORBIDDEN");
     }
 
-    const { fullName, specialty, bio } = req.body;
+    const { fullName, specialty, specialtyId, bio } = req.body;
     const email =
       typeof req.body.email === "string"
         ? req.body.email.trim().toLowerCase()
         : "";
 
-    if (!fullName || !email || !req.body.phone || !specialty) {
+    if (!fullName || !email || !req.body.phone || (!specialty && !specialtyId)) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
     }
 
@@ -120,14 +143,7 @@ const createDoctor = async (req, res, next) => {
       return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
     }
 
-    if (!AllowedSpecialties.includes(specialty)) {
-      return fail(
-        res,
-        400,
-        "Specialization is not allowed",
-        "SPECIALTY_NOT_ALLOWED"
-      );
-    }
+    const selectedSpecialty = await resolveActiveSpecialty(specialtyId || specialty);
 
     const existingDoctor = await Doctor.findOne({ $or: [{ email }, { phone }] });
     if (existingDoctor) {
@@ -148,7 +164,8 @@ const createDoctor = async (req, res, next) => {
             email,
             phone,
             bio,
-            specialty,
+            specialtyId: selectedSpecialty._id,
+            specialty: selectedSpecialty.name.en,
           },
         ],
         { session }
@@ -196,7 +213,7 @@ const createDoctor = async (req, res, next) => {
 const getAllDoctor = async (req, res) => {
   const { page, limit, skip } = getPagination(req);
   const [doctors, total] = await Promise.all([
-    Doctor.find().sort({ fullName: 1 }).skip(skip).limit(limit),
+    Doctor.find().populate("specialtyId").sort({ fullName: 1 }).skip(skip).limit(limit),
     Doctor.countDocuments(),
   ]);
 
@@ -218,7 +235,7 @@ const getAllDoctor = async (req, res) => {
  */
 
 const getDoctorById = async (req, res) => {
-  const doctor = await Doctor.findById(req.params.id);
+  const doctor = await Doctor.findById(req.params.id).populate("specialtyId");
   if (!doctor) {
     return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
   }
@@ -265,13 +282,16 @@ const getDoctorPatients = async (req, res) => {
 const getDoctorsBySpecialty = async (req, res) => {
   try {
     const { specialty } = req.params;
+    const selectedSpecialty = await resolveActiveSpecialty(decodeURIComponent(specialty));
+    const specialtyFilter = { specialtyId: selectedSpecialty._id };
     const { page, limit, skip } = getPagination(req);
     const [doctors, total] = await Promise.all([
-      Doctor.find({ specialty })
+      Doctor.find({ ...specialtyFilter, status: { $ne: "suspended" } })
+        .populate("specialtyId")
         .sort({ fullName: 1 })
         .skip(skip)
         .limit(limit),
-      Doctor.countDocuments({ specialty }),
+      Doctor.countDocuments({ ...specialtyFilter, status: { $ne: "suspended" } }),
     ]);
 
     res.status(200).json({
@@ -282,6 +302,12 @@ const getDoctorsBySpecialty = async (req, res) => {
       },
     });
   } catch (err) {
+    if (err.code === "SPECIALTY_NOT_FOUND") {
+      return fail(res, 404, err.message, err.code);
+    }
+    if (err.code === "SPECIALTY_INACTIVE") {
+      return fail(res, 400, err.message, err.code);
+    }
     return fail(res, 500, "Unable to fetch doctors", "INTERNAL_SERVER_ERROR");
   }
 };
@@ -294,7 +320,9 @@ const getDoctorsBySpecialty = async (req, res) => {
  */
 
 const getSpecialties = async (req, res) => {
-  const specialties = await Doctor.distinct("specialty");
+    const specialties = await Doctor.find({ specialtyId: { $exists: true } })
+      .populate("specialtyId")
+      .distinct("specialtyId");
   if (!specialties.length) {
     return fail(res, 404, "Add specialty first", "NO_SPECIALTIES");
   }
@@ -302,7 +330,7 @@ const getSpecialties = async (req, res) => {
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     data: {
-      specialties,
+        specialties: specialties.map(String),
     },
   });
 };
@@ -334,16 +362,13 @@ const updateDoctor = async (req, res, next) => {
     if (req.body.fullName !== undefined) updates.fullName = req.body.fullName;
     if (req.body.bio !== undefined) updates.bio = req.body.bio;
 
-    if (req.body.specialty !== undefined) {
-      if (!AllowedSpecialties.includes(req.body.specialty)) {
-        return fail(
-          res,
-          400,
-          "Specialization is not allowed",
-          "SPECIALTY_NOT_ALLOWED"
-        );
-      }
-      updates.specialty = req.body.specialty;
+    if (req.body.specialtyId !== undefined || req.body.specialty !== undefined) {
+      const selectedSpecialty = await resolveActiveSpecialty(
+        req.body.specialtyId || req.body.specialty
+      );
+      updates.specialtyId = selectedSpecialty._id;
+      // Compatibility read for clients that still consume the legacy string.
+      updates.specialty = selectedSpecialty.name.en;
     }
 
     if (req.body.email !== undefined) {
@@ -442,19 +467,44 @@ const deleteDoctor = async (req, res, next) => {
       return fail(res, 403, "you are not authorized", "FORBIDDEN");
     }
 
-    const doctorId = req.params.id;
-    const doctor = await Doctor.findById(doctorId);
-    if (!doctor) {
-      return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
-    }
-
-    await Doctor.findByIdAndDelete(doctorId);
+    await doctorService.deleteDoctor(req.params.id);
 
     res.status(200).json({
       status: httpStatusText.SUCCESS,
       data: {
         doctor: null,
       },
+    });
+  } catch (error) {
+    if (handleDoctorWriteError(error, res)) return;
+    return next(error);
+  }
+};
+
+const suspendDoctor = async (req, res, next) => {
+  try {
+    if (req.isAdmin !== true) return fail(res, 403, "you are not authorized", "FORBIDDEN");
+    const result = await doctorService.suspendDoctor(
+      req.params.id,
+      typeof req.body.reason === "string" ? req.body.reason.trim() : ""
+    );
+    return res.status(200).json({
+      status: httpStatusText.SUCCESS,
+      data: { doctor: result.doctor, notificationsSent: result.notificationsSent },
+    });
+  } catch (error) {
+    if (handleDoctorWriteError(error, res)) return;
+    return next(error);
+  }
+};
+
+const reactivateDoctor = async (req, res, next) => {
+  try {
+    if (req.isAdmin !== true) return fail(res, 403, "you are not authorized", "FORBIDDEN");
+    const doctor = await doctorService.reactivateDoctor(req.params.id);
+    return res.status(200).json({
+      status: httpStatusText.SUCCESS,
+      data: { doctor },
     });
   } catch (error) {
     if (handleDoctorWriteError(error, res)) return;
@@ -524,5 +574,7 @@ module.exports = {
   getSpecialties,
   updateDoctor,
   deleteDoctor,
+  suspendDoctor,
+  reactivateDoctor,
   profilePhotoUpload,
 };

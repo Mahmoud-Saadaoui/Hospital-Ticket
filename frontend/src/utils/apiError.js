@@ -41,6 +41,10 @@ const ERROR_CODE_KEYS = {
   SPECIALTY_REQUIRED_TRANSLATION: "errors.specialtyRequiredTranslation",
   SPECIALTY_MODE_INVALID: "errors.specialtyModeInvalid",
   SPECIALTY_IN_USE: "errors.specialtyInUse",
+  SPECIALTY_INACTIVE: "errors.specialtyInactive",
+  DOCTOR_SUSPENDED: "errors.doctorSuspended",
+  DOCTOR_ALREADY_SUSPENDED: "errors.doctorAlreadySuspended",
+  DOCTOR_HAS_HISTORY: "errors.doctorHasHistory",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

@@ -15,12 +15,21 @@ const serialize = (specialty, locale) => {
 };
 
 const list = async (req, res) => {
-  const specialties = await service.listSpecialties({
+  const [specialties, config] = await Promise.all([
+    service.listSpecialties({
     activeOnly: req.query.active === "true",
-  });
+    }),
+    service.getClinicConfig(),
+  ]);
   res.json({
     status: httpStatusText.SUCCESS,
-    data: { specialties: specialties.map((item) => serialize(item, getLocale(req))) },
+    data: {
+      specialties: specialties.map((item) => serialize(item, getLocale(req))),
+      config: {
+        specialtyMode: config.specialtyMode,
+        defaultSpecialtyId: config.defaultSpecialtyId,
+      },
+    },
   });
 };
 

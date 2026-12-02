@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../utils/date";
-import { getSpecialtyLabel } from "../../utils/specialties";
+import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 function AdminAppointmentTable({ appointments, locale }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <div className="admin-appointment-table-wrapper">
@@ -32,7 +32,7 @@ function AdminAppointmentTable({ appointments, locale }) {
               </td>
               <td data-label={t("doctor.specialty")}>
                 {appointment.doctor?.specialty
-                  ? getSpecialtyLabel(appointment.doctor.specialty, t)
+                  ? getSpecialtyDisplayName(appointment.doctor.specialtyId, i18n.language) || appointment.doctor.specialty
                   : t("doctor.specialty")}
               </td>
             </tr>

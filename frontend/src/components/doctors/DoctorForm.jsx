@@ -1,21 +1,21 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SPECIALTIES, getSpecialtyLabel } from "../../utils/specialties";
 import LoadingButton from "../common/LoadingButton";
+import { shouldShowSpecialtySelector } from "../../utils/specialtyUi";
 
 const emptyDoctor = {
   fullName: "",
-  specialty: SPECIALTIES[0],
+  specialtyId: "",
   email: "",
   phone: "",
   bio: "",
 };
 
-function DoctorForm({ doctor, isSaving, errorMessage, onSubmit, onCancel }) {
-  const { t } = useTranslation();
+function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", defaultSpecialtyId, isSaving, errorMessage, onSubmit, onCancel }) {
+  const { t, i18n } = useTranslation();
   const [form, setForm] = useState(() => ({
     fullName: doctor?.fullName || emptyDoctor.fullName,
-    specialty: doctor?.specialty || emptyDoctor.specialty,
+    specialtyId: doctor?.specialtyId?._id || doctor?.specialtyId || defaultSpecialtyId || emptyDoctor.specialtyId,
     email: doctor?.email || emptyDoctor.email,
     phone: doctor?.phone || emptyDoctor.phone,
     bio: doctor?.bio || emptyDoctor.bio,
@@ -59,21 +59,21 @@ function DoctorForm({ doctor, isSaving, errorMessage, onSubmit, onCancel }) {
             autoComplete="name"
           />
         </label>
-        <label>
+        {shouldShowSpecialtySelector(specialtyMode, specialties.length) ? <label>
           {t("doctor.specialty")}
           <select
-            name="specialty"
-            value={form.specialty}
+            name="specialtyId"
+            value={form.specialtyId}
             onChange={handleChange}
             required
           >
-            {SPECIALTIES.map((specialty) => (
-              <option key={specialty} value={specialty}>
-                {getSpecialtyLabel(specialty, t)}
+            {specialties.map((specialty) => (
+              <option key={specialty._id} value={specialty._id}>
+                {specialty.localizedName || specialty.name?.[i18n.language] || specialty.name?.en}
               </option>
             ))}
           </select>
-        </label>
+        </label> : null}
         <label>
           {t("doctor.email")}
           <input

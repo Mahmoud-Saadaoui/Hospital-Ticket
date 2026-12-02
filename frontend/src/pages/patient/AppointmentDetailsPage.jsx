@@ -6,7 +6,7 @@ import { usePatientAppointments } from "../../hooks/useAppointments";
 import { formatDateTime } from "../../utils/date";
 import { getBarcodeImageSource } from "../../utils/barcode";
 import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError";
-import { getSpecialtyLabel } from "../../utils/specialties";
+import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const AppointmentDetailsPage = () => {
   const { t, i18n } = useTranslation();
@@ -78,7 +78,7 @@ const AppointmentDetailsPage = () => {
             </Text>
             <Text color="gray">
               {appointment.doctor?.specialty
-                ? getSpecialtyLabel(appointment.doctor.specialty, t)
+                ? getSpecialtyDisplayName(appointment.doctor.specialtyId, i18n.language) || appointment.doctor.specialty
                 : t("doctor.specialty")}
             </Text>
             <Text>

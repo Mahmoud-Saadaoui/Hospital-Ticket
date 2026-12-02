@@ -8,11 +8,11 @@ export const getSpecialties = async () => {
 };
 
 export const getDoctorsBySpecialty = async (
-  specialty,
+  specialtyId,
   { page = 1, limit = 10 } = {}
 ) => {
   const response = await axiosInstance.get(
-    `/doctor/specialty/${encodeURIComponent(specialty)}`,
+    `/doctor/specialty/${encodeURIComponent(specialtyId)}`,
     {
       skipAuth: true,
       params: { page, limit },
@@ -24,7 +24,7 @@ export const getDoctorsBySpecialty = async (
 export const createDoctor = async (payload) => {
   const response = await axiosInstance.post("/doctor/new", {
     fullName: payload.fullName,
-    specialty: payload.specialty,
+    specialtyId: payload.specialtyId,
     email: payload.email,
     phone: payload.phone,
     bio: payload.bio,
@@ -55,7 +55,7 @@ export const getDoctorPatients = async (doctorId) => {
 export const updateDoctor = async (doctorId, payload) => {
   const response = await axiosInstance.put(`/doctor/doctors/${doctorId}`, {
     fullName: payload.fullName,
-    specialty: payload.specialty,
+    specialtyId: payload.specialtyId,
     email: payload.email,
     phone: payload.phone,
     bio: payload.bio,
@@ -66,6 +66,16 @@ export const updateDoctor = async (doctorId, payload) => {
 
 export const deleteDoctor = async (doctorId) => {
   const response = await axiosInstance.delete(`/doctor/doctors/${doctorId}`);
+  return response.data;
+};
+
+export const suspendDoctor = async (doctorId, reason = "") => {
+  const response = await axiosInstance.post(`/doctor/doctors/${doctorId}/suspend`, { reason });
+  return response.data;
+};
+
+export const reactivateDoctor = async (doctorId) => {
+  const response = await axiosInstance.post(`/doctor/doctors/${doctorId}/reactivate`);
   return response.data;
 };
 

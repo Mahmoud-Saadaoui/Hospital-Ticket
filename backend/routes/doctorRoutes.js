@@ -42,6 +42,20 @@ router
     validateObjectId,
     asyncHandler(doctorController.updateDoctor)
   );
+router.post(
+  "/doctors/:id/suspend",
+  verifyJWT,
+  requireAdmin,
+  validateObjectId,
+  asyncHandler(doctorController.suspendDoctor)
+);
+router.post(
+  "/doctors/:id/reactivate",
+  verifyJWT,
+  requireAdmin,
+  validateObjectId,
+  asyncHandler(doctorController.reactivateDoctor)
+);
 router
   .route("/doctors/:id/")
   .delete(
