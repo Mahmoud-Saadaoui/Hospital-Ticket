@@ -7,12 +7,7 @@
     "start": "node server",
     "dev": "nodemon server",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "migration:task01": "node migrations/task01-inventory-report.js --dry-run --sample",
-    "migration:task02": "node migrations/task02-backfill-clinic-date.js --dry-run --sample",
-    "migration:task06": "node migrations/task06-backfill-contact-registry.js --dry-run --sample",
-    "migration:task08": "node migrations/task08-auth-compatibility.js --dry-run --sample",
-    "migration:task09": "node migrations/task09-index-strategy.js --dry-run --sample"
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "",
@@ -30,12 +25,12 @@
     "mongoose": "^8.12.2",
     "multer": "^1.4.5-lts.2",
     "node-cron": "^3.0.3",
-    "nodemailer": "^6.10.0",
-    "nodemon": "^3.1.9"
+    "nodemailer": "^6.10.0"
   },
   "devDependencies": {
     "mongodb-memory-server": "^11.4.0",
     "supertest": "^7.3.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "nodemon": "^3.1.9"
   }
 }

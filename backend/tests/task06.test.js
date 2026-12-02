@@ -6,9 +6,6 @@ const {
   contactEntries,
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
-const {
-  buildContactBackfillPlan,
-} = require("../migrations/task06-backfill-contact-registry");
 
 describe("TASK-06 contact registry", () => {
   beforeAll(async () => {
@@ -160,23 +157,5 @@ describe("TASK-06 contact registry", () => {
     } finally {
       await conflictSession.endSession();
     }
-  });
-
-  it("previews legacy User and Doctor registry entries without writes", () => {
-    const plan = buildContactBackfillPlan({
-      users: [{ _id: "user-1", email: "shared@example.com" }],
-      doctors: [
-        {
-          _id: "doctor-1",
-          email: "SHARED@example.com",
-          phone: "+21670123456",
-        },
-      ],
-    });
-
-    expect(plan.writesPerformed).toBe(0);
-    expect(plan.conflicts).toHaveLength(1);
-    expect(plan.conflicts[0].key).toBe("email:shared@example.com");
-    expect(plan.entries).toHaveLength(3);
   });
 });

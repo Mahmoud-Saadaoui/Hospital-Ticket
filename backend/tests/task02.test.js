@@ -5,7 +5,6 @@ const {
   getClinicParts,
   isValidClinicSlot,
 } = require("../utils/timezone");
-const { buildBackfillPreview } = require("../migrations/task02-backfill-clinic-date");
 
 describe("TASK-02 clinic timezone utilities", () => {
   it("converts Tunis local opening and last slots to UTC", () => {
@@ -87,22 +86,5 @@ describe("TASK-02 clinic timezone utilities", () => {
       "2030-01-02"
     );
     expect(getClinicDateKey(bounds.end)).toBe("2030-01-03");
-  });
-
-  it("previews the clinic-local date backfill without writes", () => {
-    expect(
-      buildBackfillPreview([
-        {
-          _id: "appointment-1",
-          appointmentDate: "2030-01-02T07:00:00.000Z",
-        },
-      ])
-    ).toEqual([
-      {
-        id: "appointment-1",
-        appointmentDate: "2030-01-02T07:00:00.000Z",
-        clinicLocalDateKey: "2030-01-02",
-      },
-    ]);
   });
 });
