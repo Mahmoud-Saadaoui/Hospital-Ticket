@@ -45,6 +45,7 @@ app.use("/auth", require("./routes/authRoutes"));
 app.use("/users", require("./routes/userRoutes"));
 app.use("/doctor", require("./routes/doctorRoutes"));
 app.use("/appointment", require("./routes/appointmentRoutes"));
+app.use("/specialties", require("./routes/specialtyRoutes"));
 
 app.use((req, res) => {
   fail(res, 404, "Route not found", "NOT_FOUND");

@@ -36,6 +36,11 @@ const ERROR_CODE_KEYS = {
   INTERNAL_SERVER_ERROR: "errors.generic",
   CONTACT_ALREADY_EXISTS: "errors.contactAlreadyExists",
   CSRF_FAILED: "errors.csrfFailed",
+  SPECIALTY_NOT_FOUND: "errors.specialtyNotFound",
+  SPECIALTY_KEY_EXISTS: "errors.specialtyKeyExists",
+  SPECIALTY_REQUIRED_TRANSLATION: "errors.specialtyRequiredTranslation",
+  SPECIALTY_MODE_INVALID: "errors.specialtyModeInvalid",
+  SPECIALTY_IN_USE: "errors.specialtyInUse",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)
