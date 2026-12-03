@@ -5,7 +5,9 @@ const mongoose = require("mongoose");
 const {
   sendAppointmentConfirmation,
 } = require("../services/notifications/notificationService");
-const { ensurePatientProfileForUser } = require("../services/patientProfileService");
+const {
+  resolveBookingPatientProfile,
+} = require("../services/patientProfileService");
 const httpStatusText = require("../utils/httpStatusText");
 const {
   getClinicDayBounds,
@@ -36,7 +38,7 @@ const safeAbort = async (session) => {
  */
 
 const createAppointment = async (req, res) => {
-  const { doctorId, appointmentDate } = req.body;
+  const { doctorId, appointmentDate, patientProfileId } = req.body;
   if (!mongoose.Types.ObjectId.isValid(doctorId)) {
     return fail(res, 400, "Invalid doctor id", "INVALID_DOCTOR_ID");
   }
@@ -66,7 +68,6 @@ const createAppointment = async (req, res) => {
     session.startTransaction();
 
     const doctor = await Doctor.findById(doctorId).session(session);
-    const patient = await User.findById(req.userId).session(session);
 
     if (!doctor) {
       await safeAbort(session);
@@ -78,19 +79,24 @@ const createAppointment = async (req, res) => {
       return fail(res, 400, "Doctor is suspended", "DOCTOR_SUSPENDED");
     }
 
+    const patientProfile = await resolveBookingPatientProfile({
+      actorUserId: req.userId,
+      roles: req.roles || [],
+      clientPatientProfileId: patientProfileId,
+      session,
+    });
+    const patient = await User.findById(patientProfile.userId).session(session);
     if (!patient) {
       await safeAbort(session);
       return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
     }
-    const patientProfile = await ensurePatientProfileForUser(req.userId, { session });
-
     const clinicDay = getClinicDayBounds(appointmentTime);
     const startOfDay = clinicDay.start;
     const endOfDay = clinicDay.end;
 
     const existingPatientAppointment = await Appointment.findOne({
       doctor: doctorId,
-      patient: req.userId,
+      patient: patientProfile.userId,
       appointmentDate: {
         $gte: startOfDay,
         $lt: endOfDay,
@@ -160,6 +166,9 @@ const createAppointment = async (req, res) => {
     });
   } catch (error) {
     await safeAbort(session);
+    if (error.code === "PATIENT_NOT_FOUND") {
+      return fail(res, 404, error.message, error.code);
+    }
     if (error?.code === 11000) {
       return fail(res, 409, "Appointment is booked", "APPOINTMENT_BOOKED");
     }

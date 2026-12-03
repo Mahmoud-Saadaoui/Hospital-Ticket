@@ -1,9 +1,14 @@
 import axiosInstance from "./axiosInstance";
 
-export const createAppointment = async ({ doctorId, appointmentDate }) => {
+export const createAppointment = async ({
+  doctorId,
+  appointmentDate,
+  patientProfileId,
+}) => {
   const response = await axiosInstance.post("/appointment/new", {
     doctorId,
     appointmentDate,
+    ...(patientProfileId ? { patientProfileId } : {}),
   });
 
   return response.data;

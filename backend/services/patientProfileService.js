@@ -50,9 +50,38 @@ const findDuplicatePhoneProfiles = async (phone, { excludeId } = {}) => {
   }).select("firstName lastName phone email userId");
 };
 
+const resolveBookingPatientProfile = async ({
+  actorUserId,
+  roles = [],
+  clientPatientProfileId,
+  session,
+}) => {
+  if (roles.includes("patient")) {
+    return ensurePatientProfileForUser(actorUserId, { session });
+  }
+  if (
+    !clientPatientProfileId ||
+    !mongoose.Types.ObjectId.isValid(clientPatientProfileId)
+  ) {
+    const error = new Error("Patient profile is required");
+    error.code = "PATIENT_NOT_FOUND";
+    throw error;
+  }
+  const profile = await PatientProfile.findById(clientPatientProfileId).session(
+    session || null
+  );
+  if (!profile) {
+    const error = new Error("Patient profile not found");
+    error.code = "PATIENT_NOT_FOUND";
+    throw error;
+  }
+  return profile;
+};
+
 module.exports = {
   splitName,
   profileFromUser,
   ensurePatientProfileForUser,
   findDuplicatePhoneProfiles,
+  resolveBookingPatientProfile,
 };

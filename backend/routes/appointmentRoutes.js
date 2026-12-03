@@ -12,7 +12,7 @@ router.use(verifyJWT);
 router
   .route("/new")
   .post(
-    requireRole("admin", "patient"),
+    requireRole("admin", "staff", "patient"),
     asyncHandler(generateBarcode),
     asyncHandler(appointmentController.createAppointment)
   );
