@@ -24,6 +24,7 @@ import AdminStaffPage from "./pages/admin/AdminStaffPage";
 import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffRoute from "./components/auth/StaffRoute";
 import StaffScannerPage from "./pages/StaffScannerPage";
+import WalkInPage from "./pages/WalkInPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -102,6 +103,14 @@ function Router() {
           element: (
             <StaffRoute>
               <StaffScannerPage />
+            </StaffRoute>
+          ),
+        },
+        {
+          path: "/staff/walk-ins",
+          element: (
+            <StaffRoute>
+              <WalkInPage />
             </StaffRoute>
           ),
         },

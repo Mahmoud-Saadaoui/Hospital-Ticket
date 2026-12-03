@@ -39,7 +39,7 @@ Notes in parentheses: `verify` = marked done from the files seen, confirm agains
 - [x] TASK-29 — USB/manual scanner UI and optional camera flag
 - [x] TASK-30 — Print/reprint ticket and audit
 - [x] TASK-31 — Automatic confirmation and email delivery of the ticket (barcode)
-- [ ] TASK-32 — Admin/staff add patients: walk-in creation, duplicate warning, immediate booking
+- [x] TASK-32 — Admin/staff add patients: walk-in creation, duplicate warning, immediate booking
 - [ ] TASK-33 — In-person link workflow only
 - [ ] TASK-34 — Atomic completion with optional follow-up booked by staff
 - [ ] TASK-35 — Daily dashboards for staff and admin

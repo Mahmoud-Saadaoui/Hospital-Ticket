@@ -3,6 +3,7 @@ const router = express.Router();
 const userController = require("../controller/userController");
 const verifyJWT = require("../middleware/verifyJWT");
 const requireAdmin = require("../middleware/requireAdmin");
+const requireRole = require("../middleware/requireRole");
 const validateObjectId = require("../middleware/validateObjectId");
 const photoUpload = require("../middleware/photoUpload");
 const asyncHandler = require("../middleware/asyncHandler");
@@ -26,6 +27,12 @@ router
 router
   .route("/staff/:id/password")
   .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffPassword));
+router
+  .route("/patient-profiles")
+  .post(
+    requireRole("admin", "staff"),
+    asyncHandler(userController.createPatientProfileController)
+  );
 // router.use(validateObjectId);
 router
   .route("/:id")

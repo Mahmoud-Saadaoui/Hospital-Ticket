@@ -50,6 +50,30 @@ const findDuplicatePhoneProfiles = async (phone, { excludeId } = {}) => {
   }).select("firstName lastName phone email userId");
 };
 
+const createPatientProfile = async ({
+  firstName,
+  lastName = "",
+  phone,
+  email,
+  source = "walk_in",
+  session,
+}) => {
+  const possibleDuplicates = phone
+    ? await findDuplicatePhoneProfiles(phone)
+    : [];
+  const [profile] = await PatientProfile.create([{
+    firstName: String(firstName || "").trim(),
+    lastName: String(lastName || "").trim(),
+    phone: phone || null,
+    email: email || null,
+    source,
+    userId: null,
+  }], {
+    ...(session ? { session } : {}),
+  });
+  return { profile, possibleDuplicates };
+};
+
 const resolveBookingPatientProfile = async ({
   actorUserId,
   roles = [],
@@ -84,4 +108,5 @@ module.exports = {
   ensurePatientProfileForUser,
   findDuplicatePhoneProfiles,
   resolveBookingPatientProfile,
+  createPatientProfile,
 };

@@ -31,7 +31,7 @@ const appointmentSchema = new mongoose.Schema({
   patient: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
-    required: true,
+    required: false,
   },
   patientProfileId: {
     type: mongoose.Schema.Types.ObjectId,

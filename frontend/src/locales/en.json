@@ -89,6 +89,22 @@
     "print": "Print",
     "printableTicket": "Printable ticket"
   },
+  "walkIn": {
+    "title": "Walk-in patient",
+    "description": "Add a patient and book an appointment immediately.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone",
+    "email": "Email",
+    "specialty": "Specialty",
+    "doctor": "Doctor",
+    "chooseDoctor": "Choose a doctor",
+    "date": "Date and time",
+    "book": "Create and book",
+    "duplicateWarning": "Similar profiles exist. Verify the person's identity before continuing.",
+    "success": "The patient and appointment were created.",
+    "open": "Add a patient"
+  },
   "notFound": {
     "title": "404",
     "heading": "Page not found",

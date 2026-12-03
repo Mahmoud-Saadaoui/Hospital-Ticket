@@ -15,6 +15,9 @@ const StaffDashboardPage = () => {
         <Button asChild>
           <Link to="/staff/scanner">{t("scanner.open")}</Link>
         </Button>
+        <Button asChild variant="soft">
+          <Link to="/staff/walk-ins">{t("walkIn.open")}</Link>
+        </Button>
       </Card>
     </Container>
   );

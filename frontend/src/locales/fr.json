@@ -89,6 +89,22 @@
     "print": "Imprimer",
     "printableTicket": "Ticket imprimable"
   },
+  "walkIn": {
+    "title": "Patient sans compte",
+    "description": "Ajoutez un patient et réservez immédiatement un rendez-vous.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "phone": "Téléphone",
+    "email": "Email",
+    "specialty": "Spécialité",
+    "doctor": "Médecin",
+    "chooseDoctor": "Choisir un médecin",
+    "date": "Date et heure",
+    "book": "Créer et réserver",
+    "duplicateWarning": "Des profils avec des coordonnées similaires existent. Vérifiez l'identité avant de poursuivre.",
+    "success": "Le patient et le rendez-vous ont été créés.",
+    "open": "Ajouter un patient"
+  },
   "notFound": {
     "title": "404",
     "heading": "Page non trouvée",

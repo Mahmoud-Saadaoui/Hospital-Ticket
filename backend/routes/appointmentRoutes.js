@@ -10,6 +10,7 @@ const asyncHandler = require("../middleware/asyncHandler");
 const scanController = require("../controller/scanController");
 const printController = require("../controller/printController");
 const ticketController = require("../controller/ticketController");
+const walkInController = require("../controller/walkInController");
 
 router.use(verifyJWT);
 router
@@ -23,6 +24,12 @@ router.post(
   "/scan/resolve",
   requireRole("admin", "staff"),
   asyncHandler(scanController.resolve)
+);
+router.post(
+  "/walk-ins",
+  requireRole("admin", "staff"),
+  asyncHandler(generateBarcode),
+  asyncHandler(walkInController.createWalkIn)
 );
 router.post(
   "/:id/check-in",

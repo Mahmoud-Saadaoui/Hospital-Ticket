@@ -15,6 +15,7 @@ const {
 } = require("../services/contactRegistryService");
 const staffService = require("../services/staffService");
 const { deactivateUser } = require("../services/userService");
+const { createPatientProfile } = require("../services/patientProfileService");
 
 const handleStaffError = (error, res, next) => {
   const statusByCode = {
@@ -308,6 +309,27 @@ const setStaffPassword = async (req, res, next) => {
   }
 };
 
+const createPatientProfileController = async (req, res, next) => {
+  try {
+    if (!req.roles?.includes("admin") && !req.roles?.includes("staff")) {
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const result = await createPatientProfile({
+      ...req.body,
+      source: "walk_in",
+    });
+    return res.status(201).json({
+      status: httpStatusText.SUCCESS,
+      data: {
+        patientProfile: result.profile,
+        possibleDuplicates: result.possibleDuplicates,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUser,
@@ -319,4 +341,5 @@ module.exports = {
   updateStaff,
   setStaffActive,
   setStaffPassword,
+  createPatientProfileController,
 };
