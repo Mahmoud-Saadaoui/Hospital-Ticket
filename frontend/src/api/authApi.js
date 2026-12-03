@@ -74,3 +74,11 @@ export const logout = async () => {
     clearAccessToken();
   }
 };
+
+export const changePassword = async ({ currentPassword, newPassword }) => {
+  const response = await axiosInstance.post("/auth/password/change", {
+    currentPassword,
+    newPassword,
+  });
+  return response.data;
+};

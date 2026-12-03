@@ -8,6 +8,7 @@ const {
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
 const { clearCsrfCookie } = require("../middleware/csrfProtection");
+const { changeUserPassword } = require("../services/passwordService");
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
@@ -246,9 +247,40 @@ const logout = (req, res) => {
   });
 };
 
+const changePassword = async (req, res, next) => {
+  try {
+    const user = await changeUserPassword(
+      req.userId,
+      req.body.currentPassword,
+      req.body.newPassword
+    );
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: {
+        user: {
+          id: user._id,
+          roles: user.roles,
+        },
+      },
+    });
+  } catch (error) {
+    const codes = {
+      PASSWORD_NOT_SET: [400, "Password is not set"],
+      CURRENT_PASSWORD_INVALID: [401, "Current password is invalid"],
+      WEAK_PASSWORD: [400, "Password does not meet the strength requirements"],
+    };
+    if (codes[error.code]) {
+      const [status, title] = codes[error.code];
+      return fail(res, status, title, error.code);
+    }
+    return next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
   refresh,
   logout,
+  changePassword,
 };

@@ -10,6 +10,7 @@ import {
   getUser,
   getUsers,
   setStaffActive,
+  setStaffPassword,
   updateStaff,
   updateUser,
   uploadUserImage,
@@ -88,6 +89,15 @@ export const useSetStaffActive = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ staffId, isActive }) => setStaffActive(staffId, isActive),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
+  });
+};
+
+export const useSetStaffPassword = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ staffId, newPassword }) =>
+      setStaffPassword(staffId, newPassword),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };

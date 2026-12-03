@@ -51,6 +51,8 @@ const ERROR_CODE_KEYS = {
   STAFF_EMAIL_EXISTS: "errors.staffEmailExists",
   WEAK_PASSWORD: "errors.weakPassword",
   STAFF_NOT_FOUND: "errors.staffNotFound",
+  PASSWORD_NOT_SET: "errors.passwordNotSet",
+  CURRENT_PASSWORD_INVALID: "errors.currentPasswordInvalid",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

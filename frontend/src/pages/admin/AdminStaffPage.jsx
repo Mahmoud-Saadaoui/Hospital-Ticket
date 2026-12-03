@@ -5,6 +5,7 @@ import { useSpecialties } from "../../hooks/useSpecialties";
 import {
   useCreateStaff,
   useSetStaffActive,
+  useSetStaffPassword,
   useStaff,
   useUpdateStaff,
 } from "../../hooks/useUsers";
@@ -21,12 +22,16 @@ const AdminStaffPage = () => {
   const createMutation = useCreateStaff();
   const updateMutation = useUpdateStaff();
   const activeMutation = useSetStaffActive();
+  const passwordMutation = useSetStaffPassword();
   const staff = staffQuery.data?.data?.staff || [];
   const specialties = specialtiesQuery.data?.data?.specialties || [];
   const mode = specialtiesQuery.data?.data?.config?.specialtyMode;
   const formReady = specialtiesQuery.isSuccess;
   const error =
-    createMutation.error || updateMutation.error || activeMutation.error;
+    createMutation.error ||
+    updateMutation.error ||
+    activeMutation.error ||
+    passwordMutation.error;
 
   const reset = () => {
     setForm(emptyForm);
@@ -58,6 +63,15 @@ const AdminStaffPage = () => {
       specialtyIds: (staffMember.specialtyIds || []).map((item) =>
         typeof item === "string" ? item : item._id
       ),
+    });
+  };
+
+  const resetPassword = (staffMember) => {
+    const newPassword = window.prompt(t("staff.newPassword"));
+    if (!newPassword) return;
+    passwordMutation.mutate({
+      staffId: staffMember._id,
+      newPassword,
     });
   };
 
@@ -165,6 +179,13 @@ const AdminStaffPage = () => {
                   }
                 >
                   {staffMember.isActive ? t("staff.deactivate") : t("staff.activate")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="soft"
+                  onClick={() => resetPassword(staffMember)}
+                >
+                  {t("staff.resetPassword")}
                 </Button>
               </Flex>
             </Flex>

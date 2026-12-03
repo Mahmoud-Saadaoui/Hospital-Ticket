@@ -15,6 +15,7 @@ import { useUpdateUser, useUploadUserImage } from "../hooks/useUsers";
 import getApiError from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 import { getRoleLabel } from "../utils/roles";
+import { useChangePassword } from "../hooks/usePassword";
 
 const MAX_IMAGE_SIZE = 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = [
@@ -29,6 +30,7 @@ const Profile = () => {
   const { user, updateUser: updateAuthUser } = useAuth();
   const updateUserMutation = useUpdateUser();
   const uploadUserImage = useUploadUserImage();
+  const changePasswordMutation = useChangePassword();
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState(user?.phone || "");
@@ -37,6 +39,8 @@ const Profile = () => {
     user?.profilePhoto?.url || ""
   );
   const [localError, setLocalError] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
   const initials =
     name
@@ -98,6 +102,18 @@ const Profile = () => {
       }
     } catch (error) {
       setLocalError(getApiError(error, t("errors.generic")).message);
+    }
+  };
+
+  const handlePasswordChange = async (event) => {
+    event.preventDefault();
+    setLocalError("");
+    try {
+      await changePasswordMutation.mutateAsync({ currentPassword, newPassword });
+      setCurrentPassword("");
+      setNewPassword("");
+    } catch (error) {
+      setLocalError(getApiError(error, t("errors.generic"), t).message);
     }
   };
 
@@ -202,6 +218,40 @@ const Profile = () => {
                   loading={updateUserMutation.isPending}
                 >
                   {t("common.save")}
+                </LoadingButton>
+              </Flex>
+            </form>
+
+            <form onSubmit={handlePasswordChange}>
+              <Flex direction="column" gap="4">
+                <Text size="5" weight="bold">
+                  {t("profile.changePassword")}
+                </Text>
+                <label>
+                  <Text size="2" weight="medium">{t("profile.currentPassword")}</Text>
+                  <TextField.Root
+                    type="password"
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+                <label>
+                  <Text size="2" weight="medium">{t("profile.newPassword")}</Text>
+                  <TextField.Root
+                    type="password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                </label>
+                <LoadingButton
+                  type="submit"
+                  loading={changePasswordMutation.isPending}
+                >
+                  {t("profile.changePassword")}
                 </LoadingButton>
               </Flex>
             </form>

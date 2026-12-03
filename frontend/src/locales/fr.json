@@ -52,7 +52,10 @@
     "role": "Rôle",
     "patient": "Patient",
     "password": "Mot de passe actuel",
-    "editButton": "Modifier le profil"
+    "editButton": "Modifier le profil",
+    "changePassword": "Changer le mot de passe",
+    "currentPassword": "Mot de passe actuel",
+    "newPassword": "Nouveau mot de passe"
   },
   "roles": {
     "admin": "Administrateur",
@@ -143,6 +146,8 @@
     ,"staffEmailExists": "Cette adresse email est déjà utilisée."
     ,"weakPassword": "Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre."
     ,"staffNotFound": "Personnel introuvable."
+    ,"passwordNotSet": "Aucun mot de passe n'est défini pour ce compte."
+    ,"currentPasswordInvalid": "Le mot de passe actuel est incorrect."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",

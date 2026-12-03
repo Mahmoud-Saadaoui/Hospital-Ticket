@@ -67,3 +67,10 @@ export const setStaffActive = async (staffId, isActive) => {
   );
   return response.data;
 };
+
+export const setStaffPassword = async (staffId, newPassword) => {
+  const response = await axiosInstance.post(`/users/staff/${staffId}/password`, {
+    newPassword,
+  });
+  return response.data;
+};
