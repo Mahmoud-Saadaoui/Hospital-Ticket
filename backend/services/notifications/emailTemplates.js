@@ -57,6 +57,7 @@ const renderAppointmentConfirmation = ({
   locale = "fr",
   barcodeText,
   barcodeImage,
+  barcodeImages,
   appointmentDate,
 }) => {
   const copy = labels[locale] || labels.fr;
@@ -78,7 +79,8 @@ const renderAppointmentConfirmation = ({
       <h2>${copy.heading}</h2>
       <p>${copy.barcode}: <strong>${escapeHtml(barcodeText)}</strong></p>
       <p>${copy.date}: <strong>${escapeHtml(formattedDate)}</strong></p>
-      <img src="${escapeHtml(barcodeImage)}" alt="${escapeHtml(copy.barcode)}" style="max-width:300px;" />
+       <img src="${escapeHtml(barcodeImages?.qr || barcodeImage)}" alt="${escapeHtml(copy.barcode)} QR" style="max-width:300px;" />
+       <img src="${escapeHtml(barcodeImages?.code128 || barcodeImage)}" alt="${escapeHtml(copy.barcode)} Code 128" style="max-width:300px;" />
       <p>${copy.reminder}</p>
     </main>
   </body>

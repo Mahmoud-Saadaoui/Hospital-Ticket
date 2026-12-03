@@ -5,6 +5,7 @@ import { formatDateTime } from "../../utils/date";
 import { getBarcodeImageSource } from "../../utils/barcode";
 import { useCancelAppointment } from "../../hooks/useAppointments";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { useResendTicket } from "../../hooks/useTicket";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const AppointmentCard = ({ appointment }) => {
@@ -14,6 +15,7 @@ const AppointmentCard = ({ appointment }) => {
     appointment.barcodeImages
   );
   const cancelMutation = useCancelAppointment();
+  const resendMutation = useResendTicket();
 
   const handleCancel = async () => {
     if (!window.confirm(t("appointment.cancelConfirm"))) {
@@ -25,6 +27,10 @@ const AppointmentCard = ({ appointment }) => {
     } catch {
       // The mutation error is rendered below without exposing technical details.
     }
+  };
+
+  const handleResend = async () => {
+    await resendMutation.mutateAsync(appointment._id);
   };
 
   return (
@@ -77,6 +83,14 @@ const AppointmentCard = ({ appointment }) => {
               {t("appointment.ticket")}
             </Link>
           </Button>
+          <Button type="button" variant="soft" onClick={handleResend}>
+            {t("appointment.resendTicket")}
+          </Button>
+          {resendMutation.error && (
+            <Text color="red">
+              {getApiErrorMessage(resendMutation.error, t("common.error"), t)}
+            </Text>
+          )}
           {cancelMutation.isError && (
             <Text color="red" role="alert">
               {getApiErrorMessage(cancelMutation.error, t("errors.generic"), t)}

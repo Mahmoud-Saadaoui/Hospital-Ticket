@@ -170,6 +170,8 @@
     ,"alreadyCompleted": "This appointment is already completed."
     ,"alreadyCancelled": "This appointment is already cancelled."
     ,"alreadyNoShow": "This appointment is already marked as no-show."
+    ,"noEmailOnFile": "No email address is available."
+    ,"emailSendFailed": "Email delivery failed."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -215,6 +217,7 @@
     "alreadyBooked": "You already have a ticket for this doctor.",
     "fullyBooked": "All tickets for today are booked.",
     "booked": "This slot is already booked.",
+    "resendTicket": "Resend ticket",
     "status": {
       "label": "Status",
       "booked": "Booked",

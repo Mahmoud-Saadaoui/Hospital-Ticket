@@ -17,6 +17,7 @@ const createNotificationService = ({
     appointmentId,
     barcodeText,
     barcodeImage,
+    barcodeImages,
     appointmentDate,
     locale = "fr",
   }) {
@@ -24,6 +25,7 @@ const createNotificationService = ({
       locale,
       barcodeText,
       barcodeImage,
+      barcodeImages,
       appointmentDate,
     });
 
@@ -49,10 +51,17 @@ const createNotificationService = ({
         html: template.html,
         attachments: [
           {
-            filename: "barcode.png",
-            content: barcodeImage.split("base64,")[1],
+            filename: "barcode-code128.png",
+            content: (barcodeImages?.code128 || barcodeImage).split("base64,")[1],
             encoding: "base64",
           },
+          ...(barcodeImages?.qr
+            ? [{
+                filename: "barcode-qr.png",
+                content: barcodeImages.qr.split("base64,")[1],
+                encoding: "base64",
+              }]
+            : []),
         ],
       });
 

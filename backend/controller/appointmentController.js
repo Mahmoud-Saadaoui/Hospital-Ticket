@@ -139,7 +139,8 @@ const createAppointment = async (req, res) => {
         {
           barcode: req.barcodeData.barcodeText,
           barcodeToken: req.barcodeData.barcodeText,
-          barcodeImage: req.barcodeData.barecodeImage,
+      barcodeImage: req.barcodeData.barecodeImage,
+      barcodeImages: req.barcodeData.barcodeImages,
           barcodeImages: req.barcodeData.barcodeImages,
           doctor: doctorId,
           doctorId,
@@ -165,8 +166,9 @@ const createAppointment = async (req, res) => {
       to: patient.email,
       recipientUserId: patient._id,
       appointmentId: newAppointment._id,
-      barcodeText: newAppointment.barcode,
+      barcodeText: newAppointment.barcodeToken || newAppointment.barcode,
       barcodeImage: newAppointment.barcodeImage,
+      barcodeImages: newAppointment.barcodeImages,
       appointmentDate: newAppointment.appointmentDate,
       locale: req.language || "fr",
     });

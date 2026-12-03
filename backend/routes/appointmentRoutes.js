@@ -9,6 +9,7 @@ const generateBarcode = require("../middleware/generateBarcode");
 const asyncHandler = require("../middleware/asyncHandler");
 const scanController = require("../controller/scanController");
 const printController = require("../controller/printController");
+const ticketController = require("../controller/ticketController");
 
 router.use(verifyJWT);
 router
@@ -34,6 +35,12 @@ router.post(
   validateObjectId,
   requireRole("admin", "staff"),
   asyncHandler(printController.print)
+);
+router.post(
+  "/:id/resend-ticket",
+  validateObjectId,
+  requireRole("admin", "staff", "patient"),
+  asyncHandler(ticketController.resendTicket)
 );
 router
   .route("/")

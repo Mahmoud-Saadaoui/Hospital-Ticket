@@ -1,4 +1,4 @@
-import { Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
+import { Button, Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
@@ -7,6 +7,7 @@ import { formatDateTime } from "../../utils/date";
 import { getBarcodeImageSource } from "../../utils/barcode";
 import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
+import { useResendTicket } from "../../hooks/useTicket";
 
 const AppointmentDetailsPage = () => {
   const { t, i18n } = useTranslation();
@@ -26,6 +27,7 @@ const AppointmentDetailsPage = () => {
     appointment?.barcodeImage,
     appointment?.barcodeImages
   );
+  const resendMutation = useResendTicket();
 
   if (appointmentsQuery.isLoading && !appointmentFromState) {
     return (
@@ -101,6 +103,18 @@ const AppointmentDetailsPage = () => {
                 alt={t("appointment.barcode")}
                 style={{ width: "100%", maxWidth: 420 }}
               />
+            )}
+            <Button
+              type="button"
+              variant="soft"
+              onClick={() => resendMutation.mutate(appointment._id)}
+            >
+              {t("appointment.resendTicket")}
+            </Button>
+            {resendMutation.error && (
+              <Text color="red">
+                {getApiErrorMessage(resendMutation.error, t("common.error"), t)}
+              </Text>
             )}
           </Flex>
         </Card>

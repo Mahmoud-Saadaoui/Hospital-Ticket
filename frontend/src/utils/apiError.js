@@ -60,6 +60,8 @@ const ERROR_CODE_KEYS = {
   ALREADY_COMPLETED: "errors.alreadyCompleted",
   ALREADY_CANCELLED: "errors.alreadyCancelled",
   ALREADY_NO_SHOW: "errors.alreadyNoShow",
+  NO_EMAIL_ON_FILE: "errors.noEmailOnFile",
+  EMAIL_SEND_FAILED: "errors.emailSendFailed",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

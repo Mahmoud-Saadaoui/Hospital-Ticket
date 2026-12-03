@@ -170,6 +170,8 @@
     ,"alreadyCompleted": "Ce rendez-vous est déjà terminé."
     ,"alreadyCancelled": "Ce rendez-vous est déjà annulé."
     ,"alreadyNoShow": "Ce rendez-vous est déjà marqué comme absent."
+    ,"noEmailOnFile": "Aucune adresse email n'est disponible."
+    ,"emailSendFailed": "L'envoi de l'email a échoué."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -215,6 +217,7 @@
     "alreadyBooked": "Vous avez déjà un ticket pour ce médecin.",
     "fullyBooked": "Tous les tickets du jour sont réservés.",
     "booked": "Ce créneau est déjà réservé.",
+    "resendTicket": "Renvoyer le ticket",
     "status": {
       "label": "Statut",
       "booked": "Réservé",
