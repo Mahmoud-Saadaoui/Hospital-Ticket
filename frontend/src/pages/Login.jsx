@@ -28,10 +28,16 @@ const Login = () => {
     setErrorMessage('');
 
     try {
-      await login({ email, password });
+      const response = await login({ email, password });
       sessionStorage.removeItem("session-expired");
       setSessionExpired(false);
-      const destination = location.state?.from?.pathname || '/';
+      const destination =
+        location.state?.from?.pathname ||
+        (response?.data?.roles?.includes("staff")
+          ? "/staff"
+          : response?.data?.roles?.includes("admin") || response?.data?.isAdmin
+            ? "/admin"
+            : "/");
       navigate(destination, { replace: true });
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, t("errors.invalidCredentials"), t));

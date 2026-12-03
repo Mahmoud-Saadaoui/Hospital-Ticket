@@ -9,7 +9,10 @@ import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const AppointmentCard = ({ appointment }) => {
   const { t, i18n } = useTranslation();
-  const barcodeImage = getBarcodeImageSource(appointment.barcodeImage);
+  const barcodeImage = getBarcodeImageSource(
+    appointment.barcodeImage,
+    appointment.barcodeImages
+  );
   const cancelMutation = useCancelAppointment();
 
   const handleCancel = async () => {

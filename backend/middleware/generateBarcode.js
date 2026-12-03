@@ -1,20 +1,18 @@
 const {
-  generateBarcodeImage,
-  generateBarcodeText,
-} = require("../utils/barcodeGenerator");
-const Appointment = require("../models/Appointment");
+  generateBarcodeImages,
+  generateBarcodeToken,
+} = require("../services/barcodeService");
 
 module.exports = async function (req, res, next) {
   //text Barcode
-  const barcodeText = generateBarcodeText();
-
-  //image barcode
-  const barecodeImage = await generateBarcodeImage(barcodeText);
+  const barcodeText = generateBarcodeToken();
+  const barcodeImages = await generateBarcodeImages(barcodeText);
 
   //add to req to use in controller
   req.barcodeData = {
     barcodeText,
-    barecodeImage,
+    barecodeImage: barcodeImages.code128,
+    barcodeImages,
   };
   //console.log(req.barcodeData);
 

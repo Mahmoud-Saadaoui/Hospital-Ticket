@@ -10,6 +10,13 @@ const appointmentSchema = new mongoose.Schema({
     index: true,
     required: true,
   },
+  barcodeToken: {
+    type: String,
+    default: undefined,
+    unique: true,
+    sparse: true,
+  },
+  legacyBarcode: { type: String, default: null, index: true },
   doctor: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Doctor",
@@ -80,6 +87,10 @@ const appointmentSchema = new mongoose.Schema({
   },
   barcodeImage: {
     type: String,
+  },
+  barcodeImages: {
+    code128: { type: String, default: null },
+    qr: { type: String, default: null },
   },
 }, { timestamps: true });
 

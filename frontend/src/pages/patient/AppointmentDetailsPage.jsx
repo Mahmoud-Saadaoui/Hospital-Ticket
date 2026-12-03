@@ -22,7 +22,10 @@ const AppointmentDetailsPage = () => {
     appointmentsQuery.data?.data?.appointments?.find(
       (item) => item._id === id
     );
-  const barcodeImage = getBarcodeImageSource(appointment?.barcodeImage);
+  const barcodeImage = getBarcodeImageSource(
+    appointment?.barcodeImage,
+    appointment?.barcodeImages
+  );
 
   if (appointmentsQuery.isLoading && !appointmentFromState) {
     return (
