@@ -82,7 +82,10 @@
     "barcode": "الباركود",
     "resolve": "بحث",
     "checkIn": "تسجيل الحضور",
-    "open": "فتح الماسح"
+    "open": "فتح الماسح",
+    "manualFallback": "الإدخال اليدوي",
+    "camera": "الكاميرا",
+    "cameraDisabled": "الكاميرا غير مفعلة"
   },
   "notFound": {
     "title": "404",

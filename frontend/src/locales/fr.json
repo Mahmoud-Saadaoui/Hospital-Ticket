@@ -82,7 +82,10 @@
     "barcode": "Code-barres",
     "resolve": "Rechercher",
     "checkIn": "Marquer présent",
-    "open": "Ouvrir le scanner"
+    "open": "Ouvrir le scanner",
+    "manualFallback": "Saisie manuelle",
+    "camera": "Caméra",
+    "cameraDisabled": "Caméra désactivée"
   },
   "notFound": {
     "title": "404",

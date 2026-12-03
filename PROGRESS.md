@@ -35,8 +35,8 @@ Notes in parentheses: `verify` = marked done from the files seen, confirm agains
 - [x] TASK-25 — Replace slot indexes with equality partial unique indexes
 - [x] TASK-26 — Implement secure barcode token and QR/Code128 images
 - [x] TASK-27 — Implement status transitions, cancellation, and timezone no-show
-- [ ] TASK-28 — Resolve/check-in endpoint and least-privilege projection
-- [ ] TASK-29 — USB/manual scanner UI and optional camera flag
+- [x] TASK-28 — Resolve/check-in endpoint and least-privilege projection
+- [x] TASK-29 — USB/manual scanner UI and optional camera flag
 - [ ] TASK-30 — Print/reprint ticket and audit
 - [ ] TASK-31 — Automatic confirmation and email delivery of the ticket (barcode)
 - [ ] TASK-32 — Admin/staff add patients: walk-in creation, duplicate warning, immediate booking

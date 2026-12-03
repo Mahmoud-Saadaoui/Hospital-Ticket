@@ -1,21 +1,35 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Card, Flex, Text, TextField } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useCheckInAppointment, useResolveScan } from "../hooks/useScan";
 import { getApiErrorMessage } from "../utils/apiError";
+import {
+  isCameraScannerEnabled,
+  normalizeScannerInput,
+} from "../utils/scanner";
 
 const StaffScannerPage = () => {
   const { t } = useTranslation();
   const [barcode, setBarcode] = useState("");
   const [appointment, setAppointment] = useState(null);
+  const [manualMode, setManualMode] = useState(true);
+  const inputRef = useRef(null);
+  const cameraEnabled = isCameraScannerEnabled(
+    import.meta.env.VITE_CAMERA_SCANNER
+  );
   const resolveMutation = useResolveScan();
   const checkInMutation = useCheckInAppointment();
   const error = resolveMutation.error || checkInMutation.error;
 
   const resolve = async (event) => {
     event.preventDefault();
+    const normalizedBarcode = normalizeScannerInput(barcode);
+    if (!normalizedBarcode) {
+      resolveMutation.reset();
+      return;
+    }
     setAppointment(null);
-    const response = await resolveMutation.mutateAsync(barcode);
+    const response = await resolveMutation.mutateAsync(normalizedBarcode);
     setAppointment(response?.data?.appointment || null);
   };
 
@@ -31,16 +45,41 @@ const StaffScannerPage = () => {
     <section className="page-container staff-scanner">
       <h1>{t("scanner.title")}</h1>
       <p>{t("scanner.description")}</p>
+      <Flex gap="2" mb="3" wrap="wrap">
+        <Button
+          type="button"
+          variant={manualMode ? "solid" : "soft"}
+          onClick={() => {
+            setManualMode(true);
+            inputRef.current?.focus();
+          }}
+        >
+          {t("scanner.manualFallback")}
+        </Button>
+        {cameraEnabled ? (
+          <Button
+            type="button"
+            variant={manualMode ? "soft" : "solid"}
+            onClick={() => setManualMode(false)}
+          >
+            {t("scanner.camera")}
+          </Button>
+        ) : (
+          <Text color="gray">{t("scanner.cameraDisabled")}</Text>
+        )}
+      </Flex>
       <Card>
         <form onSubmit={resolve}>
           <Flex direction="column" gap="3">
             <TextField.Root
+              ref={inputRef}
               value={barcode}
               onChange={(event) => setBarcode(event.target.value)}
               placeholder={t("scanner.placeholder")}
               aria-label={t("scanner.barcode")}
               required
               autoFocus
+              disabled={!manualMode}
             />
             <Button type="submit" disabled={resolveMutation.isPending}>
               {t("scanner.resolve")}

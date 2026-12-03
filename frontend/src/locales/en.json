@@ -82,7 +82,10 @@
     "barcode": "Barcode",
     "resolve": "Search",
     "checkIn": "Mark present",
-    "open": "Open scanner"
+    "open": "Open scanner",
+    "manualFallback": "Manual entry",
+    "camera": "Camera",
+    "cameraDisabled": "Camera disabled"
   },
   "notFound": {
     "title": "404",
