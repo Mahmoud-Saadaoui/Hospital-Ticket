@@ -193,7 +193,15 @@
     "invalidTime": "Choisissez un créneau entre 08:00 et 15:30.",
     "alreadyBooked": "Vous avez déjà un ticket pour ce médecin.",
     "fullyBooked": "Tous les tickets du jour sont réservés.",
-    "booked": "Ce créneau est déjà réservé."
+    "booked": "Ce créneau est déjà réservé.",
+    "status": {
+      "label": "Statut",
+      "booked": "Réservé",
+      "checked_in": "Présent",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "no_show": "Absent"
+    }
   },
   "upload": {
     "image": "Image",

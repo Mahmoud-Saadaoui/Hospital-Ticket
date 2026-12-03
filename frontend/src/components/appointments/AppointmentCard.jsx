@@ -47,6 +47,12 @@ const AppointmentCard = ({ appointment }) => {
           {t("appointment.date")}:{" "}
           {formatDateTime(appointment.appointmentDate, i18n.language)}
         </Text>
+        {appointment.status && (
+          <Text color="gray">
+            {t("appointment.status.label")}:{" "}
+            {t(`appointment.status.${appointment.status}`)}
+          </Text>
+        )}
 
         <Flex direction="column" gap="2" align="start">
           <Text size="2" weight="bold">

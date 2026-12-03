@@ -85,6 +85,12 @@ const AppointmentDetailsPage = () => {
               {t("appointment.date")}:{" "}
               {formatDateTime(appointment.appointmentDate, i18n.language)}
             </Text>
+            {appointment.status && (
+              <Text color="gray">
+                {t("appointment.status.label")}:{" "}
+                {t(`appointment.status.${appointment.status}`)}
+              </Text>
+            )}
             <Text dir="ltr">{appointment.barcode}</Text>
             {barcodeImage && (
               <img

@@ -11,6 +11,7 @@ const {
 const httpStatusText = require("../utils/httpStatusText");
 const {
   getClinicDayBounds,
+  getClinicDateKey,
   isValidClinicSlot,
 } = require("../utils/timezone");
 
@@ -138,8 +139,16 @@ const createAppointment = async (req, res) => {
           barcode: req.barcodeData.barcodeText,
           barcodeImage: req.barcodeData.barecodeImage,
           doctor: doctorId,
-          patient: req.userId,
+          patient: patientProfile.userId,
           patientProfileId: patientProfile._id,
+          appointmentDateUtc: appointmentTime,
+          clinicLocalDateKey: getClinicDateKey(appointmentTime),
+          specialtyId: doctor.specialtyId,
+          bookedByUserId: req.userId,
+          status: "booked",
+          occupiesSlot: true,
+          confirmationState: "normal",
+          source: "online",
           appointmentDate: appointmentTime,
         },
       ],

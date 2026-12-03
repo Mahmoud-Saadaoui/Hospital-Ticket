@@ -193,7 +193,15 @@
     "invalidTime": "Choose a slot between 08:00 and 15:30.",
     "alreadyBooked": "You already have a ticket for this doctor.",
     "fullyBooked": "All tickets for today are booked.",
-    "booked": "This slot is already booked."
+    "booked": "This slot is already booked.",
+    "status": {
+      "label": "Status",
+      "booked": "Booked",
+      "checked_in": "Checked in",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    }
   },
   "upload": {
     "image": "Image",
