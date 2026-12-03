@@ -137,14 +137,6 @@ const createAppointment = async (req, res) => {
       { session }
     ).then(([appointment]) => appointment);
 
-    const hasPatient = doctor.patients.some(
-      (patientId) => patientId.toString() === req.userId.toString()
-    );
-    if (!hasPatient) {
-      doctor.patients.push(req.userId);
-      await doctor.save({ session });
-    }
-
     await session.commitTransaction();
 
     await sendAppointmentConfirmation({
@@ -284,20 +276,6 @@ const cancelAppointments = async (req, res) => {
     }
 
     await Appointment.deleteOne({ _id: appointmenId }).session(session);
-
-    const remainingAppointment = await Appointment.exists({
-      doctor: appointment.doctor,
-      patient: appointment.patient,
-      appointmentDate: { $gt: new Date() },
-    }).session(session);
-
-    if (!remainingAppointment) {
-      await Doctor.updateOne(
-        { _id: appointment.doctor },
-        { $pull: { patients: appointment.patient } },
-        { session }
-      );
-    }
 
     await session.commitTransaction();
 

@@ -3,6 +3,9 @@ const router = express.Router();
 const doctorController = require("../controller/doctorController");
 const verifyJWT = require("../middleware/verifyJWT");
 const requireAdmin = require("../middleware/requireAdmin");
+const requireRole = require("../middleware/requireRole");
+const requireSpecialtyScope = require("../middleware/requireSpecialtyScope");
+const Doctor = require("../models/Doctor");
 const validateObjectId = require("../middleware/validateObjectId");
 const photoUpload = require("../middleware/photoUpload");
 const asyncHandler = require("../middleware/asyncHandler");
@@ -26,8 +29,12 @@ router
   .route("/doctors/:id/patients")
   .get(
     verifyJWT,
-    requireAdmin,
+    requireRole("admin", "staff"),
     validateObjectId,
+    requireSpecialtyScope(async (req) => {
+      const doctor = await Doctor.findById(req.params.id).select("specialtyId");
+      return doctor?.specialtyId;
+    }),
     asyncHandler(doctorController.getDoctorPatients)
   );
 router.route("/getSpecialties").get(asyncHandler(doctorController.getSpecialties));

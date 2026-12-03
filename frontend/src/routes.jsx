@@ -89,6 +89,14 @@ function Router() {
           ),
         },
         {
+          path: "/staff/doctors/:id/patients",
+          element: (
+            <StaffRoute>
+              <DoctorPatientsPage backTo="/staff" />
+            </StaffRoute>
+          ),
+        },
+        {
           path: "/admin",
           element: (
             <AdminRoute>

@@ -15,6 +15,7 @@ const {
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
 const doctorService = require("../services/doctorService");
+const { getDoctorPatients: deriveDoctorPatients } = require("../services/doctorPatientService");
 
 // Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
 const DEFAULT_PHONE_COUNTRY = "TN";
@@ -259,19 +260,23 @@ const getDoctorById = async (req, res) => {
  */
 
 const getDoctorPatients = async (req, res) => {
-  const doctor = await Doctor.findById(req.params.id).populate({
-    path: "patients",
-    select: "fullName email phone",
-  });
-  if (!doctor) {
-    return fail(res, 404, "doctor not found", "DOCTOR_NOT_FOUND");
+  try {
+    const doctorPatients = await deriveDoctorPatients(req.params.id, {
+      actor: req.user,
+    });
+    return res.status(200).json({
+      status: httpStatusText.SUCCESS,
+      data: { doctorPatients },
+    });
+  } catch (error) {
+    if (error.code === "DOCTOR_NOT_FOUND") {
+      return fail(res, 404, error.message, error.code);
+    }
+    if (error.code === "SPECIALTY_OUT_OF_SCOPE") {
+      return fail(res, 403, error.message, error.code);
+    }
+    throw error;
   }
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      doctorPatients: doctor.patients,
-    },
-  });
 };
 
 /**

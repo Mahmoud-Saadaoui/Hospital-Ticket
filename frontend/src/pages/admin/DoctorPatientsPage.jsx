@@ -7,7 +7,7 @@ import { getApiErrorMessage } from "../../utils/apiError";
 const getPatientsFromResponse = (response) =>
   response?.data?.doctorPatients || response?.doctorPatients || [];
 
-function DoctorPatientsPage() {
+function DoctorPatientsPage({ backTo = "/admin/doctors" }) {
   const { t } = useTranslation();
   const { id: doctorId } = useParams();
   const patientsQuery = useDoctorPatients(doctorId);
@@ -58,7 +58,7 @@ function DoctorPatientsPage() {
           </>
         )}
 
-        <Link className="admin-button admin-button--muted patients-back-link" to="/admin/doctors">
+        <Link className="admin-button admin-button--muted patients-back-link" to={backTo}>
           {t("admin.backToDoctors")}
         </Link>
       </section>
