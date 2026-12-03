@@ -243,7 +243,9 @@
     "appointmentsLoaded": "Data up to date",
     "noAppointments": "No appointments registered.",
     "userSubtitle": "Review and manage user accounts.",
-    "deleteUserConfirm": "Are you sure you want to delete this user?"
+    "deleteUserConfirm": "Are you sure you want to delete this user?",
+    "deactivateUser": "Deactivate",
+    "deactivateUserConfirm": "Are you sure you want to deactivate this account?"
   },
   "specialties": {
     "Dental": "Dental",

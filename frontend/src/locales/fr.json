@@ -243,7 +243,9 @@
     "appointmentsLoaded": "Données à jour",
     "noAppointments": "Aucun rendez-vous enregistré.",
     "userSubtitle": "Consultez et gérez les comptes utilisateurs.",
-    "deleteUserConfirm": "Voulez-vous vraiment supprimer cet utilisateur ?"
+    "deleteUserConfirm": "Voulez-vous vraiment supprimer cet utilisateur ?",
+    "deactivateUser": "Désactiver",
+    "deactivateUserConfirm": "Voulez-vous vraiment désactiver ce compte ?"
   },
   "specialties": {
     "Dental": "Dentisterie",

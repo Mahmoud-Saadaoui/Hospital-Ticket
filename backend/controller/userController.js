@@ -14,6 +14,7 @@ const {
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
 const staffService = require("../services/staffService");
+const { deactivateUser } = require("../services/userService");
 
 const handleStaffError = (error, res, next) => {
   const statusByCode = {
@@ -164,15 +165,12 @@ const updateUser = async (req, res) => {
  * @access private (only adsmin)
  */
 const deleteUser = async (req, res) => {
-  const user = await User.findById(req.params.id);
-  if (!user) {
-    return fail(res, 404, "User not found", "USER_NOT_FOUND");
-  }
-  await User.findByIdAndDelete(req.params.id);
+  const user = await deactivateUser(req.params.id);
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     data: {
-      user: null,
+      user,
+      deactivated: true,
     },
   });
 };

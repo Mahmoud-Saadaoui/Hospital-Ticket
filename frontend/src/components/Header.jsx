@@ -37,7 +37,7 @@ export const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { t, i18n } = useTranslation();
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isStaff, logout } = useAuth();
   const navigate = useNavigate();
 
   // "fr-FR" ou "en-US" (détection du navigateur) deviennent "fr" / "en"
@@ -87,7 +87,13 @@ export const Header = () => {
       { to: '/admin', label: t('header.dashboard'), end: true },
       { to: '/admin/doctors', label: t('header.doctors') },
       { to: '/admin/users', label: t('header.users') },
+      { to: '/admin/staff', label: t('admin.staff') },
       { to: '/admin/appointments', label: t('header.appointments') },
+    ];
+  } else if (isStaff) {
+    navLinks = [
+      { to: '/staff', label: t('staff.dashboard'), end: true },
+      { to: '/doctors', label: t('header.doctors') },
     ];
   } else {
     navLinks = [

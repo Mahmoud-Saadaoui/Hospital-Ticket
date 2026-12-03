@@ -20,7 +20,7 @@ const AdminUsersPage = () => {
     : "";
 
   const handleDelete = async (userId) => {
-    if (!window.confirm(t("admin.deleteUserConfirm"))) {
+    if (!window.confirm(t("admin.deactivateUserConfirm"))) {
       return;
     }
 

@@ -243,7 +243,9 @@
     "appointmentsLoaded": "البيانات محدثة",
     "noAppointments": "لا توجد مواعيد مسجلة.",
     "userSubtitle": "عرض وإدارة حسابات المستخدمين.",
-    "deleteUserConfirm": "هل تريد بالتأكيد حذف هذا المستخدم؟"
+    "deleteUserConfirm": "هل تريد بالتأكيد حذف هذا المستخدم؟",
+    "deactivateUser": "إلغاء التفعيل",
+    "deactivateUserConfirm": "هل تريد بالتأكيد إلغاء تفعيل هذا الحساب؟"
   },
   "specialties": {
     "Dental": "طب الأسنان",

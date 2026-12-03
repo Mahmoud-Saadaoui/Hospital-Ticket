@@ -43,7 +43,7 @@ const UserTable = ({ users, selectedUserId, onSelect, onDelete, isDeleting }) =>
                     onClick={() => onDelete(user._id)}
                     disabled={isDeleting}
                   >
-                    {t("common.delete")}
+                    {t("admin.deactivateUser")}
                   </Button>
                 </div>
               </td>

@@ -25,7 +25,7 @@ Notes in parentheses: `verify` = marked done from the files seen, confirm agains
 - [x] TASK-15 — Add roles (`admin`, `staff`, `patient`) and specialty scopes
 - [x] TASK-16 — Add reusable role/scope middleware
 - [x] TASK-17 — Admin creates staff directly (name, email, password)
-- [ ] TASK-18 — Admin password reset for staff and voluntary self password change
+- [x] TASK-18 — Admin password reset for staff and voluntary self password change
 - [ ] TASK-19 — Replace admin checks and user deletion with deactivation
 - [ ] TASK-20 — Derive doctor patients and scoped patient lists; retire `doctor.patients`
 - [ ] TASK-21 — Pilot refresh-session baseline and audit
