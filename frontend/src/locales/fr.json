@@ -148,6 +148,7 @@
     ,"staffNotFound": "Personnel introuvable."
     ,"passwordNotSet": "Aucun mot de passe n'est défini pour ce compte."
     ,"currentPasswordInvalid": "Le mot de passe actuel est incorrect."
+    ,"sessionExpired": "Votre session a expiré. Veuillez vous reconnecter."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",

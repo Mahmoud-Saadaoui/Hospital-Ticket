@@ -9,6 +9,7 @@ const {
   syncOwnerContacts,
 } = require("./contactRegistryService");
 const { assertStrongPassword } = require("./passwordService");
+const { revokeUserSessions } = require("./refreshSessionService");
 
 const safeStaff = (staff) => {
   const value = staff.toObject ? staff.toObject() : { ...staff };
@@ -126,6 +127,7 @@ const setStaffActive = async (staffId, isActive) => {
     { new: true, runValidators: true }
   );
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
+  if (!isActive) await revokeUserSessions(staff._id, "staff_deactivated");
   return safeStaff(staff);
 };
 
@@ -135,6 +137,7 @@ const setStaffPassword = async (staffId, newPassword) => {
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
   staff.password = await bcrypt.hash(newPassword, 10);
   await staff.save();
+  await revokeUserSessions(staff._id, "password_reset");
   return safeStaff(staff);
 };
 

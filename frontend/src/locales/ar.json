@@ -148,6 +148,7 @@
     ,"staffNotFound": "الموظف غير موجود."
     ,"passwordNotSet": "لا توجد كلمة مرور مضبوطة لهذا الحساب."
     ,"currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة."
+    ,"sessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",

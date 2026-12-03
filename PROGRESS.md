@@ -28,7 +28,7 @@ Notes in parentheses: `verify` = marked done from the files seen, confirm agains
 - [x] TASK-18 — Admin password reset for staff and voluntary self password change
 - [x] TASK-19 — Replace admin checks and user deletion with deactivation
 - [x] TASK-20 — Derive doctor patients and scoped patient lists; retire `doctor.patients`
-- [ ] TASK-21 — Pilot refresh-session baseline and audit
+- [x] TASK-21 — Pilot refresh-session baseline and audit
 - [ ] TASK-22 — Create PatientProfile and migrate appointment ownership before status work
 - [ ] TASK-23 — Link profiles for all new online registrations and resolve booking owner
 - [ ] TASK-24 — Add appointment status, `occupiesSlot`, timestamps, follow-up refs, audits

@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { revokeUserSessions } = require("./refreshSessionService");
 
 const deactivateUser = async (userId) => {
   const user = await User.findByIdAndUpdate(
@@ -11,6 +12,7 @@ const deactivateUser = async (userId) => {
     error.code = "USER_NOT_FOUND";
     throw error;
   }
+  await revokeUserSessions(user._id, "account_deactivated");
   const safeUser = user.toObject();
   delete safeUser.password;
   delete safeUser.passwordResetCode;

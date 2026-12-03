@@ -16,6 +16,11 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(
+    () => sessionStorage.getItem("session-expired") === "1"
+  );
+  const displayedErrorMessage = errorMessage ||
+    (sessionExpired ? t("errors.sessionExpired") : "");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,6 +29,8 @@ const Login = () => {
 
     try {
       await login({ email, password });
+      sessionStorage.removeItem("session-expired");
+      setSessionExpired(false);
       const destination = location.state?.from?.pathname || '/';
       navigate(destination, { replace: true });
     } catch (error) {
@@ -44,9 +51,9 @@ const Login = () => {
 
             <form onSubmit={handleSubmit}>
               <Flex direction="column" gap="4">
-                {errorMessage && (
+                {displayedErrorMessage && (
                   <Text color="red" role="alert" aria-live="assertive" id="login-error">
-                    {errorMessage}
+                    {displayedErrorMessage}
                   </Text>
                 )}
                 <Box>
@@ -66,7 +73,7 @@ const Login = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="email"
-                    aria-describedby={errorMessage ? "login-error" : undefined}
+                    aria-describedby={displayedErrorMessage ? "login-error" : undefined}
                     required
                   >
                     <TextField.Slot>
@@ -92,7 +99,7 @@ const Login = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
-                    aria-describedby={errorMessage ? "login-error" : undefined}
+                    aria-describedby={displayedErrorMessage ? "login-error" : undefined}
                     required
                   >
                     <TextField.Slot>

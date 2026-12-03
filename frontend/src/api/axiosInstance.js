@@ -55,6 +55,7 @@ const isAccessTokenExpired = (token) => {
 
 const notifySessionExpired = () => {
   clearAccessToken();
+  sessionStorage.setItem("session-expired", "1");
   window.dispatchEvent(new Event("auth:session-expired"));
 };
 
@@ -94,7 +95,14 @@ axiosInstance.interceptors.response.use(
 
     if (!refreshPromise) {
       refreshPromise = refreshClient
-        .get("/auth/refresh")
+        .get("/auth/csrf")
+        .then((csrfResponse) =>
+          refreshClient.get("/auth/refresh", {
+            headers: {
+              "X-CSRF-Token": csrfResponse.data?.data?.csrfToken,
+            },
+          })
+        )
         .then((response) => {
           const nextToken = response.data?.data?.accessToken;
 

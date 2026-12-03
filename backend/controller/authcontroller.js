@@ -9,6 +9,11 @@ const {
 } = require("../services/contactRegistryService");
 const { clearCsrfCookie } = require("../middleware/csrfProtection");
 const { changeUserPassword } = require("../services/passwordService");
+const {
+  createRefreshSession,
+  validateRefreshSession,
+  revokeRefreshSession,
+} = require("../services/refreshSessionService");
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
@@ -53,20 +58,6 @@ const signAccessToken = (user) =>
     },
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: "15m" }
-  );
-
-const signRefreshToken = (user) =>
-  jwt.sign(
-    {
-      userInfo: {
-        id: user._id,
-        roles: userAuthData(user).roles,
-        specialtyIds: userAuthData(user).specialtyIds,
-        isAdmin: userAuthData(user).isAdmin,
-      },
-    },
-    process.env.REFRESH_TOKEN_SECRET,
-    { expiresIn: "7d" }
   );
 
 /**
@@ -115,7 +106,7 @@ const register = async (req, res, next) => {
     });
     await session.commitTransaction();
     const accessToken = signAccessToken(user);
-    const refreshToken = signRefreshToken(user);
+    const { token: refreshToken } = await createRefreshSession(user._id);
     res.cookie("jwt", refreshToken, cookieOptions);
     return res.json({
       status: httpStatusText.SUCCESS,
@@ -172,7 +163,7 @@ const login = async (req, res) => {
   }
 
   const accessToken = signAccessToken(foundUser);
-  const refreshToken = signRefreshToken(foundUser);
+  const { token: refreshToken } = await createRefreshSession(foundUser._id);
   res.cookie("jwt", refreshToken, cookieOptions);
   res.json({
     status: httpStatusText.SUCCESS,
@@ -197,30 +188,19 @@ const refresh = async (req, res) => {
     return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
   const refreshToken = cookies.jwt;
-  let decoded;
   try {
-    decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
-  } catch {
-    return fail(res, 403, "Forbidden", "FORBIDDEN");
-  }
-
-  if (!decoded?.userInfo?.id) {
-    return fail(res, 403, "Forbidden", "FORBIDDEN");
-  }
-
-  const foundUser = await User.findById(decoded.userInfo.id).exec();
-  if (!foundUser) {
+    const { user: foundUser } = await validateRefreshSession(refreshToken);
+    const accessToken = signAccessToken(foundUser);
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: { accessToken, ...userAuthData(foundUser) },
+    });
+  } catch (error) {
+    if (error.code === "ACCOUNT_INACTIVE") {
+      return fail(res, 403, error.message, error.code);
+    }
     return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
-  if (foundUser.isActive === false) {
-    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
-  }
-
-  const accessToken = signAccessToken(foundUser);
-  return res.json({
-    status: httpStatusText.SUCCESS,
-      data: { accessToken, ...userAuthData(foundUser) },
-  });
 };
 
 /**
@@ -231,12 +211,13 @@ const refresh = async (req, res) => {
  * @access private (login users)
  */
 
-const logout = (req, res) => {
+const logout = async (req, res) => {
   const cookies = req.cookies;
   if (!cookies?.jwt) {
     clearCsrfCookie(res);
     return res.sendStatus(204); //not content
   }
+  await revokeRefreshSession(cookies.jwt, "logout");
   res.clearCookie("jwt", cookieOptions);
   clearCsrfCookie(res);
   res.json({

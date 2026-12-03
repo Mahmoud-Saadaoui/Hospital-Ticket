@@ -148,6 +148,7 @@
     ,"staffNotFound": "Staff member not found."
     ,"passwordNotSet": "No password is set for this account."
     ,"currentPasswordInvalid": "The current password is incorrect."
+    ,"sessionExpired": "Your session has expired. Please sign in again."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
