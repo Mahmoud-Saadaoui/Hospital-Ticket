@@ -20,6 +20,9 @@ import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import DoctorPatientsPage from "./pages/admin/DoctorPatientsPage";
 import AdminAppointmentsPage from "./pages/admin/AdminAppointmentsPage";
 import AdminSpecialtiesPage from "./pages/admin/AdminSpecialtiesPage";
+import AdminStaffPage from "./pages/admin/AdminStaffPage";
+import StaffDashboardPage from "./pages/StaffDashboardPage";
+import StaffRoute from "./components/auth/StaffRoute";
 
 function Router() {
   const { t } = useTranslation();
@@ -78,6 +81,14 @@ function Router() {
           ),
         },
         {
+          path: "/staff",
+          element: (
+            <StaffRoute>
+              <StaffDashboardPage />
+            </StaffRoute>
+          ),
+        },
+        {
           path: "/admin",
           element: (
             <AdminRoute>
@@ -88,6 +99,7 @@ function Router() {
             { index: true, element: <AdminDashboardPage /> },
             { path: "doctors", element: <AdminDoctorsPage /> },
             { path: "specialties", element: <AdminSpecialtiesPage /> },
+            { path: "staff", element: <AdminStaffPage /> },
             { path: "doctors/:id/patients", element: <DoctorPatientsPage /> },
             { path: "users", element: <AdminUsersPage /> },
             { path: "appointments", element: <AdminAppointmentsPage /> },

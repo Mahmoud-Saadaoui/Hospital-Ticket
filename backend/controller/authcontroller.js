@@ -24,6 +24,50 @@ const fail = (res, status, title, code) =>
     data: { title, code },
   });
 
+const userAuthData = (user) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  roles: user.roles?.length
+    ? user.roles
+    : user.isAdmin === true
+      ? ["admin"]
+      : ["patient"],
+  specialtyIds: (user.specialtyIds || []).map(String),
+  isAdmin: user.isAdmin === true || user.roles?.includes("admin"),
+  isActive: user.isActive !== false,
+  emailVerified: user.emailVerified !== false,
+  legacyIsAdmin: user.legacyIsAdmin === true,
+});
+
+const signAccessToken = (user) =>
+  jwt.sign(
+    {
+      userInfo: {
+        id: user._id,
+        roles: userAuthData(user).roles,
+        specialtyIds: userAuthData(user).specialtyIds,
+        isAdmin: userAuthData(user).isAdmin,
+      },
+    },
+    process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: "15m" }
+  );
+
+const signRefreshToken = (user) =>
+  jwt.sign(
+    {
+      userInfo: {
+        id: user._id,
+        roles: userAuthData(user).roles,
+        specialtyIds: userAuthData(user).specialtyIds,
+        isAdmin: userAuthData(user).isAdmin,
+      },
+    },
+    process.env.REFRESH_TOKEN_SECRET,
+    { expiresIn: "7d" }
+  );
+
 /**
  *
  * @desc register
@@ -54,7 +98,9 @@ const register = async (req, res, next) => {
           password: hashedPassword,
           isAdmin: false,
           emailVerified: true,
-          legacyIsAdmin: false,
+           legacyIsAdmin: false,
+           roles: ["patient"],
+           specialtyIds: [],
         },
       ],
       { session }
@@ -67,37 +113,14 @@ const register = async (req, res, next) => {
       session,
     });
     await session.commitTransaction();
-    const accessToken = jwt.sign(
-      {
-        userInfo: {
-          id: user._id,
-          isAdmin: user.isAdmin,
-        },
-      },
-      process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: "15m" }
-    );
-    const refreshToken = jwt.sign(
-      {
-        userInfo: {
-          id: user._id,
-          isAdmin: user.isAdmin,
-        },
-      },
-      process.env.REFRESH_TOKEN_SECRET,
-      { expiresIn: "7d" }
-    );
+    const accessToken = signAccessToken(user);
+    const refreshToken = signRefreshToken(user);
     res.cookie("jwt", refreshToken, cookieOptions);
     return res.json({
       status: httpStatusText.SUCCESS,
       data: {
         accessToken,
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        isAdmin: user.isAdmin,
-        emailVerified: user.emailVerified !== false,
-        legacyIsAdmin: user.legacyIsAdmin === true,
+        ...userAuthData(user),
       },
     });
   } catch (error) {
@@ -138,43 +161,23 @@ const login = async (req, res) => {
   if (!foundUser) {
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
+  if (foundUser.isActive === false) {
+    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
+  }
   const match = await bcrypt.compare(password, foundUser.password);
 
   if (!match) {
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
 
-  const accessToken = jwt.sign(
-    {
-      userInfo: {
-        id: foundUser._id,
-        isAdmin: foundUser.isAdmin,
-      },
-    },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: "15m" }
-  );
-  const refreshToken = jwt.sign(
-    {
-      userInfo: {
-        id: foundUser._id,
-        isAdmin: foundUser.isAdmin,
-      },
-    },
-    process.env.REFRESH_TOKEN_SECRET,
-    { expiresIn: "7d" }
-  );
+  const accessToken = signAccessToken(foundUser);
+  const refreshToken = signRefreshToken(foundUser);
   res.cookie("jwt", refreshToken, cookieOptions);
   res.json({
     status: httpStatusText.SUCCESS,
     data: {
       accessToken,
-      id: foundUser.id,
-      name: foundUser.name,
-      email: foundUser.email,
-      isAdmin: foundUser.isAdmin,
-      emailVerified: foundUser.emailVerified !== false,
-      legacyIsAdmin: foundUser.legacyIsAdmin === true,
+      ...userAuthData(foundUser),
     },
   });
 };
@@ -208,22 +211,14 @@ const refresh = async (req, res) => {
   if (!foundUser) {
     return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
+  if (foundUser.isActive === false) {
+    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
+  }
 
-  const accessToken = jwt.sign(
-    {
-      userInfo: {
-        id: foundUser._id,
-        isAdmin: foundUser.isAdmin,
-      },
-    },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: "15m" }
-  );
+  const accessToken = signAccessToken(foundUser);
   return res.json({
     status: httpStatusText.SUCCESS,
-    data: {
-      accessToken,
-    },
+      data: { accessToken, ...userAuthData(foundUser) },
   });
 };
 

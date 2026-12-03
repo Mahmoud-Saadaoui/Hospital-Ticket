@@ -1,11 +1,3 @@
-const { fail } = require("../utils/apiError");
+const requireRole = require("./requireRole");
 
-const requireAdmin = (req, res, next) => {
-  if (req.isAdmin !== true) {
-    return fail(res, 403, "Forbidden", "FORBIDDEN");
-  }
-
-  next();
-};
-
-module.exports = requireAdmin;
+module.exports = requireRole("admin");

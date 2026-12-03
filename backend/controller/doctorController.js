@@ -121,7 +121,10 @@ const createDoctor = async (req, res, next) => {
   try {
     // Idéalement à factoriser dans un middleware isAdmin réutilisable
     const creator = await User.findById(req.userId);
-    if (!creator || creator.isAdmin !== true) {
+    if (
+      !creator ||
+      (creator.isAdmin !== true && !creator.roles?.includes("admin"))
+    ) {
       return fail(res, 403, "Only admin can create Doctor", "FORBIDDEN");
     }
 

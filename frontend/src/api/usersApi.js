@@ -37,3 +37,33 @@ export const uploadUserImage = async (file) => {
 
   return response.data;
 };
+
+export const getStaff = async () => {
+  const response = await axiosInstance.get("/users/staff");
+  return response.data;
+};
+
+export const createStaff = async (payload) => {
+  const response = await axiosInstance.post("/users/staff", {
+    name: payload.name,
+    email: payload.email,
+    password: payload.password,
+    specialtyIds: payload.specialtyIds,
+  });
+  return response.data;
+};
+
+export const updateStaff = async (staffId, payload) => {
+  const response = await axiosInstance.patch(`/users/staff/${staffId}`, {
+    name: payload.name,
+    specialtyIds: payload.specialtyIds,
+  });
+  return response.data;
+};
+
+export const setStaffActive = async (staffId, isActive) => {
+  const response = await axiosInstance.post(
+    `/users/staff/${staffId}/${isActive ? "activate" : "deactivate"}`
+  );
+  return response.data;
+};

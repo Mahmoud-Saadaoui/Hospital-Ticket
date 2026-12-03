@@ -45,6 +45,12 @@ const ERROR_CODE_KEYS = {
   DOCTOR_SUSPENDED: "errors.doctorSuspended",
   DOCTOR_ALREADY_SUSPENDED: "errors.doctorAlreadySuspended",
   DOCTOR_HAS_HISTORY: "errors.doctorHasHistory",
+  SCOPE_REQUIRED: "errors.scopeRequired",
+  SPECIALTY_OUT_OF_SCOPE: "errors.specialtyOutOfScope",
+  ACCOUNT_INACTIVE: "errors.accountInactive",
+  STAFF_EMAIL_EXISTS: "errors.staffEmailExists",
+  WEAK_PASSWORD: "errors.weakPassword",
+  STAFF_NOT_FOUND: "errors.staffNotFound",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

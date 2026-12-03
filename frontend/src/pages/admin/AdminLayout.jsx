@@ -9,6 +9,7 @@ const AdminLayout = () => {
     { to: "/admin", label: t("admin.dashboard") },
     { to: "/admin/doctors", label: t("admin.doctors") },
     { to: "/admin/specialties", label: t("admin.specialties") },
+    { to: "/admin/staff", label: t("admin.staff") },
     { to: "/admin/users", label: t("admin.users") },
     { to: "/admin/appointments", label: t("admin.appointments") },
   ];

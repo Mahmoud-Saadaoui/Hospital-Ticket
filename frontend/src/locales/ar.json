@@ -54,6 +54,24 @@
     "password": "كلمة المرور الحالية",
     "editButton": "تعديل الملف الشخصي"
   },
+  "roles": {
+    "admin": "مسؤول",
+    "staff": "موظف",
+    "patient": "مريض"
+  },
+  "staff": {
+    "dashboard": "لوحة تحكم الموظفين",
+    "welcome": "مرحباً {{name}}",
+    "name": "الاسم",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "specialties": "التخصصات",
+    "create": "إنشاء الحساب",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "activate": "تفعيل",
+    "deactivate": "إلغاء التفعيل"
+  },
   "notFound": {
     "title": "404",
     "heading": "الصفحة غير موجودة",
@@ -118,7 +136,13 @@
     "specialtyInactive": "هذا التخصص غير نشط.",
     "doctorSuspended": "هذا الطبيب موقوف.",
     "doctorAlreadySuspended": "هذا الطبيب موقوف بالفعل.",
-    "doctorHasHistory": "لا يمكن حذف هذا الطبيب لوجود سجل سابق."
+    "doctorHasHistory": "لا يمكن حذف هذا الطبيب لوجود سجل سابق.",
+    "scopeRequired": "نطاق التخصص مطلوب.",
+    "specialtyOutOfScope": "هذا التخصص خارج نطاق صلاحيتك."
+    ,"accountInactive": "هذا الحساب غير نشط."
+    ,"staffEmailExists": "عنوان البريد الإلكتروني مستخدم بالفعل."
+    ,"weakPassword": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل، مع حرف كبير وحرف صغير ورقم."
+    ,"staffNotFound": "الموظف غير موجود."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -186,6 +210,8 @@
     "navigation": "تنقل الإدارة",
     "subtitle": "إدارة موارد المستشفى.",
     "doctors": "الأطباء",
+    "staff": "الموظفون",
+    "staffDescription": "إنشاء وإدارة حسابات الموظفين.",
     "specialties": "التخصصات",
     "specialtiesDescription": "إدارة تخصصات العيادة النشطة.",
     "specialtyKEY": "المفتاح",

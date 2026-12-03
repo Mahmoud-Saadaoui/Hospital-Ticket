@@ -13,6 +13,24 @@ const {
   ContactConflictError,
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
+const staffService = require("../services/staffService");
+
+const handleStaffError = (error, res, next) => {
+  const statusByCode = {
+    STAFF_EMAIL_EXISTS: 409,
+    WEAK_PASSWORD: 400,
+    SCOPE_REQUIRED: 400,
+    SPECIALTY_NOT_FOUND: 404,
+    STAFF_NOT_FOUND: 404,
+    STAFF_INACTIVE: 403,
+    ROLE_INVALID: 400,
+    VALIDATION_ERROR: 400,
+  };
+  if (statusByCode[error.code]) {
+    return fail(res, statusByCode[error.code], error.message, error.code);
+  }
+  return next(error);
+};
 
 /**
  *
@@ -211,10 +229,96 @@ const profilePhotoUpload = async (req, res) => {
   }
 };
 
+const createStaff = async (req, res, next) => {
+  try {
+    if (!req.roles?.includes("admin")) {
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const staff = await staffService.createStaff({
+      ...req.body,
+      createdByUserId: req.userId,
+    });
+    return res.status(201).json({
+      status: httpStatusText.SUCCESS,
+      data: { staff },
+    });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const getStaff = async (req, res, next) => {
+  try {
+    if (!req.roles?.includes("admin")) {
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const staff = await staffService.listStaff();
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: { staff },
+    });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const updateStaff = async (req, res, next) => {
+  try {
+    if (!req.roles?.includes("admin")) {
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const staff = await staffService.updateStaff(req.params.id, req.body);
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: { staff },
+    });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const setStaffActive = (isActive) => async (req, res, next) => {
+  try {
+    if (!req.roles?.includes("admin")) {
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const staff = await staffService.setStaffActive(req.params.id, isActive);
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: { staff },
+    });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const setStaffPassword = async (req, res, next) => {
+  try {
+    if (!req.roles?.includes("admin")) {
+      return fail(res, 403, "Forbidden", "FORBIDDEN");
+    }
+    const staff = await staffService.setStaffPassword(
+      req.params.id,
+      req.body.newPassword
+    );
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: { staff },
+    });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
 module.exports = {
   getAllUsers,
   getUser,
   updateUser,
   deleteUser,
   profilePhotoUpload,
+  createStaff,
+  getStaff,
+  updateStaff,
+  setStaffActive,
+  setStaffPassword,
 };

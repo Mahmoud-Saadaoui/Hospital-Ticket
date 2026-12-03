@@ -10,6 +10,22 @@ const validateImageFile = require("../middleware/validateImageFile");
 
 router.use(verifyJWT);
 router.route("/").get(requireAdmin, asyncHandler(userController.getAllUsers));
+router
+  .route("/staff")
+  .post(requireAdmin, asyncHandler(userController.createStaff))
+  .get(requireAdmin, asyncHandler(userController.getStaff));
+router
+  .route("/staff/:id")
+  .patch(validateObjectId, requireAdmin, asyncHandler(userController.updateStaff));
+router
+  .route("/staff/:id/activate")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffActive(true)));
+router
+  .route("/staff/:id/deactivate")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffActive(false)));
+router
+  .route("/staff/:id/password")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffPassword));
 // router.use(validateObjectId);
 router
   .route("/:id")

@@ -5,8 +5,12 @@ import {
 } from "@tanstack/react-query";
 import {
   deleteUser,
+  createStaff,
+  getStaff,
   getUser,
   getUsers,
+  setStaffActive,
+  updateStaff,
   updateUser,
   uploadUserImage,
 } from "../api/usersApi";
@@ -55,5 +59,35 @@ export const useUploadUserImage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
     },
+  });
+};
+
+export const useStaff = () =>
+  useQuery({
+    queryKey: ["staff"],
+    queryFn: getStaff,
+  });
+
+export const useCreateStaff = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createStaff,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
+  });
+};
+
+export const useUpdateStaff = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ staffId, payload }) => updateStaff(staffId, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
+  });
+};
+
+export const useSetStaffActive = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ staffId, isActive }) => setStaffActive(staffId, isActive),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };

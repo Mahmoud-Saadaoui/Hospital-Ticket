@@ -136,7 +136,7 @@ function AdminDoctorsPage() {
             {t("admin.doctorsDescription")}
           </Dialog.Description>
           <DoctorForm
-            key={`${selectedDoctor?._id || selectedDoctor?.id || "new"}-${specialtyData?.config?.defaultSpecialtyId || ""}`}
+            key={`${selectedDoctor?._id || selectedDoctor?.id || "new"}-${specialtyData?.config?.defaultSpecialtyId || specialtiesQuery.data?.data?.specialties?.[0]?._id || ""}`}
             doctor={selectedDoctor}
             specialties={specialtiesQuery.data?.data?.specialties || []}
             specialtyMode={specialtyData?.config?.specialtyMode}

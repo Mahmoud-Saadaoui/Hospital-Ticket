@@ -54,6 +54,24 @@
     "password": "Current password",
     "editButton": "Edit profile"
   },
+  "roles": {
+    "admin": "Administrator",
+    "staff": "Staff",
+    "patient": "Patient"
+  },
+  "staff": {
+    "dashboard": "Staff dashboard",
+    "welcome": "Welcome {{name}}",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "specialties": "Specialties",
+    "create": "Create account",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate"
+  },
   "notFound": {
     "title": "404",
     "heading": "Page not found",
@@ -118,7 +136,13 @@
     "specialtyInactive": "This specialty is inactive.",
     "doctorSuspended": "This doctor is suspended.",
     "doctorAlreadySuspended": "This doctor is already suspended.",
-    "doctorHasHistory": "This doctor cannot be deleted because history exists."
+    "doctorHasHistory": "This doctor cannot be deleted because history exists.",
+    "scopeRequired": "A specialty scope is required.",
+    "specialtyOutOfScope": "This specialty is outside your scope."
+    ,"accountInactive": "This account is inactive."
+    ,"staffEmailExists": "This email address is already in use."
+    ,"weakPassword": "The password must contain at least 8 characters, an uppercase letter, a lowercase letter, and a number."
+    ,"staffNotFound": "Staff member not found."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -186,6 +210,8 @@
     "navigation": "Administration navigation",
     "subtitle": "Manage hospital resources.",
     "doctors": "Doctors",
+    "staff": "Staff",
+    "staffDescription": "Create and manage staff accounts.",
     "specialties": "Specialties",
     "specialtiesDescription": "Manage the clinic's active specialties.",
     "specialtyKEY": "Key",

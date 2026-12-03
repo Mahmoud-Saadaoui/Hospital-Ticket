@@ -29,7 +29,6 @@ export const createDoctor = async (payload) => {
     phone: payload.phone,
     bio: payload.bio,
   });
-
   return response.data;
 };
 

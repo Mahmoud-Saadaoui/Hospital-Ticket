@@ -41,6 +41,9 @@ app.use(cookieParser());
 app.use(express.json({ limit: "100kb" }));
 
 //Routes
+app.get("/health", (req, res) => {
+  res.send("Health check successful!");
+});
 app.use("/auth", require("./routes/authRoutes"));
 app.use("/users", require("./routes/userRoutes"));
 app.use("/doctor", require("./routes/doctorRoutes"));

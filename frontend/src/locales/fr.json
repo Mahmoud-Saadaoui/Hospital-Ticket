@@ -54,6 +54,24 @@
     "password": "Mot de passe actuel",
     "editButton": "Modifier le profil"
   },
+  "roles": {
+    "admin": "Administrateur",
+    "staff": "Personnel",
+    "patient": "Patient"
+  },
+  "staff": {
+    "dashboard": "Tableau de bord du personnel",
+    "welcome": "Bienvenue {{name}}",
+    "name": "Nom",
+    "email": "Email",
+    "password": "Mot de passe",
+    "specialties": "Spécialités",
+    "create": "Créer le compte",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "activate": "Activer",
+    "deactivate": "Désactiver"
+  },
   "notFound": {
     "title": "404",
     "heading": "Page non trouvée",
@@ -118,7 +136,13 @@
     "specialtyInactive": "Cette spécialité est inactive.",
     "doctorSuspended": "Ce médecin est suspendu.",
     "doctorAlreadySuspended": "Ce médecin est déjà suspendu.",
-    "doctorHasHistory": "Ce médecin ne peut pas être supprimé car il possède un historique."
+    "doctorHasHistory": "Ce médecin ne peut pas être supprimé car il possède un historique.",
+    "scopeRequired": "Le périmètre de spécialité est requis.",
+    "specialtyOutOfScope": "Cette spécialité est en dehors de votre périmètre."
+    ,"accountInactive": "Ce compte est désactivé."
+    ,"staffEmailExists": "Cette adresse email est déjà utilisée."
+    ,"weakPassword": "Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre."
+    ,"staffNotFound": "Personnel introuvable."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -186,6 +210,8 @@
     "navigation": "Navigation administration",
     "subtitle": "Gérez les ressources de l'hôpital.",
     "doctors": "Médecins",
+    "staff": "Personnel",
+    "staffDescription": "Créez et gérez les comptes du personnel.",
     "specialties": "Spécialités",
     "specialtiesDescription": "Gérez les spécialités actives de la clinique.",
     "specialtyKEY": "Clé",

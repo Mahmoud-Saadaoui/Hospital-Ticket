@@ -14,6 +14,7 @@ import useAuth from "../hooks/useAuth";
 import { useUpdateUser, useUploadUserImage } from "../hooks/useUsers";
 import getApiError from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
+import { getRoleLabel } from "../utils/roles";
 
 const MAX_IMAGE_SIZE = 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = [
@@ -121,7 +122,7 @@ const Profile = () => {
                   {name}
                 </Text>
                 <Text color="gray">
-                  {user?.isAdmin ? t("header.admin") : t("profile.patient")}
+                  {getRoleLabel(user?.roles?.[0] || (user?.isAdmin ? "admin" : "patient"), t)}
                 </Text>
               </Flex>
             </Flex>

@@ -3,6 +3,7 @@ const router = express.Router();
 const appointmentController = require("../controller/appointmentController");
 const verifyJWT = require("../middleware/verifyJWT");
 const requireAdmin = require("../middleware/requireAdmin");
+const requireRole = require("../middleware/requireRole");
 const validateObjectId = require("../middleware/validateObjectId");
 const generateBarcode = require("../middleware/generateBarcode");
 const asyncHandler = require("../middleware/asyncHandler");
@@ -11,6 +12,7 @@ router.use(verifyJWT);
 router
   .route("/new")
   .post(
+    requireRole("admin", "patient"),
     asyncHandler(generateBarcode),
     asyncHandler(appointmentController.createAppointment)
   );

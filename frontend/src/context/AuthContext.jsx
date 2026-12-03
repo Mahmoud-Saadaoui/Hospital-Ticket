@@ -28,6 +28,13 @@ const getUserFromResponse = (response) => {
     isAdmin: data.isAdmin === true,
     emailVerified: data.emailVerified !== false,
     legacyIsAdmin: data.legacyIsAdmin === true,
+    roles: Array.isArray(data.roles)
+      ? data.roles
+      : data.isAdmin === true
+        ? ["admin"]
+        : ["patient"],
+    specialtyIds: Array.isArray(data.specialtyIds) ? data.specialtyIds : [],
+    isActive: data.isActive !== false,
   };
 };
 
@@ -95,7 +102,9 @@ export const AuthProvider = ({ children }) => {
 
     setAccessToken(accessToken);
     setAccessTokenState(accessToken);
-    setUser((currentUser) => currentUser || readStoredUser());
+    const refreshedUser = getUserFromResponse(response);
+    setUser((currentUser) => refreshedUser || currentUser || readStoredUser());
+    if (refreshedUser) storeUser(refreshedUser);
     return accessToken;
   }, []);
 
@@ -185,7 +194,10 @@ export const AuthProvider = ({ children }) => {
     user,
     accessToken,
     isAuthenticated: Boolean(accessToken),
-    isAdmin: user?.isAdmin === true,
+    isAdmin: user?.roles?.includes("admin") || user?.isAdmin === true,
+    isStaff: user?.roles?.includes("staff") === true,
+    isPatient: user?.roles?.includes("patient") === true,
+    hasRole: (role) => user?.roles?.includes(role) === true,
     isInitializing,
     authError,
     login,

@@ -15,7 +15,12 @@ function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", default
   const { t, i18n } = useTranslation();
   const [form, setForm] = useState(() => ({
     fullName: doctor?.fullName || emptyDoctor.fullName,
-    specialtyId: doctor?.specialtyId?._id || doctor?.specialtyId || defaultSpecialtyId || emptyDoctor.specialtyId,
+    specialtyId:
+      doctor?.specialtyId?._id ||
+      doctor?.specialtyId ||
+      defaultSpecialtyId ||
+      specialties[0]?._id ||
+      emptyDoctor.specialtyId,
     email: doctor?.email || emptyDoctor.email,
     phone: doctor?.phone || emptyDoctor.phone,
     bio: doctor?.bio || emptyDoctor.bio,

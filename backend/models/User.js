@@ -28,7 +28,6 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: true,
       trim: true,
     },
     phoneNormalized: {
@@ -59,6 +58,23 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    roles: {
+      type: [{ type: String, enum: ["admin", "staff", "patient"] }],
+      default: undefined,
+    },
+    specialtyIds: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Specialty",
+    }],
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    createdByUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -70,6 +86,9 @@ const userSchema = new mongoose.Schema(
 userSchema.pre("validate", function normalizeContacts(next) {
   applyNormalizedContactFields(this);
   this.legacyIsAdmin = this.isAdmin === true;
+  if (!Array.isArray(this.roles) || this.roles.length === 0) {
+    this.roles = this.isAdmin === true ? ["admin"] : ["patient"];
+  }
   next();
 });
 
