@@ -4,6 +4,7 @@ const User = require("../models/User");
 const ClinicConfig = require("../models/ClinicConfig");
 const {
   loadCurrentUser,
+  resolveUserRoles,
   resolveUserScope,
 } = require("../services/scopeService");
 const { buildRoleMigrationReport } = require("../scripts/migrateUserRoles");
@@ -39,6 +40,13 @@ describe("TASK-15 roles and specialty scopes", () => {
       })
     );
     expect(request.isAdmin).toBe(true);
+  });
+
+  it("maps legacy isAdmin accounts to the admin role", () => {
+    expect(resolveUserRoles({ isAdmin: true, roles: ["patient"] })).toEqual([
+      "patient",
+      "admin",
+    ]);
   });
 
   it("limits multi-specialty staff to assigned specialties", async () => {

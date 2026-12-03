@@ -1,5 +1,8 @@
 const { fail } = require("../utils/apiError");
-const { loadCurrentUser } = require("../services/scopeService");
+const {
+  loadCurrentUser,
+  resolveUserRoles,
+} = require("../services/scopeService");
 
 const requireRole = (...requiredRoles) => {
   const roles = requiredRoles.flat();
@@ -10,7 +13,7 @@ const requireRole = (...requiredRoles) => {
         user = await loadCurrentUser(req.userId);
         req.user = user;
       }
-      const currentRoles = req.roles || user?.roles || [];
+      const currentRoles = req.roles || resolveUserRoles(user);
       if (!user || user.isActive === false) {
         return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
       }

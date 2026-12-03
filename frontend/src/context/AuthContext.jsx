@@ -21,6 +21,11 @@ const getUserFromResponse = (response) => {
     return null;
   }
 
+  const roles = Array.isArray(data.roles) ? [...data.roles] : [];
+  if (data.isAdmin === true && !roles.includes("admin")) {
+    roles.push("admin");
+  }
+
   return {
     id: data.id ?? null,
     name: data.name ?? "",
@@ -28,11 +33,7 @@ const getUserFromResponse = (response) => {
     isAdmin: data.isAdmin === true,
     emailVerified: data.emailVerified !== false,
     legacyIsAdmin: data.legacyIsAdmin === true,
-    roles: Array.isArray(data.roles)
-      ? data.roles
-      : data.isAdmin === true
-        ? ["admin"]
-        : ["patient"],
+    roles: roles.length ? roles : ["patient"],
     specialtyIds: Array.isArray(data.specialtyIds) ? data.specialtyIds : [],
     patientProfileId: data.patientProfileId ?? null,
     isActive: data.isActive !== false,

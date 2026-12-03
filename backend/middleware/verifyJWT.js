@@ -1,6 +1,9 @@
 const jwt = require("jsonwebtoken");
 const { fail } = require("../utils/apiError");
-const { loadCurrentUser } = require("../services/scopeService");
+const {
+  loadCurrentUser,
+  resolveUserRoles,
+} = require("../services/scopeService");
 
 const verifyJWT = (req, res, next) => {
   //get auth
@@ -27,11 +30,7 @@ const verifyJWT = (req, res, next) => {
          if (!user) return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
          req.user = user;
          req.userId = user._id; //to access id from any next middleware
-         req.roles = user.roles?.length
-           ? user.roles
-           : user.isAdmin === true
-             ? ["admin"]
-             : ["patient"];
+          req.roles = resolveUserRoles(user);
          req.isAdmin = req.roles.includes("admin");
          next();
        })

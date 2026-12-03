@@ -15,6 +15,7 @@ const {
   validateRefreshSession,
   revokeRefreshSession,
 } = require("../services/refreshSessionService");
+const { resolveUserRoles } = require("../services/scopeService");
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
@@ -35,11 +36,7 @@ const userAuthData = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
-  roles: user.roles?.length
-    ? user.roles
-    : user.isAdmin === true
-      ? ["admin"]
-      : ["patient"],
+  roles: resolveUserRoles(user),
   specialtyIds: (user.specialtyIds || []).map(String),
   isAdmin: user.isAdmin === true || user.roles?.includes("admin"),
   isActive: user.isActive !== false,

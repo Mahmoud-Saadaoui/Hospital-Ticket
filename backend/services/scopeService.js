@@ -7,13 +7,17 @@ const loadCurrentUser = async (userId) => {
   return user;
 };
 
+const resolveUserRoles = (user) => {
+  const roles = Array.isArray(user?.roles) ? [...user.roles] : [];
+  if (user?.isAdmin === true && !roles.includes("admin")) {
+    roles.push("admin");
+  }
+  return roles.length ? roles : ["patient"];
+};
+
 const resolveUserScope = async (user) => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" }).lean();
-  const roles = Array.isArray(user?.roles) && user.roles.length
-    ? user.roles
-    : user?.isAdmin === true
-      ? ["admin"]
-      : ["patient"];
+  const roles = resolveUserRoles(user);
   const specialtyIds = (user?.specialtyIds || []).map(String);
   const isAdmin = roles.includes("admin");
   const allSpecialties = isAdmin || config?.specialtyMode === "single";
@@ -29,4 +33,4 @@ const resolveUserScope = async (user) => {
   };
 };
 
-module.exports = { loadCurrentUser, resolveUserScope };
+module.exports = { loadCurrentUser, resolveUserRoles, resolveUserScope };
