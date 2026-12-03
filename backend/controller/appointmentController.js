@@ -139,6 +139,7 @@ const createAppointment = async (req, res) => {
           barcode: req.barcodeData.barcodeText,
           barcodeImage: req.barcodeData.barecodeImage,
           doctor: doctorId,
+          doctorId,
           patient: patientProfile.userId,
           patientProfileId: patientProfile._id,
           appointmentDateUtc: appointmentTime,

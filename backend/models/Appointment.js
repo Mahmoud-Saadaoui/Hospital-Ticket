@@ -15,6 +15,12 @@ const appointmentSchema = new mongoose.Schema({
     ref: "Doctor",
     required: true,
   },
+  doctorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Doctor",
+    default: null,
+    index: true,
+  },
   patient: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
@@ -91,9 +97,14 @@ appointmentSchema.pre("validate", function normalizeAppointmentFields(next) {
   next();
 });
 
+appointmentSchema.index({ doctor: 1, appointmentDate: 1 });
 appointmentSchema.index(
-  { doctor: 1, appointmentDate: 1 },
-  { unique: true }
+  { doctorId: 1, appointmentDateUtc: 1 },
+  { unique: true, partialFilterExpression: { occupiesSlot: true } }
+);
+appointmentSchema.index(
+  { patientProfileId: 1, doctorId: 1, clinicLocalDateKey: 1 },
+  { unique: true, partialFilterExpression: { occupiesSlot: true } }
 );
 appointmentSchema.index({ clinicLocalDateKey: 1, status: 1, specialtyId: 1 });
 

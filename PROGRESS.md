@@ -32,7 +32,7 @@ Notes in parentheses: `verify` = marked done from the files seen, confirm agains
 - [x] TASK-22 — Create PatientProfile and migrate appointment ownership before status work
 - [x] TASK-23 — Link profiles for all new online registrations and resolve booking owner
 - [x] TASK-24 — Add appointment status, `occupiesSlot`, timestamps, follow-up refs, audits
-- [ ] TASK-25 — Replace slot indexes with equality partial unique indexes
+- [x] TASK-25 — Replace slot indexes with equality partial unique indexes
 - [ ] TASK-26 — Implement secure barcode token and QR/Code128 images
 - [ ] TASK-27 — Implement status transitions, cancellation, and timezone no-show
 - [ ] TASK-28 — Resolve/check-in endpoint and least-privilege projection
