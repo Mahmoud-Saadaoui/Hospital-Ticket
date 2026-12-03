@@ -20,6 +20,12 @@ const appointmentSchema = new mongoose.Schema({
     ref: "User",
     required: true,
   },
+  patientProfileId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "PatientProfile",
+    default: null,
+    index: true,
+  },
   appointmentDate: {
     type: Date,
     required: true,

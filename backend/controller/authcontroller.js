@@ -9,6 +9,7 @@ const {
 } = require("../services/contactRegistryService");
 const { clearCsrfCookie } = require("../middleware/csrfProtection");
 const { changeUserPassword } = require("../services/passwordService");
+const { ensurePatientProfileForUser } = require("../services/patientProfileService");
 const {
   createRefreshSession,
   validateRefreshSession,
@@ -44,6 +45,7 @@ const userAuthData = (user) => ({
   isActive: user.isActive !== false,
   emailVerified: user.emailVerified !== false,
   legacyIsAdmin: user.legacyIsAdmin === true,
+  patientProfileId: user.patientProfileId ? String(user.patientProfileId) : null,
 });
 
 const signAccessToken = (user) =>
@@ -97,6 +99,9 @@ const register = async (req, res, next) => {
       ],
       { session }
     );
+    const patientProfile = await ensurePatientProfileForUser(user._id, { session });
+    user.patientProfileId = patientProfile._id;
+    await user.save({ session });
     await syncOwnerContacts({
       ownerType: "User",
       ownerId: user._id,

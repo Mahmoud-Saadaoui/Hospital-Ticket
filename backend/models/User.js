@@ -75,6 +75,11 @@ const userSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    patientProfileId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PatientProfile",
+      default: null,
+    },
   },
   {
     timestamps: true,

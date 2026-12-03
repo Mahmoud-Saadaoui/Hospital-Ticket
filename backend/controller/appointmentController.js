@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const {
   sendAppointmentConfirmation,
 } = require("../services/notifications/notificationService");
+const { ensurePatientProfileForUser } = require("../services/patientProfileService");
 const httpStatusText = require("../utils/httpStatusText");
 const {
   getClinicDayBounds,
@@ -81,6 +82,7 @@ const createAppointment = async (req, res) => {
       await safeAbort(session);
       return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
     }
+    const patientProfile = await ensurePatientProfileForUser(req.userId, { session });
 
     const clinicDay = getClinicDayBounds(appointmentTime);
     const startOfDay = clinicDay.start;
@@ -131,6 +133,7 @@ const createAppointment = async (req, res) => {
           barcodeImage: req.barcodeData.barecodeImage,
           doctor: doctorId,
           patient: req.userId,
+          patientProfileId: patientProfile._id,
           appointmentDate: appointmentTime,
         },
       ],

@@ -34,6 +34,7 @@ const getUserFromResponse = (response) => {
         ? ["admin"]
         : ["patient"],
     specialtyIds: Array.isArray(data.specialtyIds) ? data.specialtyIds : [],
+    patientProfileId: data.patientProfileId ?? null,
     isActive: data.isActive !== false,
   };
 };
