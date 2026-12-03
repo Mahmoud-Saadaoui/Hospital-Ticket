@@ -85,7 +85,9 @@
     "open": "Open scanner",
     "manualFallback": "Manual entry",
     "camera": "Camera",
-    "cameraDisabled": "Camera disabled"
+    "cameraDisabled": "Camera disabled",
+    "print": "Print",
+    "printableTicket": "Printable ticket"
   },
   "notFound": {
     "title": "404",

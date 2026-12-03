@@ -85,7 +85,9 @@
     "open": "Ouvrir le scanner",
     "manualFallback": "Saisie manuelle",
     "camera": "Caméra",
-    "cameraDisabled": "Caméra désactivée"
+    "cameraDisabled": "Caméra désactivée",
+    "print": "Imprimer",
+    "printableTicket": "Ticket imprimable"
   },
   "notFound": {
     "title": "404",

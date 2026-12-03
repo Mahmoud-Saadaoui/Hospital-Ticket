@@ -85,7 +85,9 @@
     "open": "فتح الماسح",
     "manualFallback": "الإدخال اليدوي",
     "camera": "الكاميرا",
-    "cameraDisabled": "الكاميرا غير مفعلة"
+    "cameraDisabled": "الكاميرا غير مفعلة",
+    "print": "طباعة",
+    "printableTicket": "تذكرة قابلة للطباعة"
   },
   "notFound": {
     "title": "404",

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Button, Card, Flex, Text, TextField } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useCheckInAppointment, useResolveScan } from "../hooks/useScan";
+import { usePrintAppointment } from "../hooks/usePrint";
 import { getApiErrorMessage } from "../utils/apiError";
 import {
   isCameraScannerEnabled,
@@ -19,6 +20,8 @@ const StaffScannerPage = () => {
   );
   const resolveMutation = useResolveScan();
   const checkInMutation = useCheckInAppointment();
+  const printMutation = usePrintAppointment();
+  const [printPayload, setPrintPayload] = useState(null);
   const error = resolveMutation.error || checkInMutation.error;
 
   const resolve = async (event) => {
@@ -39,6 +42,15 @@ const StaffScannerPage = () => {
       barcode,
     });
     setAppointment(response?.data?.appointment || appointment);
+  };
+
+  const printTicket = async () => {
+    const response = await printMutation.mutateAsync({
+      appointmentId: appointment.appointmentId,
+      reason: "Reception print",
+    });
+    setPrintPayload(response?.data?.print || null);
+    window.setTimeout(() => window.print(), 0);
   };
 
   return (
@@ -103,8 +115,24 @@ const StaffScannerPage = () => {
                 {t("scanner.checkIn")}
               </Button>
             )}
+            <Button type="button" variant="soft" onClick={printTicket}>
+              {t("scanner.print")}
+            </Button>
           </Flex>
         </Card>
+      )}
+      {printPayload && (
+        <section className="thermal-ticket" aria-label={t("scanner.printableTicket")}>
+          <strong>{printPayload.patient?.name}</strong>
+          <span>{printPayload.doctor?.name}</span>
+          <span>{printPayload.barcodeToken}</span>
+          {printPayload.barcodeImages?.code128 && (
+            <img src={printPayload.barcodeImages.code128} alt={t("appointment.barcode")} />
+          )}
+          {printPayload.barcodeImages?.qr && (
+            <img src={printPayload.barcodeImages.qr} alt={t("appointment.barcode")} />
+          )}
+        </section>
       )}
     </section>
   );
