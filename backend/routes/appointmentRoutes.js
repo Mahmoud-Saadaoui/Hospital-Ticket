@@ -7,6 +7,7 @@ const requireRole = require("../middleware/requireRole");
 const validateObjectId = require("../middleware/validateObjectId");
 const generateBarcode = require("../middleware/generateBarcode");
 const asyncHandler = require("../middleware/asyncHandler");
+const scanController = require("../controller/scanController");
 
 router.use(verifyJWT);
 router
@@ -16,6 +17,17 @@ router
     asyncHandler(generateBarcode),
     asyncHandler(appointmentController.createAppointment)
   );
+router.post(
+  "/scan/resolve",
+  requireRole("admin", "staff"),
+  asyncHandler(scanController.resolve)
+);
+router.post(
+  "/:id/check-in",
+  validateObjectId,
+  requireRole("admin", "staff"),
+  asyncHandler(scanController.checkIn)
+);
 router
   .route("/")
   .get(requireAdmin, asyncHandler(appointmentController.getAllAppointment));

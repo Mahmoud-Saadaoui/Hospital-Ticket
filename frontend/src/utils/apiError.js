@@ -53,6 +53,13 @@ const ERROR_CODE_KEYS = {
   STAFF_NOT_FOUND: "errors.staffNotFound",
   PASSWORD_NOT_SET: "errors.passwordNotSet",
   CURRENT_PASSWORD_INVALID: "errors.currentPasswordInvalid",
+  INVALID_STATUS_TRANSITION: "errors.invalidStatusTransition",
+  INVALID_BARCODE: "errors.invalidBarcode",
+  WRONG_DEPARTMENT: "errors.wrongDepartment",
+  CHECK_IN_NOT_ALLOWED: "errors.checkInNotAllowed",
+  ALREADY_COMPLETED: "errors.alreadyCompleted",
+  ALREADY_CANCELLED: "errors.alreadyCancelled",
+  ALREADY_NO_SHOW: "errors.alreadyNoShow",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

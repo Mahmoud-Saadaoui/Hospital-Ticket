@@ -23,6 +23,7 @@ import AdminSpecialtiesPage from "./pages/admin/AdminSpecialtiesPage";
 import AdminStaffPage from "./pages/admin/AdminStaffPage";
 import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffRoute from "./components/auth/StaffRoute";
+import StaffScannerPage from "./pages/StaffScannerPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -93,6 +94,14 @@ function Router() {
           element: (
             <StaffRoute>
               <DoctorPatientsPage backTo="/staff" />
+            </StaffRoute>
+          ),
+        },
+        {
+          path: "/staff/scanner",
+          element: (
+            <StaffRoute>
+              <StaffScannerPage />
             </StaffRoute>
           ),
         },

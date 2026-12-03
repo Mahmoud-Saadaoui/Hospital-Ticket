@@ -75,6 +75,15 @@
     "activate": "Activer",
     "deactivate": "Désactiver"
   },
+  "scanner": {
+    "title": "Scanner un ticket",
+    "description": "Saisissez ou scannez le code-barres du patient.",
+    "placeholder": "Code-barres",
+    "barcode": "Code-barres",
+    "resolve": "Rechercher",
+    "checkIn": "Marquer présent",
+    "open": "Ouvrir le scanner"
+  },
   "notFound": {
     "title": "404",
     "heading": "Page non trouvée",
@@ -149,6 +158,13 @@
     ,"passwordNotSet": "Aucun mot de passe n'est défini pour ce compte."
     ,"currentPasswordInvalid": "Le mot de passe actuel est incorrect."
     ,"sessionExpired": "Votre session a expiré. Veuillez vous reconnecter."
+    ,"invalidStatusTransition": "Cette transition de rendez-vous n'est pas autorisée."
+    ,"invalidBarcode": "Code-barres invalide."
+    ,"wrongDepartment": "Ce rendez-vous appartient à un autre service."
+    ,"checkInNotAllowed": "Le pointage n'est pas autorisé pour ce rendez-vous."
+    ,"alreadyCompleted": "Ce rendez-vous est déjà terminé."
+    ,"alreadyCancelled": "Ce rendez-vous est déjà annulé."
+    ,"alreadyNoShow": "Ce rendez-vous est déjà marqué comme absent."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",

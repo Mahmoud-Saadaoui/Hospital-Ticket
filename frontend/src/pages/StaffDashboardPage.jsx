@@ -1,4 +1,5 @@
-import { Card, Container, Heading, Text } from "@radix-ui/themes";
+import { Button, Card, Container, Heading, Text } from "@radix-ui/themes";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import useAuth from "../hooks/useAuth";
 
@@ -11,6 +12,9 @@ const StaffDashboardPage = () => {
       <Card>
         <Heading size="6">{t("staff.dashboard")}</Heading>
         <Text>{t("staff.welcome", { name: user?.name || "" })}</Text>
+        <Button asChild>
+          <Link to="/staff/scanner">{t("scanner.open")}</Link>
+        </Button>
       </Card>
     </Container>
   );

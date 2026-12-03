@@ -75,6 +75,15 @@
     "activate": "تفعيل",
     "deactivate": "إلغاء التفعيل"
   },
+  "scanner": {
+    "title": "مسح التذكرة",
+    "description": "أدخل أو امسح الباركود الخاص بالمريض.",
+    "placeholder": "الباركود",
+    "barcode": "الباركود",
+    "resolve": "بحث",
+    "checkIn": "تسجيل الحضور",
+    "open": "فتح الماسح"
+  },
   "notFound": {
     "title": "404",
     "heading": "الصفحة غير موجودة",
@@ -149,6 +158,13 @@
     ,"passwordNotSet": "لا توجد كلمة مرور مضبوطة لهذا الحساب."
     ,"currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة."
     ,"sessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى."
+    ,"invalidStatusTransition": "انتقال حالة الموعد هذا غير مسموح."
+    ,"invalidBarcode": "الباركود غير صالح."
+    ,"wrongDepartment": "هذا الموعد تابع لقسم آخر."
+    ,"checkInNotAllowed": "لا يسمح بتسجيل الحضور لهذا الموعد."
+    ,"alreadyCompleted": "هذا الموعد مكتمل بالفعل."
+    ,"alreadyCancelled": "هذا الموعد ملغى بالفعل."
+    ,"alreadyNoShow": "تم تسجيل عدم الحضور لهذا الموعد بالفعل."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",

@@ -75,6 +75,15 @@
     "activate": "Activate",
     "deactivate": "Deactivate"
   },
+  "scanner": {
+    "title": "Scan a ticket",
+    "description": "Enter or scan the patient's barcode.",
+    "placeholder": "Barcode",
+    "barcode": "Barcode",
+    "resolve": "Search",
+    "checkIn": "Mark present",
+    "open": "Open scanner"
+  },
   "notFound": {
     "title": "404",
     "heading": "Page not found",
@@ -149,6 +158,13 @@
     ,"passwordNotSet": "No password is set for this account."
     ,"currentPasswordInvalid": "The current password is incorrect."
     ,"sessionExpired": "Your session has expired. Please sign in again."
+    ,"invalidStatusTransition": "This appointment status transition is not allowed."
+    ,"invalidBarcode": "Invalid barcode."
+    ,"wrongDepartment": "This appointment belongs to another department."
+    ,"checkInNotAllowed": "Check-in is not allowed for this appointment."
+    ,"alreadyCompleted": "This appointment is already completed."
+    ,"alreadyCancelled": "This appointment is already cancelled."
+    ,"alreadyNoShow": "This appointment is already marked as no-show."
   },
   "patient": {
     "homeTitle": "Find the right doctor",

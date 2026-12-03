@@ -14,6 +14,7 @@ const {
   getClinicDateKey,
   isValidClinicSlot,
 } = require("../utils/timezone");
+const { transitionAppointmentStatus } = require("../services/appointmentService");
 
 // Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
 const fail = (res, status, title, code) =>
@@ -299,15 +300,17 @@ const cancelAppointments = async (req, res) => {
       );
     }
 
-    await Appointment.deleteOne({ _id: appointmenId }).session(session);
-
     await session.commitTransaction();
-
+    const cancelled = await transitionAppointmentStatus({
+      appointmentId: appointmenId,
+      toStatus: "cancelled",
+      actorUserId: req.userId,
+      reason: req.body?.reason || "Cancelled by user",
+      source: "api",
+    });
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
-      data: {
-        appointment: null,
-      },
+      data: { appointment: cancelled },
     });
   } catch (error) {
     await safeAbort(session);
