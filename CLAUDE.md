@@ -34,4 +34,18 @@ cd frontend && npm run dev | npm test | npm run lint | npm run build
 - At the end, run in both `backend` and `frontend`: `npm test -- --reporter=dot 2>&1 | tail -40` and `npm run lint 2>&1 | tail -20`.
 - Do not read `docs/archive/` unless explicitly asked.
 - In the task's commit, move its section to `docs/TASKS-done.md` and update its Index row.
-- After the commit, stop. Do not start the next task on your own.
+- After the commit, write a manual test checklist **in Arabic**, in exactly this format, then stop. Do not start the next task on your own.
+
+  ```
+  ### اختبار يدوي: <ID>
+  **التحضير:** (الحساب المطلوب، والبيانات التي يجب إنشاؤها مسبقاً، بسطر أو سطرين)
+  | # | الخطوة | النتيجة المتوقعة |
+  |---|---|---|
+  | 1 | ... | ... |
+  ```
+  - 3 to 8 steps only, covering the task's acceptance criteria.
+  - At least one failure case (for example a user without permission, or invalid input), and what must appear.
+  - If the task changes the UI, include one step that checks it in Arabic (RTL).
+  - Give the exact URL (for example `http://localhost:5173/admin/staff`) and the account type (admin, staff, patient).
+  - If the task is backend-only and has no UI, give one ready-to-copy `curl` command with its expected result.
+  - Do not explain what changed in the code. Output the checklist only.
