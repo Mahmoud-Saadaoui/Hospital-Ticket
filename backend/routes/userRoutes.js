@@ -8,6 +8,7 @@ const validateObjectId = require("../middleware/validateObjectId");
 const photoUpload = require("../middleware/photoUpload");
 const asyncHandler = require("../middleware/asyncHandler");
 const validateImageFile = require("../middleware/validateImageFile");
+const patientLinkController = require("../controller/patientLinkController");
 
 router.use(verifyJWT);
 router.route("/").get(requireAdmin, asyncHandler(userController.getAllUsers));
@@ -32,6 +33,13 @@ router
   .post(
     requireRole("admin", "staff"),
     asyncHandler(userController.createPatientProfileController)
+  );
+router
+  .route("/patient-profiles/:id/link-user")
+  .post(
+    validateObjectId,
+    requireRole("admin", "staff"),
+    asyncHandler(patientLinkController.link)
   );
 // router.use(validateObjectId);
 router
