@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Button, Card, CheckboxGroup, Flex, Heading, Text } from "@radix-ui/themes";
+import {
+  Button,
+  Card,
+  CheckboxGroup,
+  Dialog,
+  Flex,
+  Heading,
+  Text,
+  TextField,
+} from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useSpecialties } from "../../hooks/useSpecialties";
 import {
@@ -13,10 +22,72 @@ import { getApiErrorMessage } from "../../utils/apiError";
 
 const emptyForm = { name: "", email: "", password: "", specialtyIds: [] };
 
+const ResetPasswordDialog = ({ staffMember, mutation, onClose }) => {
+  const { t } = useTranslation();
+  const [newPassword, setNewPassword] = useState("");
+
+  const close = () => {
+    if (mutation.isPending) return;
+    setNewPassword("");
+    mutation.reset();
+    onClose();
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    try {
+      await mutation.mutateAsync({ staffId: staffMember._id, newPassword });
+      setNewPassword("");
+      onClose();
+    } catch {
+      // The error is shown inside the dialog.
+    }
+  };
+
+  return (
+    <Dialog.Root open={Boolean(staffMember)} onOpenChange={(open) => !open && close()}>
+      <Dialog.Content maxWidth="420px">
+        <Dialog.Title>{t("staff.resetPassword")}</Dialog.Title>
+        <Dialog.Description size="2" mb="4">
+          {staffMember?.name}
+        </Dialog.Description>
+        <form className="form-stack" onSubmit={submit}>
+          <Text as="label" className="form-field" size="2" weight="medium">
+            {t("staff.newPassword")}
+            <TextField.Root
+              type="password"
+              autoComplete="new-password"
+              dir="ltr"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              required
+              autoFocus
+            />
+          </Text>
+          {mutation.error && (
+            <Text color="red" size="2" role="alert">
+              {getApiErrorMessage(mutation.error, t("common.error"), t)}
+            </Text>
+          )}
+          <Flex gap="3" justify="end" wrap="wrap">
+            <Button type="button" variant="soft" color="gray" onClick={close}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" loading={mutation.isPending}>
+              {t("common.save")}
+            </Button>
+          </Flex>
+        </form>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+};
+
 const AdminStaffPage = () => {
   const { t, i18n } = useTranslation();
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
+  const [passwordTarget, setPasswordTarget] = useState(null);
   const staffQuery = useStaff();
   const specialtiesQuery = useSpecialties();
   const createMutation = useCreateStaff();
@@ -27,11 +98,7 @@ const AdminStaffPage = () => {
   const specialties = specialtiesQuery.data?.data?.specialties || [];
   const mode = specialtiesQuery.data?.data?.config?.specialtyMode;
   const formReady = specialtiesQuery.isSuccess;
-  const error =
-    createMutation.error ||
-    updateMutation.error ||
-    activeMutation.error ||
-    passwordMutation.error;
+  const error = createMutation.error || updateMutation.error || activeMutation.error;
 
   const reset = () => {
     setForm(emptyForm);
@@ -66,100 +133,101 @@ const AdminStaffPage = () => {
     });
   };
 
-  const resetPassword = (staffMember) => {
-    const newPassword = window.prompt(t("staff.newPassword"));
-    if (!newPassword) return;
-    passwordMutation.mutate({
-      staffId: staffMember._id,
-      newPassword,
-    });
-  };
-
   return (
     <section className="admin-staff page-container">
       <Heading size="7">{t("admin.staff")}</Heading>
       <Text color="gray">{t("admin.staffDescription")}</Text>
       <Card mt="5">
-        <form className="responsive-form" onSubmit={submit}>
-          <fieldset disabled={!formReady || createMutation.isPending || updateMutation.isPending}>
-          <label>
-            {t("staff.name")}
-            <input
-              value={form.name}
-              onChange={(event) => setForm({ ...form, name: event.target.value })}
-              required
-            />
-          </label>
-          <label>
-            {t("staff.email")}
-            <input
-              type="email"
-              value={form.email}
-              disabled={Boolean(editingId)}
-              onChange={(event) => setForm({ ...form, email: event.target.value })}
-              required
-            />
-          </label>
-          {!editingId && (
-            <label>
-              {t("staff.password")}
-              <input
-                type="password"
-                value={form.password}
-                onChange={(event) => setForm({ ...form, password: event.target.value })}
+        <form onSubmit={submit}>
+          <fieldset
+            className="form-reset responsive-form"
+            disabled={!formReady || createMutation.isPending || updateMutation.isPending}
+          >
+            <Text as="label" className="form-field" size="2" weight="medium">
+              {t("staff.name")}
+              <TextField.Root
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
                 required
               />
-            </label>
-          )}
-          {mode === "multi" && (
-            <fieldset className="staff-specialties">
-              <legend>{t("staff.specialties")}</legend>
-              <Text as="p" size="2" color="gray">
-                {t("staff.specialtiesHint")}
+            </Text>
+            <Text as="label" className="form-field" size="2" weight="medium">
+              {t("staff.email")}
+              <TextField.Root
+                type="email"
+                dir="ltr"
+                autoComplete="off"
+                value={form.email}
+                disabled={Boolean(editingId)}
+                onChange={(event) => setForm({ ...form, email: event.target.value })}
+                required
+              />
+            </Text>
+            {!editingId && (
+              <Text as="label" className="form-field" size="2" weight="medium">
+                {t("staff.password")}
+                <TextField.Root
+                  type="password"
+                  dir="ltr"
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={(event) => setForm({ ...form, password: event.target.value })}
+                  required
+                />
               </Text>
-              <CheckboxGroup.Root
-                value={form.specialtyIds}
-                onValueChange={(specialtyIds) => setForm({ ...form, specialtyIds })}
-              >
-                {specialties.map((specialty) => (
-                  <CheckboxGroup.Item key={specialty._id} value={specialty._id}>
-                    {specialty.localizedName || specialty.name?.en}
-                  </CheckboxGroup.Item>
-                ))}
-              </CheckboxGroup.Root>
-            </fieldset>
-          )}
-          <Flex gap="3">
-            <Button type="submit">
-              {editingId ? t("common.save") : t("staff.create")}
-            </Button>
-            {editingId && (
-              <Button type="button" variant="soft" onClick={reset}>
-                {t("common.cancel")}
-              </Button>
             )}
-          </Flex>
+            {mode === "multi" && (
+              <fieldset className="form-reset form-field form-field--full">
+                <legend className="form-legend">{t("staff.specialties")}</legend>
+                <Text as="p" size="2" color="gray">
+                  {t("staff.specialtiesHint")}
+                </Text>
+                <CheckboxGroup.Root
+                  className="checkbox-grid"
+                  value={form.specialtyIds}
+                  onValueChange={(specialtyIds) => setForm({ ...form, specialtyIds })}
+                >
+                  {specialties.map((specialty) => (
+                    <CheckboxGroup.Item key={specialty._id} value={specialty._id}>
+                      {specialty.localizedName || specialty.name?.en}
+                    </CheckboxGroup.Item>
+                  ))}
+                </CheckboxGroup.Root>
+              </fieldset>
+            )}
+            <Flex gap="3" wrap="wrap" className="form-field--full">
+              <Button type="submit">
+                {editingId ? t("common.save") : t("staff.create")}
+              </Button>
+              {editingId && (
+                <Button type="button" variant="soft" color="gray" onClick={reset}>
+                  {t("common.cancel")}
+                </Button>
+              )}
+            </Flex>
           </fieldset>
         </form>
       </Card>
       {error && (
-        <Text color="red" role="alert">
+        <Text as="p" color="red" role="alert" mt="3">
           {getApiErrorMessage(error, t("common.error"), t)}
         </Text>
       )}
       <Flex direction="column" gap="3" mt="5">
         {staff.map((staffMember) => (
           <Card key={staffMember._id}>
-            <Flex justify="between" align="center" gap="3">
+            <Flex justify="between" align="center" gap="3" wrap="wrap">
               <div>
                 <Text weight="bold">{staffMember.name}</Text>
-                <Text as="p" size="2">{staffMember.email}</Text>
+                <Text as="p" size="2">
+                  <bdi dir="ltr">{staffMember.email}</bdi>
+                </Text>
                 {mode === "multi" && (
                   <Text as="p" size="2" color="gray">
                     {(staffMember.specialtyIds || [])
                       .map((item) => item?.name?.[i18n.language] || item?.name?.en)
                       .filter(Boolean)
-                      .join("، ") || t("staff.noSpecialty")}
+                      .join(i18n.language === "ar" ? "، " : ", ") || t("staff.noSpecialty")}
                   </Text>
                 )}
                 <Text as="p" size="2">
@@ -185,7 +253,7 @@ const AdminStaffPage = () => {
                 <Button
                   type="button"
                   variant="soft"
-                  onClick={() => resetPassword(staffMember)}
+                  onClick={() => setPasswordTarget(staffMember)}
                 >
                   {t("staff.resetPassword")}
                 </Button>
@@ -194,6 +262,11 @@ const AdminStaffPage = () => {
           </Card>
         ))}
       </Flex>
+      <ResetPasswordDialog
+        staffMember={passwordTarget}
+        mutation={passwordMutation}
+        onClose={() => setPasswordTarget(null)}
+      />
     </section>
   );
 };

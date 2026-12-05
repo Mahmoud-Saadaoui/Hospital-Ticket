@@ -151,6 +151,41 @@ a:hover {
   gap: 1rem;
 }
 
+.form-reset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  text-align: start;
+}
+
+.form-field--full {
+  grid-column: 1 / -1;
+}
+
+.form-legend {
+  padding: 0;
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-medium);
+}
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+
 .responsive-table {
   width: 100%;
   overflow-x: auto;

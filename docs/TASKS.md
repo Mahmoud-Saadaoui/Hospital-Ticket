@@ -18,7 +18,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 |---|---|---|---|
 | L01 | Staff cannot be assigned a specialty (specialty mode) | done | none |
 | L02 | Missing translation keys and an i18n parity test | done | none |
-| L03 | Admin forms use the design system and RTL layout | todo | L01 |
+| L03 | Admin forms use the design system and RTL layout | done | L01 |
 | L04 | Admin appointment list shows the right data | todo | none |
 | L05 | Show the QR code on the patient ticket | todo | none |
 | L06 | Real camera scanning (optional, behind the flag) | todo | none |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L03: Admin forms use the design system and RTL layout
-- **Status:** todo · **Depends:** L01
-- **Cause:** the staff and specialty forms use raw `<input>` and `<label>` elements, so they render unstyled and misaligned in Arabic (screenshots). Phone numbers render as `21627987081+` in RTL.
-- **Files:** `frontend/src/pages/admin/AdminStaffPage.jsx`, `AdminSpecialtiesPage.jsx`, `components/doctors/DoctorTable.jsx`, `index.css`.
-- **Acceptance:** Radix `TextField`/`Select`/`Checkbox` are used with a grid layout that stacks on mobile. Phones and emails are wrapped in `dir="ltr"`/`<bdi>`. The reset-password `window.prompt` is replaced by a dialog. The pages are checked in ar, fr, and en.
 
 ### L04: Admin appointment list shows the right data
 - **Status:** todo · **Depends:** none

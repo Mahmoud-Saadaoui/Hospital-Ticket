@@ -14,3 +14,10 @@ Finished tasks from `docs/TASKS.md` go here, moved in the same commit that compl
 - **Cause:** `header.admin` (`AdminLayout.jsx:23`) and `staff.resetPassword` (`AdminStaffPage.jsx:188`) do not exist (nor does `staff.newPassword`, `AdminStaffPage.jsx:70`, found by the new test) in any locale, so the raw key is shown and the sidebar title overflows.
 - **Files:** `frontend/src/locales/{fr,en,ar}.json`, new `frontend/src/test/i18nParity.test.js` (moved forward from T46).
 - **Acceptance:** Both keys exist in the 3 locales. A test scans `src/**/*.jsx` for `t("…")` literal keys and fails if any is missing in fr, en, or ar, or if the locale key sets differ.
+
+### L03: Admin forms use the design system and RTL layout
+- **Status:** done · **Depends:** L01
+- **Cause:** the staff and specialty forms use raw `<input>` and `<label>` elements, so they render unstyled and misaligned in Arabic (screenshots). Phone numbers render as `21627987081+` in RTL.
+- **Files:** `frontend/src/pages/admin/AdminStaffPage.jsx`, `AdminSpecialtiesPage.jsx`, `components/doctors/DoctorTable.jsx`, `index.css`.
+- **Acceptance:** Radix `TextField`/`Select`/`Checkbox` are used with a grid layout that stacks on mobile. Phones and emails are wrapped in `dir="ltr"`/`<bdi>`. The reset-password `window.prompt` is replaced by a dialog. The pages are checked in ar, fr, and en.
+- **Notes:** no `Select` was needed: the staff specialty picker is a Radix `CheckboxGroup` (L01) and the specialty form only has text fields. Test: `frontend/src/test/l03AdminForms.test.jsx`.

@@ -40,8 +40,12 @@ function DoctorTable({ doctors, onEdit, onDelete, onSuspend, onReactivate, isDel
                 <td data-label={t("doctor.specialty")}>
                   {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
                 </td>
-                <td data-label={t("doctor.email")}>{doctor.email}</td>
-                <td data-label={t("doctor.phone")}>{doctor.phone}</td>
+                <td data-label={t("doctor.email")}>
+                  {doctor.email && <bdi dir="ltr">{doctor.email}</bdi>}
+                </td>
+                <td data-label={t("doctor.phone")}>
+                  {doctor.phone && <bdi dir="ltr">{doctor.phone}</bdi>}
+                </td>
                 <td data-label={t("common.edit")}>
                   <div className="doctor-table__actions">
                     <button
