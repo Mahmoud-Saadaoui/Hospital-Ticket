@@ -21,3 +21,10 @@ Finished tasks from `docs/TASKS.md` go here, moved in the same commit that compl
 - **Files:** `frontend/src/pages/admin/AdminStaffPage.jsx`, `AdminSpecialtiesPage.jsx`, `components/doctors/DoctorTable.jsx`, `index.css`.
 - **Acceptance:** Radix `TextField`/`Select`/`Checkbox` are used with a grid layout that stacks on mobile. Phones and emails are wrapped in `dir="ltr"`/`<bdi>`. The reset-password `window.prompt` is replaced by a dialog. The pages are checked in ar, fr, and en.
 - **Notes:** no `Select` was needed: the staff specialty picker is a Radix `CheckboxGroup` (L01) and the specialty form only has text fields. Test: `frontend/src/test/l03AdminForms.test.jsx`.
+
+### L04: Admin appointment list shows the right data
+- **Status:** done · **Depends:** none
+- **Cause:** `AdminAppointmentTable.jsx` shows the **doctor** under "full name", with no patient and no status. The specialty comes from the legacy English string `doctor.specialty` ("Children").
+- **Files:** `backend/controller/appointmentController.js` (`getAllAppointment` projection: patient profile name, status, doctor, `specialtyId` populated), `frontend/src/components/appointments/AdminAppointmentTable.jsx`, locales.
+- **Acceptance:** The columns are date and time (clinic timezone), patient, doctor, specialty (localized from `Specialty.name`), status badge, and code. An empty list shows the empty state, not an error. This is an interim fix: T06 and T08 replace the list with the workspace.
+- **Notes:** the list query lives in `listAdminAppointments` (`backend/services/appointmentService.js`). `GET /appointment` now returns 200 with `[]` when the list is empty, not a 404. The specialty comes from `appointment.specialtyId`, or from the doctor's `specialtyId` when the appointment has none. Only names are returned, no contact data. Tests: `backend/tests/l04.test.js`, `frontend/src/test/l04AdminAppointments.test.jsx`. `tests/task08.test.js` was already failing before this change (T01).

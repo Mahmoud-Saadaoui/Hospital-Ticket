@@ -19,7 +19,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L01 | Staff cannot be assigned a specialty (specialty mode) | done | none |
 | L02 | Missing translation keys and an i18n parity test | done | none |
 | L03 | Admin forms use the design system and RTL layout | done | L01 |
-| L04 | Admin appointment list shows the right data | todo | none |
+| L04 | Admin appointment list shows the right data | done | none |
 | L05 | Show the QR code on the patient ticket | todo | none |
 | L06 | Real camera scanning (optional, behind the flag) | todo | none |
 | L07 | Clearer scan result card | todo | none |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L04: Admin appointment list shows the right data
-- **Status:** todo · **Depends:** none
-- **Cause:** `AdminAppointmentTable.jsx` shows the **doctor** under "full name", with no patient and no status. The specialty comes from the legacy English string `doctor.specialty` ("Children").
-- **Files:** `backend/controller/appointmentController.js` (`getAllAppointment` projection: patient profile name, status, doctor, `specialtyId` populated), `frontend/src/components/appointments/AdminAppointmentTable.jsx`, locales.
-- **Acceptance:** The columns are date and time (clinic timezone), patient, doctor, specialty (localized from `Specialty.name`), status badge, and code. An empty list shows the empty state, not an error. This is an interim fix: T06 and T08 replace the list with the workspace.
 
 ### L05: Show the QR code on the patient ticket
 - **Status:** todo · **Depends:** none

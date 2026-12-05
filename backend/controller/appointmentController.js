@@ -14,7 +14,10 @@ const {
   getClinicDateKey,
   isValidClinicSlot,
 } = require("../utils/timezone");
-const { transitionAppointmentStatus } = require("../services/appointmentService");
+const {
+  transitionAppointmentStatus,
+  listAdminAppointments,
+} = require("../services/appointmentService");
 
 // Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
 const fail = (res, status, title, code) =>
@@ -208,12 +211,8 @@ const createAppointment = async (req, res) => {
  */
 
 const getAllAppointment = async (req, res) => {
-  const appointments = await Appointment.find()
-    .populate("doctor", "fullName specialty")
-    .select("appointmentDate barcode doctor");
-  if (!appointments.length) {
-    return fail(res, 404, "There are no appointments", "NO_APPOINTMENTS");
-  }
+  // An empty list is a valid result (200 with []), not an error.
+  const appointments = await listAdminAppointments();
   res.status(200).json({
     status: httpStatusText.SUCCESS,
     data: {

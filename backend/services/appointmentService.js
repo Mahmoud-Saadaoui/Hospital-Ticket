@@ -1,5 +1,8 @@
 const Appointment = require("../models/Appointment");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
+// Registered for populate in listAdminAppointments.
+require("../models/PatientProfile");
+require("../models/Specialty");
 
 const OCCUPYING_STATUSES = new Set(["booked", "checked_in"]);
 const ALLOWED_TRANSITIONS = {
@@ -64,4 +67,47 @@ const transitionAppointmentStatus = async ({
   return appointment;
 };
 
-module.exports = { OCCUPYING_STATUSES, ALLOWED_TRANSITIONS, transitionAppointmentStatus };
+const personName = (profile) =>
+  profile ? `${profile.firstName || ""} ${profile.lastName || ""}`.trim() || null : null;
+
+// Interim admin list (L04). Returns names only: no contact data.
+const listAdminAppointments = async () => {
+  const appointments = await Appointment.find()
+    .sort({ appointmentDate: -1 })
+    .select("appointmentDate barcode status doctor patient patientProfileId specialtyId")
+    .populate({
+      path: "doctor",
+      select: "fullName specialtyId",
+      populate: { path: "specialtyId", select: "key name" },
+    })
+    .populate("patientProfileId", "firstName lastName")
+    .populate("patient", "name")
+    .populate("specialtyId", "key name")
+    .lean();
+
+  return appointments.map((appointment) => {
+    const specialty = appointment.specialtyId || appointment.doctor?.specialtyId || null;
+    return {
+      _id: appointment._id,
+      appointmentDate: appointment.appointmentDate,
+      barcode: appointment.barcode,
+      status: appointment.status,
+      patient: {
+        name: personName(appointment.patientProfileId) || appointment.patient?.name || null,
+      },
+      doctor: appointment.doctor
+        ? { _id: appointment.doctor._id, fullName: appointment.doctor.fullName }
+        : null,
+      specialty: specialty
+        ? { _id: specialty._id, key: specialty.key, name: specialty.name }
+        : null,
+    };
+  });
+};
+
+module.exports = {
+  OCCUPYING_STATUSES,
+  ALLOWED_TRANSITIONS,
+  transitionAppointmentStatus,
+  listAdminAppointments,
+};
