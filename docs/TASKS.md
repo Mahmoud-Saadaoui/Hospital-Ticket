@@ -17,7 +17,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | ID | Title | Status | Depends |
 |---|---|---|---|
 | L01 | Staff cannot be assigned a specialty (specialty mode) | done | none |
-| L02 | Missing translation keys and an i18n parity test | todo | none |
+| L02 | Missing translation keys and an i18n parity test | done | none |
 | L03 | Admin forms use the design system and RTL layout | todo | L01 |
 | L04 | Admin appointment list shows the right data | todo | none |
 | L05 | Show the QR code on the patient ticket | todo | none |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L02: Missing translation keys and an i18n parity test
-- **Status:** todo · **Depends:** none
-- **Cause:** `header.admin` (`AdminLayout.jsx:23`) and `staff.resetPassword` (`AdminStaffPage.jsx:188`) do not exist in any locale, so the raw key is shown and the sidebar title overflows.
-- **Files:** `frontend/src/locales/{fr,en,ar}.json`, new `frontend/src/test/i18nParity.test.js` (moved forward from T46).
-- **Acceptance:** Both keys exist in the 3 locales. A test scans `src/**/*.jsx` for `t("…")` literal keys and fails if any is missing in fr, en, or ar, or if the locale key sets differ.
 
 ### L03: Admin forms use the design system and RTL layout
 - **Status:** todo · **Depends:** L01

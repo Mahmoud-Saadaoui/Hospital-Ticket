@@ -21,7 +21,8 @@
     "profile": "الملف الشخصي",
     "logout": "تسجيل الخروج",
     "login": "تسجيل الدخول",
-    "register": "إنشاء حساب"
+    "register": "إنشاء حساب",
+    "admin": "الإدارة"
   },
   "footer": {
     "rights": "جميع الحقوق محفوظة.",
@@ -75,7 +76,9 @@
     "activate": "تفعيل",
     "deactivate": "إلغاء التفعيل",
     "specialtiesHint": "اختر تخصصاً واحداً على الأقل.",
-    "noSpecialty": "بدون تخصص"
+    "noSpecialty": "بدون تخصص",
+    "resetPassword": "إعادة تعيين كلمة المرور",
+    "newPassword": "كلمة المرور الجديدة"
   },
   "scanner": {
     "title": "مسح التذكرة",

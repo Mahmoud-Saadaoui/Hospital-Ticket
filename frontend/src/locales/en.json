@@ -21,7 +21,8 @@
     "profile": "Profile",
     "logout": "Logout",
     "login": "Login",
-    "register": "Register"
+    "register": "Register",
+    "admin": "Administration"
   },
   "footer": {
     "rights": "All rights reserved.",
@@ -75,7 +76,9 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "specialtiesHint": "Choose at least one specialty.",
-    "noSpecialty": "No specialty"
+    "noSpecialty": "No specialty",
+    "resetPassword": "Reset password",
+    "newPassword": "New password"
   },
   "scanner": {
     "title": "Scan a ticket",
