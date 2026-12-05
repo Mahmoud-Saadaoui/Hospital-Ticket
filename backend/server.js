@@ -58,6 +58,10 @@ app.use(errorHandler);
 //if connect done
 mongoose.connection.once("open", () => {
   console.log("connection to database is done");
+  // Heal databases created before the specialty mode was derived (L01).
+  require("./services/specialtyService")
+    .syncSpecialtyMode()
+    .catch((err) => console.error("Specialty mode sync failed", safeErrorMetadata(err)));
   app.listen(PORT, () => {
     console.log(`server is running on port ${PORT}`);
   });

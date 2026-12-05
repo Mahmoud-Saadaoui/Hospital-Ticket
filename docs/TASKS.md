@@ -16,7 +16,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 
 | ID | Title | Status | Depends |
 |---|---|---|---|
-| L01 | Staff cannot be assigned a specialty (specialty mode) | todo | none |
+| L01 | Staff cannot be assigned a specialty (specialty mode) | done | none |
 | L02 | Missing translation keys and an i18n parity test | todo | none |
 | L03 | Admin forms use the design system and RTL layout | todo | L01 |
 | L04 | Admin appointment list shows the right data | todo | none |
@@ -81,13 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L01: Staff cannot be assigned a specialty (specialty mode)
-- **Status:** todo · **Depends:** none
-- **Cause:** `ClinicConfig.specialtyMode` defaults to `single`. `AdminStaffPage.jsx` hides the specialty selector and forces `specialtyIds:[]` in single mode. No page calls `useSetSpecialtyMode` (the API `PATCH /specialties/config/mode` exists). Meanwhile `specialtyService.create` allows a second active specialty while the mode stays `single`, so the state becomes inconsistent.
-- **Decision:** derive the mode **automatically**. The clinic is in `multi` mode as soon as more than one specialty is active, and `single` otherwise. There is no manual switch and no inconsistent state. `ClinicConfig.specialtyMode` is kept as a computed cache, updated in the same transaction as specialty create, activate, and deactivate.
-- **Files:** `backend/services/specialtyService.js`, `backend/controller/specialtyController.js`, `backend/routes/specialtyRoutes.js` (remove `PATCH /config/mode`), `backend/tests/task11.test.js`, `frontend/src/api/specialtiesApi.js`, `hooks/useSpecialties.js` (remove `useSetSpecialtyMode`), `pages/admin/AdminStaffPage.jsx`, locales.
-- **Acceptance:** Creating or activating a second specialty switches to `multi`, and deactivating back to one switches to `single`. The staff form then shows the specialty multi-select (checkbox list, not a native `<select multiple>`). Creating staff in `multi` mode without a specialty returns `SCOPE_REQUIRED`. A test covers the transitions.
 
 ### L02: Missing translation keys and an i18n parity test
 - **Status:** todo · **Depends:** none

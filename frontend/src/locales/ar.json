@@ -73,7 +73,9 @@
     "active": "نشط",
     "inactive": "غير نشط",
     "activate": "تفعيل",
-    "deactivate": "إلغاء التفعيل"
+    "deactivate": "إلغاء التفعيل",
+    "specialtiesHint": "اختر تخصصاً واحداً على الأقل.",
+    "noSpecialty": "بدون تخصص"
   },
   "scanner": {
     "title": "مسح التذكرة",
@@ -172,30 +174,29 @@
     "specialtyNotFound": "التخصص غير موجود.",
     "specialtyKeyExists": "مفتاح التخصص هذا مستخدم بالفعل.",
     "specialtyRequiredTranslation": "ترجمات التخصص مطلوبة.",
-    "specialtyModeInvalid": "وضع التخصصات المطلوب غير صالح.",
     "specialtyInUse": "هذا التخصص مستخدم ولا يمكن حذفه.",
     "specialtyInactive": "هذا التخصص غير نشط.",
     "doctorSuspended": "هذا الطبيب موقوف.",
     "doctorAlreadySuspended": "هذا الطبيب موقوف بالفعل.",
     "doctorHasHistory": "لا يمكن حذف هذا الطبيب لوجود سجل سابق.",
     "scopeRequired": "نطاق التخصص مطلوب.",
-    "specialtyOutOfScope": "هذا التخصص خارج نطاق صلاحيتك."
-    ,"accountInactive": "هذا الحساب غير نشط."
-    ,"staffEmailExists": "عنوان البريد الإلكتروني مستخدم بالفعل."
-    ,"weakPassword": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل، مع حرف كبير وحرف صغير ورقم."
-    ,"staffNotFound": "الموظف غير موجود."
-    ,"passwordNotSet": "لا توجد كلمة مرور مضبوطة لهذا الحساب."
-    ,"currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة."
-    ,"sessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى."
-    ,"invalidStatusTransition": "انتقال حالة الموعد هذا غير مسموح."
-    ,"invalidBarcode": "الباركود غير صالح."
-    ,"wrongDepartment": "هذا الموعد تابع لقسم آخر."
-    ,"checkInNotAllowed": "لا يسمح بتسجيل الحضور لهذا الموعد."
-    ,"alreadyCompleted": "هذا الموعد مكتمل بالفعل."
-    ,"alreadyCancelled": "هذا الموعد ملغى بالفعل."
-    ,"alreadyNoShow": "تم تسجيل عدم الحضور لهذا الموعد بالفعل."
-    ,"noEmailOnFile": "لا يوجد عنوان بريد إلكتروني متاح."
-    ,"emailSendFailed": "فشل إرسال البريد الإلكتروني."
+    "specialtyOutOfScope": "هذا التخصص خارج نطاق صلاحيتك.",
+    "accountInactive": "هذا الحساب غير نشط.",
+    "staffEmailExists": "عنوان البريد الإلكتروني مستخدم بالفعل.",
+    "weakPassword": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل، مع حرف كبير وحرف صغير ورقم.",
+    "staffNotFound": "الموظف غير موجود.",
+    "passwordNotSet": "لا توجد كلمة مرور مضبوطة لهذا الحساب.",
+    "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة.",
+    "sessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+    "invalidStatusTransition": "انتقال حالة الموعد هذا غير مسموح.",
+    "invalidBarcode": "الباركود غير صالح.",
+    "wrongDepartment": "هذا الموعد تابع لقسم آخر.",
+    "checkInNotAllowed": "لا يسمح بتسجيل الحضور لهذا الموعد.",
+    "alreadyCompleted": "هذا الموعد مكتمل بالفعل.",
+    "alreadyCancelled": "هذا الموعد ملغى بالفعل.",
+    "alreadyNoShow": "تم تسجيل عدم الحضور لهذا الموعد بالفعل.",
+    "noEmailOnFile": "لا يوجد عنوان بريد إلكتروني متاح.",
+    "emailSendFailed": "فشل إرسال البريد الإلكتروني."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -209,7 +210,6 @@
     "activate": "تفعيل",
     "deactivate": "إلغاء التفعيل",
     "id": "المعرّف",
-    "specialties": "التخصصات",
     "bookAppointment": "حجز موعد",
     "myAppointments": "مواعيدي",
     "profile": "ملفي الشخصي"

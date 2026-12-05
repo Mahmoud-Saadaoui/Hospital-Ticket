@@ -39,7 +39,6 @@ const handleServiceError = (error, res, next) => {
     return fail(res, 400, error.message, error.code);
   }
   if (error.code === "SPECIALTY_IN_USE") return fail(res, 409, error.message, error.code);
-  if (error.code === "SPECIALTY_MODE_INVALID") return fail(res, 400, error.message, error.code);
   if (error.name === "ValidationError") return fail(res, 400, "Invalid specialty", "VALIDATION_ERROR");
   return next(error);
 };
@@ -73,13 +72,4 @@ const remove = async (req, res, next) => {
   }
 };
 
-const updateMode = async (req, res, next) => {
-  try {
-    const config = await service.setSpecialtyMode(req.body.mode);
-    res.json({ status: httpStatusText.SUCCESS, data: { config } });
-  } catch (error) {
-    handleServiceError(error, res, next);
-  }
-};
-
-module.exports = { list, create, update, remove, updateMode };
+module.exports = { list, create, update, remove };

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card, Flex, Heading, Text } from "@radix-ui/themes";
+import { Button, Card, CheckboxGroup, Flex, Heading, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useSpecialties } from "../../hooks/useSpecialties";
 import {
@@ -14,7 +14,7 @@ import { getApiErrorMessage } from "../../utils/apiError";
 const emptyForm = { name: "", email: "", password: "", specialtyIds: [] };
 
 const AdminStaffPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState("");
   const staffQuery = useStaff();
@@ -44,7 +44,7 @@ const AdminStaffPage = () => {
     event.preventDefault();
     const payload = {
       ...form,
-      specialtyIds: mode === "single" ? [] : form.specialtyIds,
+      specialtyIds: mode === "multi" ? form.specialtyIds : [],
     };
     if (editingId) {
       await updateMutation.mutateAsync({ staffId: editingId, payload });
@@ -111,29 +111,23 @@ const AdminStaffPage = () => {
               />
             </label>
           )}
-          {mode !== "single" && (
-            <label>
-              {t("staff.specialties")}
-              <select
-                multiple
+          {mode === "multi" && (
+            <fieldset className="staff-specialties">
+              <legend>{t("staff.specialties")}</legend>
+              <Text as="p" size="2" color="gray">
+                {t("staff.specialtiesHint")}
+              </Text>
+              <CheckboxGroup.Root
                 value={form.specialtyIds}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    specialtyIds: [...event.target.selectedOptions].map(
-                      (option) => option.value
-                    ),
-                  })
-                }
-                required
+                onValueChange={(specialtyIds) => setForm({ ...form, specialtyIds })}
               >
                 {specialties.map((specialty) => (
-                  <option key={specialty._id} value={specialty._id}>
+                  <CheckboxGroup.Item key={specialty._id} value={specialty._id}>
                     {specialty.localizedName || specialty.name?.en}
-                  </option>
+                  </CheckboxGroup.Item>
                 ))}
-              </select>
-            </label>
+              </CheckboxGroup.Root>
+            </fieldset>
           )}
           <Flex gap="3">
             <Button type="submit">
@@ -160,6 +154,14 @@ const AdminStaffPage = () => {
               <div>
                 <Text weight="bold">{staffMember.name}</Text>
                 <Text as="p" size="2">{staffMember.email}</Text>
+                {mode === "multi" && (
+                  <Text as="p" size="2" color="gray">
+                    {(staffMember.specialtyIds || [])
+                      .map((item) => item?.name?.[i18n.language] || item?.name?.en)
+                      .filter(Boolean)
+                      .join("، ") || t("staff.noSpecialty")}
+                  </Text>
+                )}
                 <Text as="p" size="2">
                   {staffMember.isActive ? t("staff.active") : t("staff.inactive")}
                 </Text>

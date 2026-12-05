@@ -73,7 +73,9 @@
     "active": "Actif",
     "inactive": "Inactif",
     "activate": "Activer",
-    "deactivate": "Désactiver"
+    "deactivate": "Désactiver",
+    "specialtiesHint": "Choisissez au moins une spécialité.",
+    "noSpecialty": "Aucune spécialité"
   },
   "scanner": {
     "title": "Scanner un ticket",
@@ -172,30 +174,29 @@
     "specialtyNotFound": "Spécialité introuvable.",
     "specialtyKeyExists": "Cette clé de spécialité existe déjà.",
     "specialtyRequiredTranslation": "Les traductions de la spécialité sont obligatoires.",
-    "specialtyModeInvalid": "Le mode de spécialités demandé n'est pas valide.",
     "specialtyInUse": "Cette spécialité est utilisée et ne peut pas être supprimée.",
     "specialtyInactive": "Cette spécialité est inactive.",
     "doctorSuspended": "Ce médecin est suspendu.",
     "doctorAlreadySuspended": "Ce médecin est déjà suspendu.",
     "doctorHasHistory": "Ce médecin ne peut pas être supprimé car il possède un historique.",
     "scopeRequired": "Le périmètre de spécialité est requis.",
-    "specialtyOutOfScope": "Cette spécialité est en dehors de votre périmètre."
-    ,"accountInactive": "Ce compte est désactivé."
-    ,"staffEmailExists": "Cette adresse email est déjà utilisée."
-    ,"weakPassword": "Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre."
-    ,"staffNotFound": "Personnel introuvable."
-    ,"passwordNotSet": "Aucun mot de passe n'est défini pour ce compte."
-    ,"currentPasswordInvalid": "Le mot de passe actuel est incorrect."
-    ,"sessionExpired": "Votre session a expiré. Veuillez vous reconnecter."
-    ,"invalidStatusTransition": "Cette transition de rendez-vous n'est pas autorisée."
-    ,"invalidBarcode": "Code-barres invalide."
-    ,"wrongDepartment": "Ce rendez-vous appartient à un autre service."
-    ,"checkInNotAllowed": "Le pointage n'est pas autorisé pour ce rendez-vous."
-    ,"alreadyCompleted": "Ce rendez-vous est déjà terminé."
-    ,"alreadyCancelled": "Ce rendez-vous est déjà annulé."
-    ,"alreadyNoShow": "Ce rendez-vous est déjà marqué comme absent."
-    ,"noEmailOnFile": "Aucune adresse email n'est disponible."
-    ,"emailSendFailed": "L'envoi de l'email a échoué."
+    "specialtyOutOfScope": "Cette spécialité est en dehors de votre périmètre.",
+    "accountInactive": "Ce compte est désactivé.",
+    "staffEmailExists": "Cette adresse email est déjà utilisée.",
+    "weakPassword": "Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre.",
+    "staffNotFound": "Personnel introuvable.",
+    "passwordNotSet": "Aucun mot de passe n'est défini pour ce compte.",
+    "currentPasswordInvalid": "Le mot de passe actuel est incorrect.",
+    "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
+    "invalidStatusTransition": "Cette transition de rendez-vous n'est pas autorisée.",
+    "invalidBarcode": "Code-barres invalide.",
+    "wrongDepartment": "Ce rendez-vous appartient à un autre service.",
+    "checkInNotAllowed": "Le pointage n'est pas autorisé pour ce rendez-vous.",
+    "alreadyCompleted": "Ce rendez-vous est déjà terminé.",
+    "alreadyCancelled": "Ce rendez-vous est déjà annulé.",
+    "alreadyNoShow": "Ce rendez-vous est déjà marqué comme absent.",
+    "noEmailOnFile": "Aucune adresse email n'est disponible.",
+    "emailSendFailed": "L'envoi de l'email a échoué."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -209,7 +210,6 @@
     "activate": "Activer",
     "deactivate": "Désactiver",
     "id": "Identifiant",
-    "specialties": "Spécialités",
     "bookAppointment": "Réserver un rendez-vous",
     "myAppointments": "Mes rendez-vous",
     "profile": "Mon profil"

@@ -39,7 +39,6 @@ const ERROR_CODE_KEYS = {
   SPECIALTY_NOT_FOUND: "errors.specialtyNotFound",
   SPECIALTY_KEY_EXISTS: "errors.specialtyKeyExists",
   SPECIALTY_REQUIRED_TRANSLATION: "errors.specialtyRequiredTranslation",
-  SPECIALTY_MODE_INVALID: "errors.specialtyModeInvalid",
   SPECIALTY_IN_USE: "errors.specialtyInUse",
   SPECIALTY_INACTIVE: "errors.specialtyInactive",
   DOCTOR_SUSPENDED: "errors.doctorSuspended",

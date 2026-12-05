@@ -73,7 +73,9 @@
     "active": "Active",
     "inactive": "Inactive",
     "activate": "Activate",
-    "deactivate": "Deactivate"
+    "deactivate": "Deactivate",
+    "specialtiesHint": "Choose at least one specialty.",
+    "noSpecialty": "No specialty"
   },
   "scanner": {
     "title": "Scan a ticket",
@@ -172,30 +174,29 @@
     "specialtyNotFound": "Specialty not found.",
     "specialtyKeyExists": "This specialty key already exists.",
     "specialtyRequiredTranslation": "Specialty translations are required.",
-    "specialtyModeInvalid": "The requested specialty mode is invalid.",
     "specialtyInUse": "This specialty is in use and cannot be deleted.",
     "specialtyInactive": "This specialty is inactive.",
     "doctorSuspended": "This doctor is suspended.",
     "doctorAlreadySuspended": "This doctor is already suspended.",
     "doctorHasHistory": "This doctor cannot be deleted because history exists.",
     "scopeRequired": "A specialty scope is required.",
-    "specialtyOutOfScope": "This specialty is outside your scope."
-    ,"accountInactive": "This account is inactive."
-    ,"staffEmailExists": "This email address is already in use."
-    ,"weakPassword": "The password must contain at least 8 characters, an uppercase letter, a lowercase letter, and a number."
-    ,"staffNotFound": "Staff member not found."
-    ,"passwordNotSet": "No password is set for this account."
-    ,"currentPasswordInvalid": "The current password is incorrect."
-    ,"sessionExpired": "Your session has expired. Please sign in again."
-    ,"invalidStatusTransition": "This appointment status transition is not allowed."
-    ,"invalidBarcode": "Invalid barcode."
-    ,"wrongDepartment": "This appointment belongs to another department."
-    ,"checkInNotAllowed": "Check-in is not allowed for this appointment."
-    ,"alreadyCompleted": "This appointment is already completed."
-    ,"alreadyCancelled": "This appointment is already cancelled."
-    ,"alreadyNoShow": "This appointment is already marked as no-show."
-    ,"noEmailOnFile": "No email address is available."
-    ,"emailSendFailed": "Email delivery failed."
+    "specialtyOutOfScope": "This specialty is outside your scope.",
+    "accountInactive": "This account is inactive.",
+    "staffEmailExists": "This email address is already in use.",
+    "weakPassword": "The password must contain at least 8 characters, an uppercase letter, a lowercase letter, and a number.",
+    "staffNotFound": "Staff member not found.",
+    "passwordNotSet": "No password is set for this account.",
+    "currentPasswordInvalid": "The current password is incorrect.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "invalidStatusTransition": "This appointment status transition is not allowed.",
+    "invalidBarcode": "Invalid barcode.",
+    "wrongDepartment": "This appointment belongs to another department.",
+    "checkInNotAllowed": "Check-in is not allowed for this appointment.",
+    "alreadyCompleted": "This appointment is already completed.",
+    "alreadyCancelled": "This appointment is already cancelled.",
+    "alreadyNoShow": "This appointment is already marked as no-show.",
+    "noEmailOnFile": "No email address is available.",
+    "emailSendFailed": "Email delivery failed."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -209,7 +210,6 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "id": "ID",
-    "specialties": "Specialties",
     "bookAppointment": "Book an appointment",
     "myAppointments": "My appointments",
     "profile": "My profile"

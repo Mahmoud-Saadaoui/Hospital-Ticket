@@ -22,8 +22,3 @@ export const deleteSpecialty = async (specialtyId) => {
   const response = await axiosInstance.delete(`/specialties/${specialtyId}`);
   return response.data;
 };
-
-export const setSpecialtyMode = async (mode) => {
-  const response = await axiosInstance.patch("/specialties/config/mode", { mode });
-  return response.data;
-};
