@@ -239,7 +239,7 @@ const getPatientAppointments = async (req, res) => {
   }
   const appointmens = await Appointment.find({ patient: id })
     .populate("doctor", "fullName specialty")
-    .select("appointmentDate barcode doctor");
+    .select("appointmentDate barcode barcodeImage barcodeImages doctor");
 
   if (!appointmens.length) {
     return fail(

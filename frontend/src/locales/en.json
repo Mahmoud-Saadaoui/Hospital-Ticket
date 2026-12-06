@@ -236,6 +236,7 @@
     "time": "Time",
     "barcode": "Barcode",
     "ticket": "Ticket",
+    "qrCode": "QR code",
     "book": "Book",
     "cancel": "Cancel appointment",
     "cancelConfirm": "Are you sure you want to cancel this appointment?",

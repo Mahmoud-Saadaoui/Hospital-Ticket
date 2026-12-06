@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
 import { usePatientAppointments } from "../../hooks/useAppointments";
 import { formatDateTime } from "../../utils/date";
-import { getBarcodeImageSource } from "../../utils/barcode";
 import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 import { useResendTicket } from "../../hooks/useTicket";
+import AppointmentTicket from "../../components/appointments/AppointmentTicket";
 
 const AppointmentDetailsPage = () => {
   const { t, i18n } = useTranslation();
@@ -23,10 +23,6 @@ const AppointmentDetailsPage = () => {
     appointmentsQuery.data?.data?.appointments?.find(
       (item) => item._id === id
     );
-  const barcodeImage = getBarcodeImageSource(
-    appointment?.barcodeImage,
-    appointment?.barcodeImages
-  );
   const resendMutation = useResendTicket();
 
   if (appointmentsQuery.isLoading && !appointmentFromState) {
@@ -96,14 +92,7 @@ const AppointmentDetailsPage = () => {
                 {t(`appointment.status.${appointment.status}`)}
               </Text>
             )}
-            <Text dir="ltr">{appointment.barcode}</Text>
-            {barcodeImage && (
-              <img
-                src={barcodeImage}
-                alt={t("appointment.barcode")}
-                style={{ width: "100%", maxWidth: 420 }}
-              />
-            )}
+            <AppointmentTicket appointment={appointment} />
             <Button
               type="button"
               variant="soft"

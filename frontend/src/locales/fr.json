@@ -236,6 +236,7 @@
     "time": "Heure",
     "barcode": "Code-barres",
     "ticket": "Ticket",
+    "qrCode": "Code QR",
     "book": "Réserver",
     "cancel": "Annuler le rendez-vous",
     "cancelConfirm": "Voulez-vous vraiment annuler ce rendez-vous ?",

@@ -20,7 +20,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L02 | Missing translation keys and an i18n parity test | done | none |
 | L03 | Admin forms use the design system and RTL layout | done | L01 |
 | L04 | Admin appointment list shows the right data | done | none |
-| L05 | Show the QR code on the patient ticket | todo | none |
+| L05 | Show the QR code on the patient ticket | done | none |
 | L06 | Real camera scanning (optional, behind the flag) | todo | none |
 | L07 | Clearer scan result card | todo | none |
 | T01 | Green test suite and pilot auth defaults | partial | none |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L05: Show the QR code on the patient ticket
-- **Status:** todo · **Depends:** none
-- **Cause:** after booking, `AppointmentBookingForm.jsx` shows only the Code 128 image, although the QR is generated and emailed.
-- **Files:** `frontend/src/components/appointments/AppointmentBookingForm.jsx`, `AppointmentCard.jsx`, `pages/patient/AppointmentDetailsPage.jsx`.
-- **Acceptance:** The QR is shown large, with the Code 128 and the token text under it. The ticket view is the same on the booking confirmation and the details page.
 
 ### L06: Real camera scanning (optional, behind the flag)
 - **Status:** todo · **Depends:** none

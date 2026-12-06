@@ -2,18 +2,14 @@ import { Button, Card, Flex, Text } from "@radix-ui/themes";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../utils/date";
-import { getBarcodeImageSource } from "../../utils/barcode";
 import { useCancelAppointment } from "../../hooks/useAppointments";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { useResendTicket } from "../../hooks/useTicket";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
+import AppointmentTicket from "./AppointmentTicket";
 
 const AppointmentCard = ({ appointment }) => {
   const { t, i18n } = useTranslation();
-  const barcodeImage = getBarcodeImageSource(
-    appointment.barcodeImage,
-    appointment.barcodeImages
-  );
   const cancelMutation = useCancelAppointment();
   const resendMutation = useResendTicket();
 
@@ -65,16 +61,9 @@ const AppointmentCard = ({ appointment }) => {
 
         <Flex direction="column" gap="2" align="start">
           <Text size="2" weight="bold">
-            {t("appointment.barcode")}
+            {t("appointment.ticket")}
           </Text>
-          <Text dir="ltr">{appointment.barcode}</Text>
-          {barcodeImage && (
-            <img
-              src={barcodeImage}
-              alt={t("appointment.barcode")}
-              style={{ width: "100%", maxWidth: 320 }}
-            />
-          )}
+          <AppointmentTicket appointment={appointment} size="compact" />
           <Button asChild variant="soft">
             <Link
               to={`/appointments/${appointment._id}`}

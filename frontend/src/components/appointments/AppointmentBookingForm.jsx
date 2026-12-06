@@ -8,6 +8,7 @@ import { getAppointmentSlots } from "../../utils/appointmentSlots";
 import { getClinicDateKey } from "../../utils/date";
 import { getApiErrorMessage } from "../../utils/apiError";
 import LoadingButton from "../common/LoadingButton";
+import AppointmentTicket from "./AppointmentTicket";
 
 const getTodayValue = () => {
   return getClinicDateKey(new Date());
@@ -161,14 +162,7 @@ const AppointmentBookingForm = ({ doctorId }) => {
           >
             <Flex direction="column" gap="3" p="3">
               <Text weight="bold">{t("common.success")}</Text>
-              <Text>{successAppointment.barcode}</Text>
-              {successAppointment.barcodeImage && (
-                <img
-                  src={successAppointment.barcodeImage}
-                  alt={t("appointment.barcode")}
-                  style={{ width: "100%", maxWidth: 320 }}
-                />
-              )}
+              <AppointmentTicket appointment={successAppointment} />
             </Flex>
           </Card>
         )}
