@@ -3,7 +3,7 @@ const User = require("../models/User");
 const Appointment = require("../models/Appointment");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const { transitionAppointmentStatus } = require("../services/appointmentService");
-const { markEligibleNoShow } = require("../config/cronJobs");
+const { markEligibleNoShow } = require("../jobs/noShowJob");
 
 describe("TASK-27 cancellation and timezone no-show", () => {
   const createAppointment = async (appointmentDate) => {

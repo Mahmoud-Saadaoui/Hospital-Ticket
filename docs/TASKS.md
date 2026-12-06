@@ -26,7 +26,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T01 | Green test suite and pilot auth defaults | done | none |
 | T02 | Booking works for any patient profile and counts only active appointments | done | T01 |
 | T03 | Atomic status transitions and a real cancel endpoint | done | T01 |
-| T04 | Schedule the no-show job | partial | T03 |
+| T04 | Schedule the no-show job | done | T03 |
 | T05 | Completion and follow-up API | partial | T02, T03 |
 | T06 | Workspace API (staff and admin lists) | partial | T02 |
 | T07 | Patient "my appointments" | partial | T02 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T04: Schedule the no-show job
-- **Status:** partial · **Depends:** T03
-- **Goal:** No-show marking actually runs, after a grace period, in the clinic timezone.
-- **Files:** new `backend/jobs/index.js`, `backend/jobs/noShowJob.js` (move `markEligibleNoShow` from `config/cronJobs.js`, delete the dead `cleanupAppointments`), `backend/server.js`, `ClinicConfig.noShowGraceMinutes` (default 60), tests.
-- **Acceptance:** Jobs start only when `RUN_JOBS=true`. The job runs every 15 min using node-cron with the clinic timezone. It marks `booked` appointments with `start + grace < now`. It is idempotent, so a second run updates 0. The audit source is `cron`. Test-only: the job function can be called with an injected `now`.
 
 ### T05: Completion and follow-up API
 - **Status:** partial · **Depends:** T02, T03

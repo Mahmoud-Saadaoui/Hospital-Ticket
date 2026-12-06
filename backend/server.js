@@ -62,6 +62,7 @@ mongoose.connection.once("open", () => {
   require("./services/specialtyService")
     .syncSpecialtyMode()
     .catch((err) => console.error("Specialty mode sync failed", safeErrorMetadata(err)));
+  require("./jobs").startJobs();
   app.listen(PORT, () => {
     console.log(`server is running on port ${PORT}`);
   });

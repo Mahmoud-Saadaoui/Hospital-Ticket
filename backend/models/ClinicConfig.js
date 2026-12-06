@@ -33,6 +33,8 @@ const clinicConfigSchema = new mongoose.Schema(
     },
     // A patient can cancel their own appointment only this many hours before it.
     cancellationCutoffHours: { type: Number, default: 24, min: 0 },
+    // The no-show job marks a booked appointment only this long after its start.
+    noShowGraceMinutes: { type: Number, default: 60, min: 0 },
   },
   { timestamps: true },
 );
