@@ -88,10 +88,11 @@ const register = async (req, res, next) => {
           phone,
           password: hashedPassword,
           isAdmin: false,
+          // T35: keep true until email verification exists.
           emailVerified: true,
-           legacyIsAdmin: false,
-           roles: ["patient"],
-           specialtyIds: [],
+          legacyIsAdmin: false,
+          roles: ["patient"],
+          specialtyIds: [],
         },
       ],
       { session }

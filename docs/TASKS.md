@@ -23,7 +23,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L05 | Show the QR code on the patient ticket | done | none |
 | L06 | Real camera scanning (optional, behind the flag) | done | none |
 | L07 | Clearer scan result card | done | none |
-| T01 | Green test suite and pilot auth defaults | partial | none |
+| T01 | Green test suite and pilot auth defaults | done | none |
 | T02 | Booking works for any patient profile and counts only active appointments | partial | T01 |
 | T03 | Atomic status transitions and a real cancel endpoint | partial | T01 |
 | T04 | Schedule the no-show job | partial | T03 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T01: Green test suite and pilot auth defaults
-- **Status:** partial · **Depends:** none
-- **Goal:** Make the full backend suite pass and remove the contradiction between `User.emailVerified` (default `false`) and `register` (hard-codes `true`).
-- **Files:** `backend/tests/task08.test.js`, `backend/controller/authcontroller.js`, `backend/models/User.js`.
-- **Acceptance:** Default `emailVerified:false` is kept. `register` still sets `true` until T35, with a `// T35` comment. The test asserts the real contract. `npm test` gives 0 failures in backend and frontend.
 
 ### T02: Booking works for any patient profile and counts only active appointments
 - **Status:** partial · **Depends:** T01

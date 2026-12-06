@@ -26,10 +26,9 @@ const linkPatientProfile = async (
   const session = await mongoose.startSession();
   try {
     session.startTransaction();
-    const [profile, user] = await Promise.all([
-      PatientProfile.findById(patientProfileId).session(session),
-      User.findById(userId).session(session),
-    ]);
+    // Sequential: operations on one transaction session must not run in parallel.
+    const profile = await PatientProfile.findById(patientProfileId).session(session);
+    const user = await User.findById(userId).session(session);
     if (!profile || !user) throw linkError("IDENTITY_LINK_NOT_FOUND", "Profile or user not found");
     if (profile.userId && String(profile.userId) !== String(userId)) {
       throw linkError("PROFILE_ALREADY_LINKED", "Profile is already linked");
