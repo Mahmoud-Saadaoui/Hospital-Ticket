@@ -187,6 +187,7 @@
     "noAppointments": "Aucun rendez-vous trouvé.",
     "appointmentNotFound": "Rendez-vous introuvable.",
     "cannotCancelAppointment": "Vous ne pouvez pas annuler ce rendez-vous.",
+    "cancellationCutoffPassed": "Il est trop tard pour annuler ce rendez-vous en ligne. Veuillez contacter la clinique.",
     "specialtyNotFound": "Spécialité introuvable.",
     "specialtyKeyExists": "Cette clé de spécialité existe déjà.",
     "specialtyRequiredTranslation": "Les traductions de la spécialité sont obligatoires.",

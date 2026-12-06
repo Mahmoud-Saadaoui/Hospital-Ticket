@@ -6,7 +6,7 @@ const {
 } = require("../services/bookingService");
 const httpStatusText = require("../utils/httpStatusText");
 const {
-  transitionAppointmentStatus,
+  cancelAppointment,
   listAdminAppointments,
 } = require("../services/appointmentService");
 
@@ -16,14 +16,6 @@ const fail = (res, status, title, code) =>
     status: httpStatusText.FAIL,
     data: { title, code },
   });
-
-// Annule la transaction seulement si elle est encore active
-// (évite une 2e erreur si le commit a déjà eu lieu)
-const safeAbort = async (session) => {
-  if (session.inTransaction()) {
-    await session.abortTransaction();
-  }
-};
 
 /**
  *
@@ -120,70 +112,38 @@ const getPatientAppointments = async (req, res) => {
 
 /**
  *
- * @desc Cancel appointment
- * @rout /appointment/:id
- * @method DELETE
- * @access private (Only admin)
+ * @desc Cancel appointment (owner before the cutoff, staff within scope, admin always)
+ * @rout POST /appointment/:id/cancel  (DELETE /appointment/:id delegates here)
+ * @method POST
+ * @access private (admin, staff, patient)
  */
 
+const CANCEL_ERROR_CODES = new Set([
+  "VALIDATION_ERROR",
+  "APPOINTMENT_NOT_FOUND",
+  "CANNOT_CANCEL_APPOINTMENT",
+  "WRONG_DEPARTMENT",
+  "CANCELLATION_CUTOFF_PASSED",
+  "INVALID_STATUS_TRANSITION",
+]);
+
 const cancelAppointments = async (req, res) => {
-  const appointmenId = req.params.id;
-  const patientid = req.userId;
-
-  if (!mongoose.Types.ObjectId.isValid(appointmenId)) {
-    return fail(res, 400, "Invalid id", "INVALID_ID");
-  }
-
-  const session = await mongoose.startSession();
-
   try {
-    session.startTransaction();
-
-    const appointment = await Appointment.findById(appointmenId).session(
-      session
-    );
-    if (!appointment) {
-      await safeAbort(session);
-      return fail(res, 404, "Appointment not found", "APPOINTMENT_NOT_FOUND");
-    }
-
-    const isOwner =
-      appointment.patient &&
-      appointment.patient.toString() === patientid.toString();
-
-    if (!req.isAdmin && !isOwner) {
-      await safeAbort(session);
-      return fail(
-        res,
-        403,
-        "You cannot cancel this appointment",
-        "CANNOT_CANCEL_APPOINTMENT"
-      );
-    }
-
-    await session.commitTransaction();
-    const cancelled = await transitionAppointmentStatus({
-      appointmentId: appointmenId,
-      toStatus: "cancelled",
-      actorUserId: req.userId,
-      reason: req.body?.reason || "Cancelled by user",
-      source: "api",
+    const appointment = await cancelAppointment({
+      appointmentId: req.params.id,
+      actor: { userId: req.userId, roles: req.roles || [], user: req.user },
+      reason: req.body?.reason,
     });
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
-      data: { appointment: cancelled },
+      data: { appointment },
     });
   } catch (error) {
-    await safeAbort(session);
-    console.error("Appointment cancellation failed:", error);
-    return fail(
-      res,
-      500,
-      "Unable to cancel appointment",
-      "INTERNAL_SERVER_ERROR"
-    );
-  } finally {
-    await session.endSession();
+    if (CANCEL_ERROR_CODES.has(error.code)) {
+      return fail(res, error.status, error.message, error.code);
+    }
+    console.error("Appointment cancellation failed:", error?.name, error?.code);
+    return fail(res, 500, "Unable to cancel appointment", "INTERNAL_SERVER_ERROR");
   }
 };
 

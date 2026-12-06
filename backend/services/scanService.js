@@ -1,5 +1,5 @@
 const Appointment = require("../models/Appointment");
-const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
+const { transitionAppointmentStatus } = require("./appointmentService");
 const { resolveBarcodeLookup } = require("./barcodeService");
 const { resolveUserScope } = require("./scopeService");
 const { getClinicDateKey } = require("../utils/timezone");
@@ -100,32 +100,20 @@ const checkInAppointment = async (
     throw errorWithCode("CHECK_IN_NOT_ALLOWED", "Check-in is only allowed on the appointment date");
   }
 
-  const updated = await Appointment.findOneAndUpdate(
-    { _id: appointmentId, status: "booked" },
-    {
-      $set: {
-        status: "checked_in",
-        occupiesSlot: true,
-        checkedInAt: now,
-        checkedInBy: actorUserId,
-      },
-    },
-    { new: true }
-  );
-  if (!updated) {
+  try {
+    await transitionAppointmentStatus({
+      appointmentId,
+      toStatus: "checked_in",
+      actorUserId,
+      source: "scan",
+      now,
+    });
+  } catch (error) {
+    if (error.code !== "INVALID_STATUS_TRANSITION") throw error;
     const current = await loadAppointment({ _id: appointmentId });
     if (current?.status === "checked_in") return projectAppointment(current);
     throw errorWithCode("CHECK_IN_NOT_ALLOWED", "Check-in is not allowed");
   }
-  await AppointmentStatusAudit.create({
-    appointmentId,
-    fromStatus: "booked",
-    toStatus: "checked_in",
-    actorUserId,
-    source: "scan",
-    createdAt: now,
-    updatedAt: now,
-  });
   const result = await loadAppointment({ _id: appointmentId });
   return projectAppointment(result);
 };

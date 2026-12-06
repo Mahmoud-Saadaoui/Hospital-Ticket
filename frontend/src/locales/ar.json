@@ -187,6 +187,7 @@
     "noAppointments": "لا توجد مواعيد.",
     "appointmentNotFound": "الموعد غير موجود.",
     "cannotCancelAppointment": "لا يمكنك إلغاء هذا الموعد.",
+    "cancellationCutoffPassed": "فات الأوان لإلغاء هذا الموعد عبر الإنترنت. يرجى الاتصال بالعيادة.",
     "specialtyNotFound": "التخصص غير موجود.",
     "specialtyKeyExists": "مفتاح التخصص هذا مستخدم بالفعل.",
     "specialtyRequiredTranslation": "ترجمات التخصص مطلوبة.",

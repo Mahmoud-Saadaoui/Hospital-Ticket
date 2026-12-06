@@ -25,7 +25,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L07 | Clearer scan result card | done | none |
 | T01 | Green test suite and pilot auth defaults | done | none |
 | T02 | Booking works for any patient profile and counts only active appointments | done | T01 |
-| T03 | Atomic status transitions and a real cancel endpoint | partial | T01 |
+| T03 | Atomic status transitions and a real cancel endpoint | done | T01 |
 | T04 | Schedule the no-show job | partial | T03 |
 | T05 | Completion and follow-up API | partial | T02, T03 |
 | T06 | Workspace API (staff and admin lists) | partial | T02 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T03: Atomic status transitions and a real cancel endpoint
-- **Status:** partial · **Depends:** T01
-- **Goal:** Every transition is a conditional atomic update, with its audit written in the same transaction. Add cancellation with a cutoff and staff scope.
-- **Files:** `backend/services/appointmentService.js`, `backend/controller/appointmentController.js`, `backend/routes/appointmentRoutes.js`, `backend/models/ClinicConfig.js` (`cancellationCutoffHours`, default 24), tests, frontend `api/appointmentsApi.js`, `hooks/useAppointments.js`.
-- **Acceptance:** `transitionAppointmentStatus` uses `findOneAndUpdate({_id, status: from})` plus an audit in one `withTransaction`. Two concurrent cancels produce exactly one audit. New `POST /appointment/:id/cancel {reason?}`: the owner can cancel only before the cutoff (`CANCELLATION_CUTOFF_PASSED`), staff within scope, admin always. `DELETE /appointment/:id` delegates to it. Staff out of scope get `WRONG_DEPARTMENT`.
 
 ### T04: Schedule the no-show job
 - **Status:** partial · **Depends:** T03

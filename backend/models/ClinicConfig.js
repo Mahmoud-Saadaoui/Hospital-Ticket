@@ -31,6 +31,8 @@ const clinicConfigSchema = new mongoose.Schema(
       type: Number,
       default: CLINIC_SLOT_DURATION_MINUTES,
     },
+    // A patient can cancel their own appointment only this many hours before it.
+    cancellationCutoffHours: { type: Number, default: 24, min: 0 },
   },
   { timestamps: true },
 );

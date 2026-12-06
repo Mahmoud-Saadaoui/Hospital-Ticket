@@ -187,6 +187,7 @@
     "noAppointments": "No appointments found.",
     "appointmentNotFound": "Appointment not found.",
     "cannotCancelAppointment": "You cannot cancel this appointment.",
+    "cancellationCutoffPassed": "It is too late to cancel this appointment online. Please contact the clinic.",
     "specialtyNotFound": "Specialty not found.",
     "specialtyKeyExists": "This specialty key already exists.",
     "specialtyRequiredTranslation": "Specialty translations are required.",

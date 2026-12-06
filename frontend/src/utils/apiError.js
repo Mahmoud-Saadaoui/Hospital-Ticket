@@ -27,6 +27,7 @@ const ERROR_CODE_KEYS = {
   NO_APPOINTMENTS: "errors.noAppointments",
   APPOINTMENT_NOT_FOUND: "errors.appointmentNotFound",
   CANNOT_CANCEL_APPOINTMENT: "errors.cannotCancelAppointment",
+  CANCELLATION_CUTOFF_PASSED: "errors.cancellationCutoffPassed",
   MALFORMED_JSON: "errors.malformedJson",
   INVALID_FILE_FORMAT: "errors.invalidFileFormat",
   REQUEST_TOO_LARGE: "errors.tooLarge",

@@ -24,9 +24,13 @@ export const getPatientAppointments = async (patientId) => {
   return response.data;
 };
 
-export const cancelAppointment = async (appointmentId) => {
-  const response = await axiosInstance.delete(
-    `/appointment/${appointmentId}`
+// Accepts an id, or { appointmentId, reason } for an optional reason.
+export const cancelAppointment = async (input) => {
+  const { appointmentId, reason } =
+    typeof input === "object" && input !== null ? input : { appointmentId: input };
+  const response = await axiosInstance.post(
+    `/appointment/${appointmentId}/cancel`,
+    reason ? { reason } : {}
   );
 
   return response.data;

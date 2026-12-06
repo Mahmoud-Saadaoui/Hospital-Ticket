@@ -38,6 +38,12 @@ router.post(
   asyncHandler(scanController.checkIn)
 );
 router.post(
+  "/:id/cancel",
+  validateObjectId,
+  requireRole("admin", "staff", "patient"),
+  asyncHandler(appointmentController.cancelAppointments)
+);
+router.post(
   "/:id/print",
   validateObjectId,
   requireRole("admin", "staff"),
@@ -62,6 +68,7 @@ router
   .route("/:id")
   .delete(
     validateObjectId,
+    requireRole("admin", "staff", "patient"),
     asyncHandler(appointmentController.cancelAppointments)
   );
 
