@@ -80,7 +80,10 @@ const resolveBookingPatientProfile = async ({
   clientPatientProfileId,
   session,
 }) => {
-  if (roles.includes("patient")) {
+  // Staff and admin book for a chosen profile (with or without an account).
+  // Anyone else books only for their own profile.
+  const isStaffOrAdmin = roles.includes("admin") || roles.includes("staff");
+  if (!isStaffOrAdmin) {
     return ensurePatientProfileForUser(actorUserId, { session });
   }
   if (

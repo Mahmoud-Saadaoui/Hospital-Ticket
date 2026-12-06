@@ -24,7 +24,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L06 | Real camera scanning (optional, behind the flag) | done | none |
 | L07 | Clearer scan result card | done | none |
 | T01 | Green test suite and pilot auth defaults | done | none |
-| T02 | Booking works for any patient profile and counts only active appointments | partial | T01 |
+| T02 | Booking works for any patient profile and counts only active appointments | done | T01 |
 | T03 | Atomic status transitions and a real cancel endpoint | partial | T01 |
 | T04 | Schedule the no-show job | partial | T03 |
 | T05 | Completion and follow-up API | partial | T02, T03 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T02: Booking works for any patient profile and counts only active appointments
-- **Status:** partial · **Depends:** T01
-- **Goal:** `POST /appointment/new` must work for staff or admin booking a walk-in profile (no `userId`). The duplicate rule and capacity must use `patientProfileId` and occupying statuses only.
-- **Files:** `backend/controller/appointmentController.js`, `backend/services/patientProfileService.js`, new `backend/services/bookingService.js` (move the logic out of the controller), tests.
-- **Acceptance:** Staff booking for a profile without `userId` returns 201 (today it returns 401). The ticket email goes to the user email, or else to the profile email, or is skipped. The per-day duplicate check filters on `patientProfileId` + `doctorId` + `clinicLocalDateKey` + `occupiesSlot:true`. Cancelled and no-show appointments do not count toward capacity. The duplicate `barcodeImages` key is removed. Patients cannot pass `patientProfileId`. Staff can book only doctors in scope (`DOCTOR_OUT_OF_SCOPE`).
 
 ### T03: Atomic status transitions and a real cancel endpoint
 - **Status:** partial · **Depends:** T01
