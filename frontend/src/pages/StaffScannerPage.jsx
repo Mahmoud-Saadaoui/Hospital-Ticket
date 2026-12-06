@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useCheckInAppointment, useResolveScan } from "../hooks/useScan";
 import { usePrintAppointment } from "../hooks/usePrint";
 import { getApiErrorMessage } from "../utils/apiError";
+import CameraScanner from "../components/scanner/CameraScanner";
 import {
   isCameraScannerEnabled,
   normalizeScannerInput,
@@ -24,16 +25,31 @@ const StaffScannerPage = () => {
   const [printPayload, setPrintPayload] = useState(null);
   const error = resolveMutation.error || checkInMutation.error;
 
-  const resolve = async (event) => {
-    event.preventDefault();
-    const normalizedBarcode = normalizeScannerInput(barcode);
+  const resolveCode = async (value) => {
+    const normalizedBarcode = normalizeScannerInput(value);
     if (!normalizedBarcode) {
       resolveMutation.reset();
       return;
     }
     setAppointment(null);
-    const response = await resolveMutation.mutateAsync(normalizedBarcode);
-    setAppointment(response?.data?.appointment || null);
+    checkInMutation.reset();
+    try {
+      const response = await resolveMutation.mutateAsync(normalizedBarcode);
+      setAppointment(response?.data?.appointment || null);
+    } catch {
+      // The error is shown from resolveMutation.error.
+    }
+  };
+
+  const resolve = (event) => {
+    event.preventDefault();
+    return resolveCode(barcode);
+  };
+
+  const onCameraDetected = (value) => {
+    if (resolveMutation.isPending) return;
+    setBarcode(value);
+    resolveCode(value);
   };
 
   const checkIn = async () => {
@@ -80,6 +96,7 @@ const StaffScannerPage = () => {
           <Text color="gray">{t("scanner.cameraDisabled")}</Text>
         )}
       </Flex>
+      {cameraEnabled && !manualMode && <CameraScanner onDetected={onCameraDetected} />}
       <Card>
         <form onSubmit={resolve}>
           <Flex direction="column" gap="3">

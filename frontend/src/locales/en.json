@@ -92,7 +92,13 @@
     "camera": "Camera",
     "cameraDisabled": "Camera disabled",
     "print": "Print",
-    "printableTicket": "Printable ticket"
+    "printableTicket": "Printable ticket",
+    "cameraStarting": "Starting the camera…",
+    "cameraScanning": "Point the camera at the QR code or barcode.",
+    "cameraUnsupported": "This browser cannot read barcodes from the camera. Use manual entry or a USB scanner.",
+    "cameraDenied": "Camera access was denied. Allow the camera in the browser settings, or use manual entry.",
+    "cameraNotFound": "No camera was found on this device.",
+    "cameraError": "The camera could not be started. Camera access works only on localhost or HTTPS."
   },
   "walkIn": {
     "title": "Walk-in patient",

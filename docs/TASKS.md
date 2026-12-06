@@ -21,7 +21,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L03 | Admin forms use the design system and RTL layout | done | L01 |
 | L04 | Admin appointment list shows the right data | done | none |
 | L05 | Show the QR code on the patient ticket | done | none |
-| L06 | Real camera scanning (optional, behind the flag) | todo | none |
+| L06 | Real camera scanning (optional, behind the flag) | done | none |
 | L07 | Clearer scan result card | todo | none |
 | T01 | Green test suite and pilot auth defaults | partial | none |
 | T02 | Booking works for any patient profile and counts only active appointments | partial | T01 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L06: Real camera scanning (optional, behind the flag)
-- **Status:** todo · **Depends:** none
-- **Cause:** the "camera" button on `StaffScannerPage.jsx` only toggles a state. There is no camera implementation.
-- **Files:** `frontend/src/components/scanner/CameraScanner.jsx`, `StaffScannerPage.jsx`, locales. Use the native `BarcodeDetector` API where available. A fallback library (`@zxing/browser`) requires a justification in the commit.
-- **Acceptance:** With `VITE_CAMERA_SCANNER=true`, the webcam reads a QR or Code 128 and fills the same resolve flow. Permission denial shows a translated message. The camera stops when leaving the page. Note: camera access works on `localhost` and on HTTPS only, so a phone on the LAN needs HTTPS.
 
 ### L07: Clearer scan result card
 - **Status:** todo · **Depends:** none

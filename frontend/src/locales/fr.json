@@ -92,7 +92,13 @@
     "camera": "Caméra",
     "cameraDisabled": "Caméra désactivée",
     "print": "Imprimer",
-    "printableTicket": "Ticket imprimable"
+    "printableTicket": "Ticket imprimable",
+    "cameraStarting": "Démarrage de la caméra…",
+    "cameraScanning": "Placez le QR code ou le code-barres devant la caméra.",
+    "cameraUnsupported": "Ce navigateur ne peut pas lire les codes-barres avec la caméra. Utilisez la saisie manuelle ou un lecteur USB.",
+    "cameraDenied": "L'accès à la caméra a été refusé. Autorisez la caméra dans les paramètres du navigateur, ou utilisez la saisie manuelle.",
+    "cameraNotFound": "Aucune caméra n'a été trouvée sur cet appareil.",
+    "cameraError": "Impossible de démarrer la caméra. L'accès à la caméra fonctionne uniquement sur localhost ou en HTTPS."
   },
   "walkIn": {
     "title": "Patient sans compte",
