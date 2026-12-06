@@ -12,6 +12,9 @@ vi.mock("../hooks/useScan", () => ({
   useResolveScan: () => ({ mutateAsync: mocks.resolve, isPending: false, error: null, reset: vi.fn() }),
   useCheckInAppointment: () => ({ mutateAsync: vi.fn(), isPending: false, error: null, reset: vi.fn() }),
 }));
+vi.mock("../hooks/useSpecialties", () => ({
+  useSpecialties: () => ({ data: { data: { specialties: [] } } }),
+}));
 vi.mock("../hooks/usePrint", () => ({
   usePrintAppointment: () => ({ mutateAsync: vi.fn() }),
 }));
@@ -77,7 +80,8 @@ describe("L06 camera scanner", () => {
     detected = [{ rawValue: " HOSP-L06-TOKEN ", format: "qr_code" }];
     await waitFor(() => expect(mocks.resolve).toHaveBeenCalledWith("HOSP-L06-TOKEN"));
     expect(await screen.findByText("Sami")).toBeInTheDocument();
-    expect(screen.getByLabelText(en.scanner.barcode)).toHaveValue("HOSP-L06-TOKEN");
+    // L07: the input is cleared after a successful scan, ready for the next patient.
+    expect(screen.getByLabelText(en.scanner.barcode)).toHaveValue("");
     // The same code is not resolved again while it stays in front of the camera.
     await act(() => new Promise((r) => setTimeout(r, 600)));
     expect(mocks.resolve).toHaveBeenCalledTimes(1);

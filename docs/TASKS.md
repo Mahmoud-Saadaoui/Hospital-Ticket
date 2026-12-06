@@ -22,7 +22,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | L04 | Admin appointment list shows the right data | done | none |
 | L05 | Show the QR code on the patient ticket | done | none |
 | L06 | Real camera scanning (optional, behind the flag) | done | none |
-| L07 | Clearer scan result card | todo | none |
+| L07 | Clearer scan result card | done | none |
 | T01 | Green test suite and pilot auth defaults | partial | none |
 | T02 | Booking works for any patient profile and counts only active appointments | partial | T01 |
 | T03 | Atomic status transitions and a real cancel endpoint | partial | T01 |
@@ -77,16 +77,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T52 | End-to-end smoke test | todo | T09, T18, T34, T35, T49 |
 | T53 | Onboarding guide, versioning, changelog | todo | T50 |
 | T54 | Security review pass before the first sale | todo | T01 to T53 |
-
----
-
-## Phase 0: Fixes from the product owner's localhost test (December 5, 2026). Run these before T01.
-
-### L07: Clearer scan result card
-- **Status:** todo · **Depends:** none
-- **Cause:** the scan card (`StaffScannerPage.jsx`) shows only the patient, doctor, and status. Staff cannot see the date and time, so they do not know why "check-in" fails on another day. The backend already returns `appointmentDate`, the masked phone, and the specialty.
-- **Files:** `frontend/src/pages/StaffScannerPage.jsx`, locales.
-- **Acceptance:** The card shows the date and time (clinic timezone), specialty, masked phone, and a colored status badge. If the appointment is not today, "check-in" is replaced by an explicit message ("Rendez-vous prévu le …"). After a successful scan the input is cleared and refocused, ready for the next patient. Unknown code shows "ticket introuvable".
 
 ---
 

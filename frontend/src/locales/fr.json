@@ -98,7 +98,14 @@
     "cameraUnsupported": "Ce navigateur ne peut pas lire les codes-barres avec la caméra. Utilisez la saisie manuelle ou un lecteur USB.",
     "cameraDenied": "L'accès à la caméra a été refusé. Autorisez la caméra dans les paramètres du navigateur, ou utilisez la saisie manuelle.",
     "cameraNotFound": "Aucune caméra n'a été trouvée sur cet appareil.",
-    "cameraError": "Impossible de démarrer la caméra. L'accès à la caméra fonctionne uniquement sur localhost ou en HTTPS."
+    "cameraError": "Impossible de démarrer la caméra. L'accès à la caméra fonctionne uniquement sur localhost ou en HTTPS.",
+    "resultTitle": "Résultat du scan",
+    "dateTime": "Date et heure",
+    "doctor": "Médecin",
+    "specialty": "Spécialité",
+    "phone": "Téléphone",
+    "notFound": "Ticket introuvable.",
+    "notToday": "Rendez-vous prévu le {{date}}. L'enregistrement n'est possible que ce jour-là."
   },
   "walkIn": {
     "title": "Patient sans compte",

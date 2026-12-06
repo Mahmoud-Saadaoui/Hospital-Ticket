@@ -785,3 +785,20 @@ select:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+
+.scan-result__details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  margin: 0;
+}
+
+.scan-result__details dt {
+  color: var(--gray-11);
+}
+
+.scan-result__details dd {
+  margin-inline-start: 0;
+  font-weight: 500;
+}

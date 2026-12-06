@@ -1,18 +1,30 @@
 import { useRef, useState } from "react";
-import { Button, Card, Flex, Text, TextField } from "@radix-ui/themes";
+import { Badge, Button, Callout, Card, Flex, Text, TextField } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useCheckInAppointment, useResolveScan } from "../hooks/useScan";
 import { usePrintAppointment } from "../hooks/usePrint";
-import { getApiErrorMessage } from "../utils/apiError";
+import { useSpecialties } from "../hooks/useSpecialties";
+import getApiError, { getApiErrorMessage } from "../utils/apiError";
+import { getStatusColor } from "../utils/appointmentStatus";
+import { formatDate, formatDateTime, getClinicDateKey } from "../utils/date";
+import { getSpecialtyDisplayName } from "../utils/specialtyUi";
 import CameraScanner from "../components/scanner/CameraScanner";
 import {
   isCameraScannerEnabled,
   normalizeScannerInput,
 } from "../utils/scanner";
 
+const NOT_FOUND_CODES = new Set(["APPOINTMENT_NOT_FOUND", "INVALID_BARCODE"]);
+
+const isClinicToday = (value) => {
+  const key = getClinicDateKey(value);
+  return Boolean(key) && key === getClinicDateKey(new Date());
+};
+
 const StaffScannerPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [barcode, setBarcode] = useState("");
+  const [scannedCode, setScannedCode] = useState("");
   const [appointment, setAppointment] = useState(null);
   const [manualMode, setManualMode] = useState(true);
   const inputRef = useRef(null);
@@ -23,7 +35,25 @@ const StaffScannerPage = () => {
   const checkInMutation = useCheckInAppointment();
   const printMutation = usePrintAppointment();
   const [printPayload, setPrintPayload] = useState(null);
+  const specialtiesQuery = useSpecialties(undefined, false);
+  const specialties = specialtiesQuery.data?.data?.specialties || [];
   const error = resolveMutation.error || checkInMutation.error;
+  const errorMessage = !error
+    ? null
+    : resolveMutation.error && NOT_FOUND_CODES.has(getApiError(error).code)
+      ? t("scanner.notFound")
+      : getApiErrorMessage(error, t("common.error"), t);
+
+  const specialtyName = (specialtyId) => {
+    if (!specialtyId) return "";
+    const match = specialties.find((item) => String(item._id) === String(specialtyId));
+    return match ? getSpecialtyDisplayName(match, i18n.language) : "";
+  };
+
+  const readyForNextScan = () => {
+    setBarcode("");
+    inputRef.current?.focus();
+  };
 
   const resolveCode = async (value) => {
     const normalizedBarcode = normalizeScannerInput(value);
@@ -36,6 +66,8 @@ const StaffScannerPage = () => {
     try {
       const response = await resolveMutation.mutateAsync(normalizedBarcode);
       setAppointment(response?.data?.appointment || null);
+      setScannedCode(normalizedBarcode);
+      readyForNextScan();
     } catch {
       // The error is shown from resolveMutation.error.
     }
@@ -53,11 +85,16 @@ const StaffScannerPage = () => {
   };
 
   const checkIn = async () => {
-    const response = await checkInMutation.mutateAsync({
-      appointmentId: appointment.appointmentId,
-      barcode,
-    });
-    setAppointment(response?.data?.appointment || appointment);
+    try {
+      const response = await checkInMutation.mutateAsync({
+        appointmentId: appointment.appointmentId,
+        barcode: scannedCode,
+      });
+      setAppointment(response?.data?.appointment || appointment);
+      readyForNextScan();
+    } catch {
+      // The error is shown from checkInMutation.error.
+    }
   };
 
   const printTicket = async () => {
@@ -116,22 +153,46 @@ const StaffScannerPage = () => {
           </Flex>
         </form>
       </Card>
-      {error && (
+      {errorMessage && (
         <Text color="red" role="alert">
-          {getApiErrorMessage(error, t("common.error"), t)}
+          {errorMessage}
         </Text>
       )}
       {appointment && (
-        <Card mt="4">
+        <Card mt="4" aria-label={t("scanner.resultTitle")}>
           <Flex direction="column" gap="2">
-            <Text weight="bold">{appointment.patient?.name}</Text>
-            <Text>{appointment.doctor?.name}</Text>
-            <Text>{t(`appointment.status.${appointment.status}`)}</Text>
-            {appointment.status === "booked" && (
-              <Button type="button" onClick={checkIn} disabled={checkInMutation.isPending}>
-                {t("scanner.checkIn")}
-              </Button>
-            )}
+            <Flex justify="between" align="center" gap="2" wrap="wrap">
+              <Text weight="bold" size="4">{appointment.patient?.name}</Text>
+              <Badge color={getStatusColor(appointment.status)} size="2">
+                {t(`appointment.status.${appointment.status}`)}
+              </Badge>
+            </Flex>
+            <dl className="scan-result__details">
+              <dt>{t("scanner.dateTime")}</dt>
+              <dd>{formatDateTime(appointment.appointmentDate, i18n.language) || "—"}</dd>
+              <dt>{t("scanner.doctor")}</dt>
+              <dd>{appointment.doctor?.name || "—"}</dd>
+              <dt>{t("scanner.specialty")}</dt>
+              <dd>{specialtyName(appointment.doctor?.specialty) || "—"}</dd>
+              <dt>{t("scanner.phone")}</dt>
+              <dd><span dir="ltr">{appointment.patient?.phone || "—"}</span></dd>
+            </dl>
+            {appointment.status === "booked" &&
+              (isClinicToday(appointment.appointmentDate) ? (
+                <Button type="button" onClick={checkIn} disabled={checkInMutation.isPending}>
+                  {t("scanner.checkIn")}
+                </Button>
+              ) : (
+                <Callout.Root color="orange" role="status">
+                  <Callout.Text>
+                    {t("scanner.notToday", {
+                      date: formatDate(appointment.appointmentDate, i18n.language, {
+                        dateStyle: "full",
+                      }),
+                    })}
+                  </Callout.Text>
+                </Callout.Root>
+              ))}
             <Button type="button" variant="soft" onClick={printTicket}>
               {t("scanner.print")}
             </Button>

@@ -98,7 +98,14 @@
     "cameraUnsupported": "This browser cannot read barcodes from the camera. Use manual entry or a USB scanner.",
     "cameraDenied": "Camera access was denied. Allow the camera in the browser settings, or use manual entry.",
     "cameraNotFound": "No camera was found on this device.",
-    "cameraError": "The camera could not be started. Camera access works only on localhost or HTTPS."
+    "cameraError": "The camera could not be started. Camera access works only on localhost or HTTPS.",
+    "resultTitle": "Scan result",
+    "dateTime": "Date and time",
+    "doctor": "Doctor",
+    "specialty": "Specialty",
+    "phone": "Phone",
+    "notFound": "Ticket not found.",
+    "notToday": "Appointment scheduled for {{date}}. Check-in is only possible on that day."
   },
   "walkIn": {
     "title": "Walk-in patient",

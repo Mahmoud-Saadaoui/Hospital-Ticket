@@ -2,14 +2,8 @@ import { Badge } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../utils/date";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
+import { getStatusColor } from "../../utils/appointmentStatus";
 
-const STATUS_COLORS = {
-  booked: "blue",
-  checked_in: "amber",
-  completed: "green",
-  cancelled: "gray",
-  no_show: "red",
-};
 
 function AdminAppointmentTable({ appointments, locale }) {
   const { t, i18n } = useTranslation();
@@ -44,7 +38,7 @@ function AdminAppointmentTable({ appointments, locale }) {
                 {getSpecialtyDisplayName(appointment.specialty, i18n.language) || "—"}
               </td>
               <td data-label={columns.status}>
-                <Badge color={STATUS_COLORS[appointment.status] || "gray"}>
+                <Badge color={getStatusColor(appointment.status)}>
                   {t(`appointment.status.${appointment.status}`)}
                 </Badge>
               </td>
