@@ -226,11 +226,12 @@ describe("T06 workspace API", () => {
     expect(res.body.data.counts.total).toBe(1);
   });
 
-  it("registers /workspace before /:id and blocks patients", async () => {
+  it("registers /workspace with no GET /:id to shadow it (removed in T07) and blocks patients", async () => {
     const paths = appointmentRoutes.stack
       .filter((entry) => entry.route?.methods.get)
       .map((entry) => entry.route.path);
-    expect(paths.indexOf("/workspace")).toBeLessThan(paths.indexOf("/:id"));
+    expect(paths).toContain("/workspace");
+    expect(paths).not.toContain("/:id");
 
     const layer = appointmentRoutes.stack.find(
       (entry) => entry.route?.path === "/workspace" && entry.route.methods.get

@@ -1,11 +1,12 @@
-const Appointment = require("../models/Appointment");
-const mongoose = require("mongoose");
 const {
   bookAppointment,
   BookingError,
 } = require("../services/bookingService");
 const httpStatusText = require("../utils/httpStatusText");
-const { cancelAppointment } = require("../services/appointmentService");
+const {
+  cancelAppointment,
+  listMyAppointments,
+} = require("../services/appointmentService");
 
 // Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
 const fail = (res, status, title, code) =>
@@ -52,39 +53,16 @@ const createAppointment = async (req, res) => {
 };
 
 /**
- *
- * @desc Get Patient appointment
- * @rout /appointment/:id
- * @method GET
- * @access private (Only admin)
+ * @desc List the current user's appointments (by patient profile), split into upcoming and past
+ * @rout GET /appointment/mine
+ * @access private (patient)
  */
 
-const getPatientAppointments = async (req, res) => {
-  const { id } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    return fail(res, 400, "Invalid id", "INVALID_ID");
-  }
-  if (!req.isAdmin && req.userId.toString() !== id.toString()) {
-    return fail(res, 403, "Forbidden", "FORBIDDEN");
-  }
-  const appointmens = await Appointment.find({ patient: id })
-    .populate("doctor", "fullName specialty")
-    .select("appointmentDate barcode barcodeImage barcodeImages doctor");
-
-  if (!appointmens.length) {
-    return fail(
-      res,
-      404,
-      "There are no appointments for this patient",
-      "NO_APPOINTMENTS"
-    );
-  }
-
-  res.status(200).json({
+const getMyAppointments = async (req, res) => {
+  const result = await listMyAppointments({ userId: req.userId });
+  return res.status(200).json({
     status: httpStatusText.SUCCESS,
-    data: {
-      appointments: appointmens,
-    },
+    data: result,
   });
 };
 
@@ -127,6 +105,6 @@ const cancelAppointments = async (req, res) => {
 
 module.exports = {
   createAppointment,
-  getPatientAppointments,
+  getMyAppointments,
   cancelAppointments,
 };

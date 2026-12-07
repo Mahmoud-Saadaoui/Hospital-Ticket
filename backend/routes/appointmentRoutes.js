@@ -23,6 +23,11 @@ router
     asyncHandler(appointmentController.createAppointment)
   );
 router.get(
+  "/mine",
+  requireRole("patient"),
+  asyncHandler(appointmentController.getMyAppointments)
+);
+router.get(
   "/workspace",
   requireRole("admin", "staff"),
   asyncHandler(workspaceController.getWorkspace)
@@ -71,12 +76,6 @@ router.post(
 router
   .route("/")
   .get(requireAdmin, asyncHandler(workspaceController.getAdminAppointments));
-router
-  .route("/:id")
-  .get(
-    validateObjectId,
-    asyncHandler(appointmentController.getPatientAppointments)
-  );
 router
   .route("/:id")
   .delete(

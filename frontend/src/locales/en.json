@@ -273,7 +273,13 @@
       "completed": "Completed",
       "cancelled": "Cancelled",
       "no_show": "No-show"
-    }
+    },
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "noUpcoming": "You have no upcoming appointments.",
+    "noPast": "No past appointments.",
+    "cancelClosed": "Online cancellation is closed for this appointment. Please contact the clinic.",
+    "notFound": "Appointment not found."
   },
   "upload": {
     "image": "Image",

@@ -7,14 +7,14 @@ import {
   cancelAppointment,
   createAppointment,
   getAllAppointments,
-  getPatientAppointments,
+  getMyAppointments,
 } from "../api/appointmentsApi";
 
-export const usePatientAppointments = (patientId) =>
+export const useMyAppointments = ({ enabled = true } = {}) =>
   useQuery({
-    queryKey: ["appointments", "patient", patientId],
-    queryFn: () => getPatientAppointments(patientId),
-    enabled: Boolean(patientId),
+    queryKey: ["appointments", "mine"],
+    queryFn: getMyAppointments,
+    enabled,
   });
 
 export const useAllAppointments = () =>

@@ -19,8 +19,9 @@ export const getAllAppointments = async () => {
   return response.data;
 };
 
-export const getPatientAppointments = async (patientId) => {
-  const response = await axiosInstance.get(`/appointment/${patientId}`);
+// The current patient's appointments: { upcoming, past, cancellationCutoffHours }.
+export const getMyAppointments = async () => {
+  const response = await axiosInstance.get("/appointment/mine");
   return response.data;
 };
 

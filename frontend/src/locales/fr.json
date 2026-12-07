@@ -273,7 +273,13 @@
       "completed": "Terminé",
       "cancelled": "Annulé",
       "no_show": "Absent"
-    }
+    },
+    "upcoming": "À venir",
+    "past": "Passés",
+    "noUpcoming": "Vous n'avez aucun rendez-vous à venir.",
+    "noPast": "Aucun rendez-vous passé.",
+    "cancelClosed": "L'annulation en ligne n'est plus possible pour ce rendez-vous. Veuillez contacter la clinique.",
+    "notFound": "Rendez-vous introuvable."
   },
   "upload": {
     "image": "Image",

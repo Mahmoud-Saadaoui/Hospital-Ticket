@@ -1,20 +1,37 @@
 import { Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import AppointmentCard from "../../components/appointments/AppointmentCard";
-import useAuth from "../../hooks/useAuth";
-import { usePatientAppointments } from "../../hooks/useAppointments";
-import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError";
+import { useMyAppointments } from "../../hooks/useAppointments";
+import { getApiErrorMessage } from "../../utils/apiError";
+
+const AppointmentSection = ({ title, emptyText, appointments, isUpcoming }) => (
+  <Flex direction="column" gap="3" asChild>
+    <section>
+      <Heading size="5" as="h2">
+        {title}
+      </Heading>
+      {appointments.length === 0 ? (
+        <Text color="gray">{emptyText}</Text>
+      ) : (
+        <div className="responsive-grid">
+          {appointments.map((appointment) => (
+            <AppointmentCard
+              key={appointment._id}
+              appointment={appointment}
+              isUpcoming={isUpcoming}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  </Flex>
+);
 
 const AppointmentsPage = () => {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const appointmentsQuery = usePatientAppointments(user?.id);
-  const appointments = appointmentsQuery.data?.data?.appointments ?? [];
-  const isEmptyResponse =
-    getApiErrorStatus(appointmentsQuery.error) === 404;
-  const errorMessage = appointmentsQuery.error
-    ? getApiErrorMessage(appointmentsQuery.error, t("errors.generic"), t)
-    : "";
+  const appointmentsQuery = useMyAppointments();
+  const upcoming = appointmentsQuery.data?.data?.upcoming ?? [];
+  const past = appointmentsQuery.data?.data?.past ?? [];
 
   return (
     <Container size="4" py={{ initial: "6", sm: "8" }}>
@@ -29,27 +46,28 @@ const AppointmentsPage = () => {
           </Text>
         )}
 
-        {appointmentsQuery.isError && !isEmptyResponse && (
+        {appointmentsQuery.isError && (
           <Card role="alert">
-            <Text color="red">{errorMessage}</Text>
+            <Text color="red">
+              {getApiErrorMessage(appointmentsQuery.error, t("errors.generic"), t)}
+            </Text>
           </Card>
         )}
 
-        {!appointmentsQuery.isLoading &&
-          (!appointmentsQuery.isError || isEmptyResponse) &&
-          appointments.length === 0 && (
-            <Text color="gray">{t("appointment.noAppointments")}</Text>
-          )}
-
-        {appointments.length > 0 && (
-          <div className="responsive-grid">
-            {appointments.map((appointment) => (
-              <AppointmentCard
-                key={appointment._id}
-                appointment={appointment}
-              />
-            ))}
-          </div>
+        {appointmentsQuery.isSuccess && (
+          <>
+            <AppointmentSection
+              title={t("appointment.upcoming")}
+              emptyText={t("appointment.noUpcoming")}
+              appointments={upcoming}
+              isUpcoming
+            />
+            <AppointmentSection
+              title={t("appointment.past")}
+              emptyText={t("appointment.noPast")}
+              appointments={past}
+            />
+          </>
         )}
       </Flex>
     </Container>

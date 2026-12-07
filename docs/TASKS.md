@@ -29,7 +29,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T04 | Schedule the no-show job | done | T03 |
 | T05 | Completion and follow-up API | done | T02, T03 |
 | T06 | Workspace API (staff and admin lists) | done | T02 |
-| T07 | Patient "my appointments" | partial | T02 |
+| T07 | Patient "my appointments" | done | T02 |
 | T08 | Staff dashboard | partial | T03, T06 |
 | T09 | Complete and follow-up UI | partial | T05, T08 |
 | T10 | Walk-in reuses existing patients | partial | T02, T06 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T07: Patient "my appointments"
-- **Status:** partial · **Depends:** T02
-- **Goal:** Patients see all of their appointments with status, including ones booked by staff for their profile.
-- **Files:** `backend/routes/appointmentRoutes.js` (`GET /appointment/mine`), controller, `frontend/src/api/appointmentsApi.js`, `hooks/useAppointments.js`, `pages/patient/AppointmentsPage.jsx`, `AppointmentDetailsPage.jsx`, `components/appointments/AppointmentCard.jsx`, locales.
-- **Acceptance:** The query is by `patientProfileId` of the current user. Upcoming and past appointments are separated. The status badge is shown. The cancel button appears only before the cutoff (uses T03). The ticket QR is visible. The old `GET /appointment/:id` (user-id lookup) is removed and the frontend no longer calls it.
 
 ### T08: Staff dashboard
 - **Status:** partial · **Depends:** T03, T06

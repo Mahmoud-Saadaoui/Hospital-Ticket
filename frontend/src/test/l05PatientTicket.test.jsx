@@ -25,7 +25,7 @@ vi.mock("../hooks/useAuth", () => ({
 }));
 vi.mock("../hooks/useAppointments", () => ({
   useCreateAppointment: () => ({ mutateAsync: mocks.mutateAsync, isPending: false, isError: false }),
-  usePatientAppointments: () => mocks.list,
+  useMyAppointments: () => mocks.list,
 }));
 vi.mock("../hooks/useTicket", () => ({
   useResendTicket: () => ({ mutate: vi.fn(), error: null }),
@@ -74,7 +74,7 @@ describe("L05 patient ticket", () => {
   });
 
   it("shows the same ticket on the details page loaded from the patient list", async () => {
-    mocks.list = { isLoading: false, data: { data: { appointments: [appointment] } } };
+    mocks.list = { isLoading: false, data: { data: { upcoming: [appointment], past: [] } } };
     await renderIn(<AppointmentDetailsPage />, { path: "/appointments/a1" });
 
     const ticket = screen.getByTestId("appointment-ticket");
@@ -82,7 +82,7 @@ describe("L05 patient ticket", () => {
   });
 
   it("keeps the token left-to-right and translates the QR label in Arabic", async () => {
-    mocks.list = { isLoading: false, data: { data: { appointments: [appointment] } } };
+    mocks.list = { isLoading: false, data: { data: { upcoming: [appointment], past: [] } } };
     await renderIn(<AppointmentDetailsPage />, { language: "ar", path: "/appointments/a1" });
 
     await waitFor(() => expect(screen.getByAltText(ar.appointment.qrCode)).toBeTruthy());

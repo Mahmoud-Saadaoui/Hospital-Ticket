@@ -3,8 +3,7 @@ const Appointment = require("../models/Appointment");
 const ClinicConfig = require("../models/ClinicConfig");
 const { resolveUserScope } = require("./scopeService");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
-// Registered for populate in cancelAppointment.
-require("../models/PatientProfile");
+const PatientProfile = require("../models/PatientProfile");
 
 const OCCUPYING_STATUSES = new Set(["booked", "checked_in"]);
 const ALLOWED_TRANSITIONS = {
@@ -176,10 +175,47 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
   });
 };
 
+const MY_APPOINTMENT_FIELDS =
+  "appointmentDate appointmentDateUtc status source barcode barcodeImage barcodeImages doctor cancelledAt completedAt";
+
+// Every appointment of the current user's patient profile, whoever booked it.
+// Upcoming: still active (booked and not yet started, or checked in). Past:
+// everything else, newest first. canCancel mirrors the owner rule in
+// cancelAppointment so the UI never offers a cancel the API would refuse.
+const listMyAppointments = async ({ userId, now = new Date() }) => {
+  const cutoffHours = await getCancellationCutoffHours();
+  const profile = await PatientProfile.findOne({ userId }).select("_id").lean();
+  if (!profile) {
+    return { upcoming: [], past: [], cancellationCutoffHours: cutoffHours };
+  }
+
+  const rows = await Appointment.find({ patientProfileId: profile._id })
+    .select(MY_APPOINTMENT_FIELDS)
+    .populate("doctor", "fullName specialty specialtyId")
+    .sort({ appointmentDate: 1 })
+    .lean();
+
+  const cutoffMs = cutoffHours * 60 * 60 * 1000;
+  const upcoming = [];
+  const past = [];
+  for (const row of rows) {
+    const startsAt = new Date(row.appointmentDateUtc || row.appointmentDate).getTime();
+    const isUpcoming =
+      row.status === "checked_in" || (row.status === "booked" && startsAt >= now.getTime());
+    const { appointmentDateUtc, ...appointment } = row;
+    appointment.canCancel = row.status === "booked" && startsAt - now.getTime() >= cutoffMs;
+    (isUpcoming ? upcoming : past).push(appointment);
+  }
+  past.reverse();
+
+  return { upcoming, past, cancellationCutoffHours: cutoffHours };
+};
+
 module.exports = {
   OCCUPYING_STATUSES,
   ALLOWED_TRANSITIONS,
   DEFAULT_CANCELLATION_CUTOFF_HOURS,
   transitionAppointmentStatus,
   cancelAppointment,
+  listMyAppointments,
 };

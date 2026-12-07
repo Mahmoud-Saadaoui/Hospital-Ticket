@@ -2,7 +2,8 @@ const mongoose = require("mongoose");
 const Doctor = require("../models/Doctor");
 const Specialty = require("../models/Specialty");
 const Appointment = require("../models/Appointment");
-const { getPatientAppointments } = require("../controller/appointmentController");
+const PatientProfile = require("../models/PatientProfile");
+const { getMyAppointments } = require("../controller/appointmentController");
 
 const fakeRes = () => {
   const res = {};
@@ -20,6 +21,7 @@ const fakeRes = () => {
 describe("L05 patient ticket images", () => {
   it("returns the QR and Code 128 images with the patient's appointments", async () => {
     const patientId = new mongoose.Types.ObjectId();
+    const profile = await PatientProfile.create({ firstName: "Amal", userId: patientId });
     const specialty = await Specialty.create({
       key: "pediatrics",
       name: { fr: "Pédiatrie", en: "Pediatrics", ar: "طب الأطفال" },
@@ -39,18 +41,15 @@ describe("L05 patient ticket images", () => {
         qr: "data:image/png;base64,QR",
       },
       doctor: doctor._id,
-      patient: patientId,
+      patientProfileId: profile._id,
       appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     const res = fakeRes();
-    await getPatientAppointments(
-      { params: { id: patientId.toString() }, userId: patientId, isAdmin: false },
-      res
-    );
+    await getMyAppointments({ userId: patientId }, res);
 
     expect(res.statusCode).toBe(200);
-    const [row] = res.body.data.appointments.map((item) => item.toJSON());
+    const [row] = res.body.data.upcoming;
     expect(row.barcode).toBe("HOSP-L05-TOKEN");
     expect(row.barcodeImages).toMatchObject({
       code128: "data:image/png;base64,CODE128",
