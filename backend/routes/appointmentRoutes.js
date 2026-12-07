@@ -12,6 +12,7 @@ const printController = require("../controller/printController");
 const ticketController = require("../controller/ticketController");
 const walkInController = require("../controller/walkInController");
 const completionController = require("../controller/completionController");
+const workspaceController = require("../controller/workspaceController");
 
 router.use(verifyJWT);
 router
@@ -21,6 +22,11 @@ router
     asyncHandler(generateBarcode),
     asyncHandler(appointmentController.createAppointment)
   );
+router.get(
+  "/workspace",
+  requireRole("admin", "staff"),
+  asyncHandler(workspaceController.getWorkspace)
+);
 router.post(
   "/scan/resolve",
   requireRole("admin", "staff"),
@@ -64,7 +70,7 @@ router.post(
 );
 router
   .route("/")
-  .get(requireAdmin, asyncHandler(appointmentController.getAllAppointment));
+  .get(requireAdmin, asyncHandler(workspaceController.getAdminAppointments));
 router
   .route("/:id")
   .get(

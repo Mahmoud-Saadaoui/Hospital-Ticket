@@ -3,7 +3,18 @@ const Doctor = require("../models/Doctor");
 const Specialty = require("../models/Specialty");
 const Appointment = require("../models/Appointment");
 const PatientProfile = require("../models/PatientProfile");
-const { getAllAppointment } = require("../controller/appointmentController");
+const User = require("../models/User");
+const { getAdminAppointments } = require("../controller/workspaceController");
+
+const adminReq = async () => ({
+  user: await User.create({
+    name: "admin",
+    email: `admin-${new mongoose.Types.ObjectId()}@example.com`,
+    password: "x",
+    roles: ["admin"],
+  }),
+  query: {},
+});
 
 const fakeRes = () => {
   const res = {};
@@ -21,7 +32,7 @@ const fakeRes = () => {
 describe("L04 admin appointment list", () => {
   it("returns 200 with an empty list when there are no appointments", async () => {
     const res = fakeRes();
-    await getAllAppointment({}, res);
+    await getAdminAppointments(await adminReq(), res, (error) => { throw error; });
     expect(res.statusCode).toBe(200);
     expect(res.body.data.appointments).toEqual([]);
   });
@@ -53,7 +64,7 @@ describe("L04 admin appointment list", () => {
     });
 
     const res = fakeRes();
-    await getAllAppointment({}, res);
+    await getAdminAppointments(await adminReq(), res, (error) => { throw error; });
     expect(res.statusCode).toBe(200);
     const [row] = res.body.data.appointments;
     expect(row.patient.name).toBe("Karim Ben Ali");

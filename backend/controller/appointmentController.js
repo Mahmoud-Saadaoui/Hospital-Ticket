@@ -5,10 +5,7 @@ const {
   BookingError,
 } = require("../services/bookingService");
 const httpStatusText = require("../utils/httpStatusText");
-const {
-  cancelAppointment,
-  listAdminAppointments,
-} = require("../services/appointmentService");
+const { cancelAppointment } = require("../services/appointmentService");
 
 // Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
 const fail = (res, status, title, code) =>
@@ -52,25 +49,6 @@ const createAppointment = async (req, res) => {
       "INTERNAL_SERVER_ERROR"
     );
   }
-};
-
-/**
- *
- * @desc Get All appointment
- * @rout /appointment/
- * @method GET
- * @access private (Only admin)
- */
-
-const getAllAppointment = async (req, res) => {
-  // An empty list is a valid result (200 with []), not an error.
-  const appointments = await listAdminAppointments();
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      appointments,
-    },
-  });
 };
 
 /**
@@ -150,6 +128,5 @@ const cancelAppointments = async (req, res) => {
 module.exports = {
   createAppointment,
   getPatientAppointments,
-  getAllAppointment,
   cancelAppointments,
 };

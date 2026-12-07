@@ -28,7 +28,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T03 | Atomic status transitions and a real cancel endpoint | done | T01 |
 | T04 | Schedule the no-show job | done | T03 |
 | T05 | Completion and follow-up API | done | T02, T03 |
-| T06 | Workspace API (staff and admin lists) | partial | T02 |
+| T06 | Workspace API (staff and admin lists) | done | T02 |
 | T07 | Patient "my appointments" | partial | T02 |
 | T08 | Staff dashboard | partial | T03, T06 |
 | T09 | Complete and follow-up UI | partial | T05, T08 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T06: Workspace API (staff and admin lists)
-- **Status:** partial · **Depends:** T02
-- **Goal:** A scoped, paginated list and search of appointments for dashboards.
-- **Files:** `backend/routes/appointmentRoutes.js`, new `backend/controller/workspaceController.js`, `backend/services/workspaceService.js`, tests.
-- **Acceptance:** `GET /appointment/workspace?date=&status=&specialtyId=&doctorId=&q=&page=&limit=` returns `{items, counts by status, pagination}`. Staff see only their scope, and the admin sees everything. `q` matches the patient name, phone, or barcode token. An empty result is 200 with `[]` (today `GET /appointment/` returns 404). The projection has no unnecessary PII (masked phone for staff). `GET /appointment/` is kept as an admin alias of the workspace.
 
 ### T07: Patient "my appointments"
 - **Status:** partial · **Depends:** T02
