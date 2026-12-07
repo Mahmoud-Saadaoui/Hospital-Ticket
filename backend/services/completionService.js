@@ -2,13 +2,27 @@ const mongoose = require("mongoose");
 const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
 const User = require("../models/User");
+const PatientProfile = require("../models/PatientProfile");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const { resolveUserScope } = require("./scopeService");
 const { generateBarcodeImages, generateBarcodeToken } = require("./barcodeService");
 const { getClinicDateKey, isValidClinicSlot } = require("../utils/timezone");
 const { sendAppointmentConfirmation } = require("./notifications/notificationService");
+const { resolveTicketRecipient } = require("./bookingService");
 
 const errorWithCode = (code, message) => Object.assign(new Error(message), { code });
+
+// The user's email first, then the patient profile's email (walk-ins have no user).
+const resolveRecipient = async (appointment) => {
+  const profile = appointment.patientProfileId
+    ? await PatientProfile.findById(appointment.patientProfileId).select("userId email")
+    : null;
+  if (profile) return resolveTicketRecipient(profile);
+  const user = appointment.patient
+    ? await User.findById(appointment.patient).select("email")
+    : null;
+  return user?.email ? { to: user.email, recipientUserId: user._id } : null;
+};
 
 const completeAppointment = async (
   appointmentId,
@@ -19,6 +33,10 @@ const completeAppointment = async (
     session.startTransaction();
     const appointment = await Appointment.findById(appointmentId).session(session);
     if (!appointment) throw errorWithCode("APPOINTMENT_NOT_FOUND", "Appointment not found");
+    const scope = await resolveUserScope(actor);
+    if (!scope.canAccessSpecialty(appointment.specialtyId)) {
+      throw errorWithCode("WRONG_DEPARTMENT", "Appointment is outside your department");
+    }
     if (appointment.status !== "checked_in") {
       throw errorWithCode("COMPLETION_NOT_ALLOWED", "Appointment cannot be completed");
     }
@@ -32,15 +50,15 @@ const completeAppointment = async (
       if (Number.isNaN(followUpDate.getTime()) || !isValidClinicSlot(followUpDate)) {
         throw errorWithCode("FOLLOW_UP_REQUIRED_DATA", "Follow-up slot is invalid");
       }
+      if (followUpDate.getTime() <= now.getTime()) {
+        throw errorWithCode("APPOINTMENT_DATE_IN_PAST", "Follow-up date must be in the future");
+      }
       const followDoctor = await Doctor.findById(followUp.doctorId).session(session);
       if (!followDoctor || followDoctor.status === "suspended") {
         throw errorWithCode("DOCTOR_OUT_OF_SCOPE", "Follow-up doctor is unavailable");
       }
-      if (!actor?.roles?.includes("admin")) {
-        const scope = await resolveUserScope(actor);
-        if (!scope.canAccessSpecialty(followDoctor.specialtyId)) {
-          throw errorWithCode("DOCTOR_OUT_OF_SCOPE", "Follow-up doctor is outside your scope");
-        }
+      if (!scope.canAccessSpecialty(followDoctor.specialtyId)) {
+        throw errorWithCode("DOCTOR_OUT_OF_SCOPE", "Follow-up doctor is outside your scope");
       }
       const token = generateBarcodeToken();
       const images = await generateBarcodeImages(token);
@@ -66,11 +84,15 @@ const completeAppointment = async (
       }], { session });
     }
 
-    appointment.status = "completed";
-    appointment.occupiesSlot = false;
-    appointment.completedAt = now;
-    appointment.completedBy = actorUserId;
-    await appointment.save({ session });
+    // Guarded on the status so two concurrent completions cannot both win.
+    const completed = await Appointment.findOneAndUpdate(
+      { _id: appointment._id, status: "checked_in" },
+      { $set: { status: "completed", occupiesSlot: false, completedAt: now, completedBy: actorUserId } },
+      { new: true, session }
+    );
+    if (!completed) {
+      throw errorWithCode("COMPLETION_NOT_ALLOWED", "Appointment cannot be completed");
+    }
     await AppointmentStatusAudit.create([{
       appointmentId: appointment._id,
       fromStatus: "checked_in",
@@ -83,13 +105,10 @@ const completeAppointment = async (
     await session.commitTransaction();
 
     if (followUpAppointment) {
-      const patient = appointment.patient
-        ? await User.findById(appointment.patient).select("email")
-        : null;
-      if (patient?.email) {
+      const recipient = await resolveRecipient(appointment);
+      if (recipient) {
         await notificationService.sendAppointmentConfirmation({
-          to: patient.email,
-          recipientUserId: patient._id,
+          ...recipient,
           appointmentId: followUpAppointment._id,
           barcodeText: followUpAppointment.barcodeToken,
           barcodeImage: followUpAppointment.barcodeImage,
@@ -98,10 +117,10 @@ const completeAppointment = async (
         });
       }
     }
-    return { appointment, followUp: followUpAppointment };
+    return { appointment: completed, followUp: followUpAppointment };
   } catch (error) {
     if (session.inTransaction()) await session.abortTransaction();
-    if (error.code === 11000) {
+    if (error.code === 11000 || error.code === 112) {
       error.code = "FOLLOW_UP_SLOT_BOOKED";
     }
     throw error;

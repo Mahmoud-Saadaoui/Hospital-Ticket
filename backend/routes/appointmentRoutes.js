@@ -11,6 +11,7 @@ const scanController = require("../controller/scanController");
 const printController = require("../controller/printController");
 const ticketController = require("../controller/ticketController");
 const walkInController = require("../controller/walkInController");
+const completionController = require("../controller/completionController");
 
 router.use(verifyJWT);
 router
@@ -36,6 +37,12 @@ router.post(
   validateObjectId,
   requireRole("admin", "staff"),
   asyncHandler(scanController.checkIn)
+);
+router.post(
+  "/:id/complete",
+  validateObjectId,
+  requireRole("admin", "staff"),
+  asyncHandler(completionController.complete)
 );
 router.post(
   "/:id/cancel",

@@ -65,6 +65,9 @@ const ERROR_CODE_KEYS = {
   ALREADY_NO_SHOW: "errors.alreadyNoShow",
   NO_EMAIL_ON_FILE: "errors.noEmailOnFile",
   EMAIL_SEND_FAILED: "errors.emailSendFailed",
+  COMPLETION_NOT_ALLOWED: "errors.completionNotAllowed",
+  FOLLOW_UP_REQUIRED_DATA: "errors.followUpRequiredData",
+  FOLLOW_UP_SLOT_BOOKED: "errors.followUpSlotBooked",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)
