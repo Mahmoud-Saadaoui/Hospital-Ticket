@@ -17,11 +17,6 @@ const slot = (index) => {
   return new Date(`${DAY}T${hh}:${mm}:00.000Z`);
 };
 
-const barcodeData = () => {
-  const text = `T02${new mongoose.Types.ObjectId()}`;
-  return { barcodeText: text, barecodeImage: "img", barcodeImages: { code128: "img", qr: "qr" } };
-};
-
 const fakeRes = () => {
   const res = {};
   res.status = (code) => {
@@ -59,7 +54,6 @@ describe("T02 booking for any patient profile", () => {
       actor,
       doctorId: doctor._id.toString(),
       appointmentDate: slot(0).toISOString(),
-      barcodeData: barcodeData(),
       notificationService,
       ...overrides,
     });
@@ -123,7 +117,6 @@ describe("T02 booking for any patient profile", () => {
       userId: staff._id,
       roles: staff.roles,
       user: staff,
-      barcodeData: barcodeData(),
     };
     const res = fakeRes();
     await createAppointment(req, res);
@@ -183,11 +176,9 @@ describe("T02 booking for any patient profile", () => {
     const docs = [];
     for (let i = 0; i < 16; i += 1) {
       docs.push({
-        barcode: `T02C${i}${uid()}`,
-        doctor: doctor._id,
+        barcodeToken: `T02C${i}${uid()}`,
         doctorId: doctor._id,
         patientProfileId: (await PatientProfile.create({ firstName: `P${i}` }))._id,
-        appointmentDate: slot(i),
         appointmentDateUtc: slot(i),
         status: i % 2 ? "cancelled" : "no_show",
       });
@@ -204,11 +195,9 @@ describe("T02 booking for any patient profile", () => {
     const docs = [];
     for (let i = 0; i < 16; i += 1) {
       docs.push({
-        barcode: `T02F${i}${uid()}`,
-        doctor: doctor._id,
+        barcodeToken: `T02F${i}${uid()}`,
         doctorId: doctor._id,
         patientProfileId: (await PatientProfile.create({ firstName: `F${i}` }))._id,
-        appointmentDate: slot(i),
         appointmentDateUtc: slot(i),
         status: i % 2 ? "checked_in" : "booked",
       });
@@ -232,7 +221,8 @@ describe("T02 booking for any patient profile", () => {
     const appointment = await book(actorOf(patientUser));
     const profile = await PatientProfile.findOne({ userId: patientUser._id });
     expect(String(appointment.patientProfileId)).toBe(String(profile._id));
-    expect(String(appointment.patient)).toBe(String(patientUser._id));
+    expect(appointment.toObject()).not.toHaveProperty("patient");
+    expect(sent[0].barcodeText).toBe(appointment.barcodeToken);
     expect(sent[0].to).toBe(patientUser.email);
   });
 

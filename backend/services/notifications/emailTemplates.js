@@ -53,11 +53,11 @@ const escapeHtml = (value) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
+// imageSources: { qr, code128 } — usually "cid:" references to inline attachments.
 const renderAppointmentConfirmation = ({
   locale = "fr",
   barcodeText,
-  barcodeImage,
-  barcodeImages,
+  imageSources = {},
   appointmentDate,
 }) => {
   const copy = labels[locale] || labels.fr;
@@ -79,8 +79,8 @@ const renderAppointmentConfirmation = ({
       <h2>${copy.heading}</h2>
       <p>${copy.barcode}: <strong>${escapeHtml(barcodeText)}</strong></p>
       <p>${copy.date}: <strong>${escapeHtml(formattedDate)}</strong></p>
-       <img src="${escapeHtml(barcodeImages?.qr || barcodeImage)}" alt="${escapeHtml(copy.barcode)} QR" style="max-width:300px;" />
-       <img src="${escapeHtml(barcodeImages?.code128 || barcodeImage)}" alt="${escapeHtml(copy.barcode)} Code 128" style="max-width:300px;" />
+      ${imageSources.qr ? `<img src="${escapeHtml(imageSources.qr)}" alt="${escapeHtml(copy.barcode)} QR" style="max-width:300px;" />` : ""}
+      ${imageSources.code128 ? `<img src="${escapeHtml(imageSources.code128)}" alt="${escapeHtml(copy.barcode)} Code 128" style="max-width:300px;" />` : ""}
       <p>${copy.reminder}</p>
     </main>
   </body>

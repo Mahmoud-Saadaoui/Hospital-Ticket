@@ -12,48 +12,42 @@ const maskPhone = (phone) => {
 const errorWithCode = (code, message, details = {}) =>
   Object.assign(new Error(message), { code, ...details });
 
-const getDoctorForAppointment = (appointment) =>
-  appointment.doctorId || appointment.doctor;
+const doctorSummary = (appointment) => ({
+  id: appointment.doctorId?._id || appointment.doctorId,
+  name: appointment.doctorId?.fullName,
+  specialty: appointment.specialtyId,
+});
 
 const ensureScope = async (appointment, actor) => {
   if (actor?.roles?.includes("admin")) return;
   const scope = await resolveUserScope(actor);
-  if (!scope.canAccessSpecialty(appointment.specialtyId || appointment.doctor?.specialtyId)) {
+  if (!scope.canAccessSpecialty(appointment.specialtyId)) {
+    const doctor = doctorSummary(appointment);
     throw errorWithCode("WRONG_DEPARTMENT", "Appointment is outside your department", {
-      doctor: {
-        id: appointment.doctor?._id || appointment.doctorId || appointment.doctor,
-        name: appointment.doctor?.fullName,
-      },
-      specialty: appointment.doctor?.specialtyId || appointment.specialtyId,
+      doctor: { id: doctor.id, name: doctor.name },
+      specialty: doctor.specialty,
     });
   }
 };
 
 const projectAppointment = (appointment) => {
   const profile = appointment.patientProfileId;
-  const patient = appointment.patient;
-  const name = profile
-    ? `${profile.firstName} ${profile.lastName || ""}`.trim()
-    : patient?.name;
-  const phone = profile?.phone || patient?.phone;
   return {
     appointmentId: appointment._id,
     status: appointment.status,
-    appointmentDate: appointment.appointmentDateUtc || appointment.appointmentDate,
-    patient: { name, phone: maskPhone(phone) },
-    doctor: {
-      id: appointment.doctor?._id || appointment.doctorId || appointment.doctor,
-      name: appointment.doctor?.fullName,
-      specialty: appointment.doctor?.specialtyId || appointment.specialtyId,
+    appointmentDate: appointment.appointmentDateUtc,
+    patient: {
+      name: profile ? `${profile.firstName} ${profile.lastName || ""}`.trim() : null,
+      phone: maskPhone(profile?.phone),
     },
+    doctor: doctorSummary(appointment),
   };
 };
 
 const loadAppointment = (filter) =>
   Appointment.findOne(filter)
-    .populate("doctor", "fullName specialtyId")
-    .populate("patientProfileId", "firstName lastName phone")
-    .populate("patient", "name phone");
+    .populate("doctorId", "fullName")
+    .populate("patientProfileId", "firstName lastName phone");
 
 const resolveScannedAppointment = async (barcode, { actor }) => {
   if (typeof barcode !== "string" || !barcode.trim()) {
@@ -63,12 +57,7 @@ const resolveScannedAppointment = async (barcode, { actor }) => {
   if (!appointment) {
     throw errorWithCode("APPOINTMENT_NOT_FOUND", "Appointment not found");
   }
-  try {
-    await ensureScope(appointment, actor);
-  } catch (error) {
-    if (error.code === "WRONG_DEPARTMENT") throw error;
-    throw error;
-  }
+  await ensureScope(appointment, actor);
   return projectAppointment(appointment);
 };
 
@@ -96,7 +85,7 @@ const checkInAppointment = async (
   if (appointment.status === "no_show") {
     throw errorWithCode("ALREADY_NO_SHOW", "Appointment is already marked no-show");
   }
-  if (getClinicDateKey(appointment.appointmentDateUtc || appointment.appointmentDate) !== getClinicDateKey(now)) {
+  if (appointment.clinicLocalDateKey !== getClinicDateKey(now)) {
     throw errorWithCode("CHECK_IN_NOT_ALLOWED", "Check-in is only allowed on the appointment date");
   }
 

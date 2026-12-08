@@ -15,13 +15,15 @@ vi.mock("../hooks/useAppointments", () => ({
 }));
 vi.mock("../hooks/useTicket", () => ({
   useResendTicket: () => ({ mutateAsync: vi.fn(), error: null }),
+  useTicketImage: (_id, format) => ({
+    data: { qr: "data:image/png;base64,QR", code128: "data:image/png;base64,C" }[format],
+  }),
 }));
 
 const { default: AppointmentsPage } = await import("../pages/patient/AppointmentsPage");
 
 const base = {
-  barcode: "HOSP-T07",
-  barcodeImages: { qr: "data:image/png;base64,QR", code128: "data:image/png;base64,C" },
+  barcodeToken: "T07Token12345678",
   doctor: { fullName: "Dr Heart" },
 };
 const upcoming = [

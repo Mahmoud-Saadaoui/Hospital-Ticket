@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const User = require("../models/User");
+const PatientProfile = require("../models/PatientProfile");
 const Appointment = require("../models/Appointment");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const ClinicConfig = require("../models/ClinicConfig");
@@ -7,18 +7,13 @@ const { markEligibleNoShow } = require("../jobs/noShowJob");
 const { startJobs, NO_SHOW_SCHEDULE } = require("../jobs");
 const { CLINIC_TIMEZONE } = require("../config/clinic");
 
-const createAppointment = async (appointmentDate, status = "booked") => {
-  const user = await User.create({
-    name: "No-show owner",
-    email: `noshow-${new mongoose.Types.ObjectId()}@example.com`,
-    password: "hashed",
-  });
+const createAppointment = async (appointmentDateUtc, status = "booked") => {
+  const profile = await PatientProfile.create({ firstName: "No-show", lastName: "Owner" });
   return Appointment.create({
-    barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-    doctor: new mongoose.Types.ObjectId(),
+    barcodeToken: `T04-${new mongoose.Types.ObjectId()}`,
     doctorId: new mongoose.Types.ObjectId(),
-    patient: user._id,
-    appointmentDate,
+    patientProfileId: profile._id,
+    appointmentDateUtc,
     status,
   });
 };

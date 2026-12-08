@@ -49,7 +49,6 @@ const createWalkIn = async (req, res, next) => {
           }
         : null,
       source: "walk_in",
-      barcodeData: req.barcodeData,
       locale: req.language || "fr",
     });
     const profile = await PatientProfile.findById(appointment.patientProfileId).lean();

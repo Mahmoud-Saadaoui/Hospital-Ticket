@@ -116,9 +116,8 @@ const getCancellationCutoffHours = async () => {
 };
 
 const isAppointmentOwner = (appointment, userId) =>
-  String(appointment.patient) === String(userId) ||
-  (appointment.patientProfileId?.userId &&
-    String(appointment.patientProfileId.userId) === String(userId));
+  Boolean(appointment.patientProfileId?.userId) &&
+  String(appointment.patientProfileId.userId) === String(userId);
 
 // Admin: always. Staff: within their specialty scope. Owner (patient): only
 // before the clinic cutoff. Anyone else: CANNOT_CANCEL_APPOINTMENT.
@@ -129,9 +128,8 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
   const cleanReason = reason?.trim().slice(0, CANCEL_REASON_MAX_LENGTH) || null;
 
   const appointment = await Appointment.findById(appointmentId)
-    .select("status patient patientProfileId specialtyId doctor appointmentDate appointmentDateUtc")
+    .select("status patientProfileId specialtyId appointmentDateUtc")
     .populate("patientProfileId", "userId")
-    .populate("doctor", "specialtyId")
     .lean();
   if (!appointment) {
     throw errorWithCode("APPOINTMENT_NOT_FOUND", "Appointment not found", 404);
@@ -142,14 +140,12 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
     let staffInScope = false;
     if (roles.includes("staff")) {
       const scope = await resolveUserScope(actor.user);
-      staffInScope = scope.canAccessSpecialty(
-        appointment.specialtyId || appointment.doctor?.specialtyId
-      );
+      staffInScope = scope.canAccessSpecialty(appointment.specialtyId);
     }
     if (!staffInScope) {
       if (isAppointmentOwner(appointment, actor?.userId)) {
         const cutoffHours = await getCancellationCutoffHours();
-        const startsAt = new Date(appointment.appointmentDateUtc || appointment.appointmentDate);
+        const startsAt = new Date(appointment.appointmentDateUtc);
         if (startsAt.getTime() - now.getTime() < cutoffHours * 60 * 60 * 1000) {
           throw errorWithCode(
             "CANCELLATION_CUTOFF_PASSED",
@@ -176,7 +172,21 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
 };
 
 const MY_APPOINTMENT_FIELDS =
-  "appointmentDate appointmentDateUtc status source barcode barcodeImage barcodeImages doctor cancelledAt completedAt";
+  "appointmentDateUtc status source barcodeToken doctorId cancelledAt completedAt";
+
+// API shape for the patient's own list. Ticket images come from
+// GET /appointment/:id/ticket-image, not from this payload.
+const toMyAppointment = (row, canCancel) => ({
+  _id: row._id,
+  appointmentDate: row.appointmentDateUtc,
+  status: row.status,
+  source: row.source,
+  barcodeToken: row.barcodeToken,
+  doctor: row.doctorId?._id ? row.doctorId : null,
+  cancelledAt: row.cancelledAt || null,
+  completedAt: row.completedAt || null,
+  canCancel,
+});
 
 // Every appointment of the current user's patient profile, whoever booked it.
 // Upcoming: still active (booked and not yet started, or checked in). Past:
@@ -191,20 +201,19 @@ const listMyAppointments = async ({ userId, now = new Date() }) => {
 
   const rows = await Appointment.find({ patientProfileId: profile._id })
     .select(MY_APPOINTMENT_FIELDS)
-    .populate("doctor", "fullName specialty specialtyId")
-    .sort({ appointmentDate: 1 })
+    .populate("doctorId", "fullName specialty specialtyId")
+    .sort({ appointmentDateUtc: 1 })
     .lean();
 
   const cutoffMs = cutoffHours * 60 * 60 * 1000;
   const upcoming = [];
   const past = [];
   for (const row of rows) {
-    const startsAt = new Date(row.appointmentDateUtc || row.appointmentDate).getTime();
+    const startsAt = new Date(row.appointmentDateUtc).getTime();
     const isUpcoming =
       row.status === "checked_in" || (row.status === "booked" && startsAt >= now.getTime());
-    const { appointmentDateUtc, ...appointment } = row;
-    appointment.canCancel = row.status === "booked" && startsAt - now.getTime() >= cutoffMs;
-    (isUpcoming ? upcoming : past).push(appointment);
+    const canCancel = row.status === "booked" && startsAt - now.getTime() >= cutoffMs;
+    (isUpcoming ? upcoming : past).push(toMyAppointment(row, canCancel));
   }
   past.reverse();
 

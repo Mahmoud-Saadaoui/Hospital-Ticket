@@ -5,7 +5,6 @@ const verifyJWT = require("../middleware/verifyJWT");
 const requireAdmin = require("../middleware/requireAdmin");
 const requireRole = require("../middleware/requireRole");
 const validateObjectId = require("../middleware/validateObjectId");
-const generateBarcode = require("../middleware/generateBarcode");
 const asyncHandler = require("../middleware/asyncHandler");
 const scanController = require("../controller/scanController");
 const printController = require("../controller/printController");
@@ -19,7 +18,6 @@ router
   .route("/new")
   .post(
     requireRole("admin", "staff", "patient"),
-    asyncHandler(generateBarcode),
     asyncHandler(appointmentController.createAppointment)
   );
 router.get(
@@ -40,7 +38,6 @@ router.post(
 router.post(
   "/walk-ins",
   requireRole("admin", "staff"),
-  asyncHandler(generateBarcode),
   asyncHandler(walkInController.createWalkIn)
 );
 router.post(
@@ -72,6 +69,12 @@ router.post(
   validateObjectId,
   requireRole("admin", "staff", "patient"),
   asyncHandler(ticketController.resendTicket)
+);
+router.get(
+  "/:id/ticket-image",
+  validateObjectId,
+  requireRole("admin", "staff", "patient"),
+  asyncHandler(ticketController.getTicketImage)
 );
 router
   .route("/")

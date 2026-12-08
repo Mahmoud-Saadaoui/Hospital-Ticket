@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const User = require("../models/User");
+const PatientProfile = require("../models/PatientProfile");
 const Doctor = require("../models/Doctor");
 const Specialty = require("../models/Specialty");
 const ClinicConfig = require("../models/ClinicConfig");
@@ -38,45 +38,26 @@ describe("TASK-20 derived doctor patients", () => {
   });
 
   it("derives unique patients from appointments and excludes cancelled appointments", async () => {
-    const first = await User.create({
-      name: "First patient",
-      email: `first-${new mongoose.Types.ObjectId()}@example.com`,
-      password: "hashed",
-    });
-    const second = await User.create({
-      name: "Second patient",
-      email: `second-${new mongoose.Types.ObjectId()}@example.com`,
-      password: "hashed",
+    const first = await PatientProfile.create({ firstName: "First", lastName: "Patient" });
+    const second = await PatientProfile.create({ firstName: "Second", lastName: "Patient" });
+    const appointment = (patientProfileId, day, status = "booked") => ({
+      barcodeToken: `T20-${new mongoose.Types.ObjectId()}`,
+      doctorId: doctor._id,
+      patientProfileId,
+      appointmentDateUtc: new Date(`2099-01-0${day}T08:00:00.000Z`),
+      status,
     });
     await Appointment.create([
-      {
-        barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-        doctor: doctor._id,
-        patient: first._id,
-        appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
-      },
-      {
-        barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-        doctor: doctor._id,
-        patient: first._id,
-        appointmentDate: new Date("2099-01-03T08:00:00.000Z"),
-      },
-      {
-        barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-        doctor: doctor._id,
-        patient: second._id,
-        appointmentDate: new Date("2099-01-04T08:00:00.000Z"),
-      },
+      appointment(first._id, 2),
+      appointment(first._id, 3),
+      appointment(second._id, 4, "cancelled"),
     ]);
-    await Appointment.collection.updateOne(
-      { patient: second._id },
-      { $set: { status: "cancelled" } }
-    );
 
     const patients = await getDoctorPatients(doctor._id, {
       actor: { roles: ["admin"] },
     });
     expect(patients.map(({ _id }) => String(_id))).toEqual([String(first._id)]);
+    expect(patients[0].name).toBe("First Patient");
     expect((await Doctor.findById(doctor._id).lean()).patients).toBeUndefined();
   });
 

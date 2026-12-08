@@ -1,6 +1,6 @@
 import { Flex, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
-import { getBarcodeImageSource } from "../../utils/barcode";
+import { useTicketImage } from "../../hooks/useTicket";
 
 const SIZES = {
   large: { qr: 280, code128: 360 },
@@ -8,17 +8,14 @@ const SIZES = {
 };
 
 // One ticket layout for the booking confirmation, the appointment list and the details page:
-// large QR first, then the Code 128 image, then the token text.
+// large QR first, then the Code 128 image, then the token text. Images are loaded on
+// demand from GET /appointment/:id/ticket-image.
 const AppointmentTicket = ({ appointment, size = "large" }) => {
   const { t } = useTranslation();
   const { qr, code128 } = SIZES[size] ?? SIZES.large;
-  const qrImage = getBarcodeImageSource(null, appointment?.barcodeImages, "qr");
-  const code128Image = getBarcodeImageSource(
-    appointment?.barcodeImage,
-    appointment?.barcodeImages,
-    "code128"
-  );
-  const token = appointment?.barcodeToken || appointment?.barcode;
+  const qrImage = useTicketImage(appointment?._id, "qr").data;
+  const code128Image = useTicketImage(appointment?._id, "code128").data;
+  const token = appointment?.barcodeToken;
 
   return (
     <Flex direction="column" align="center" gap="3" data-testid="appointment-ticket">

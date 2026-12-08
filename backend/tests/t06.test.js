@@ -46,12 +46,11 @@ describe("T06 workspace API", () => {
 
   const book = (overrides) =>
     Appointment.create({
-      barcode: `TOKEN-${uid()}`,
-      doctor: cardioDoctor._id,
+      barcodeToken: `TOKEN-${uid()}`,
       doctorId: cardioDoctor._id,
       specialtyId: cardio._id,
       patientProfileId: karim._id,
-      appointmentDate: at(8),
+      appointmentDateUtc: at(8),
       ...overrides,
     });
 
@@ -109,11 +108,10 @@ describe("T06 workspace API", () => {
     expect(res.body.data.pagination).toMatchObject({ page: 1, total: 0, totalPages: 0 });
   });
 
-  it("limits staff to their specialties, including legacy rows without specialtyId", async () => {
+  it("limits staff to their specialties", async () => {
     await book({});
-    await book({ specialtyId: null, doctorId: null, appointmentDate: at(9) });
+    await book({ patientProfileId: amal._id, appointmentDateUtc: at(9) });
     await book({
-      doctor: dermaDoctor._id,
       doctorId: dermaDoctor._id,
       specialtyId: derma._id,
       patientProfileId: amal._id,
@@ -135,17 +133,16 @@ describe("T06 workspace API", () => {
 
   it("lets staff see everything in a single-specialty clinic", async () => {
     await ClinicConfig.updateOne({}, { specialtyMode: "single" });
-    await book({ doctor: dermaDoctor._id, doctorId: dermaDoctor._id, specialtyId: derma._id });
+    await book({ doctorId: dermaDoctor._id, specialtyId: derma._id });
     const res = await call(getWorkspace, staff, {});
     expect(res.body.data.items).toHaveLength(1);
   });
 
   it("filters by date, doctor and status; counts ignore the status filter", async () => {
     await book({ status: "booked" });
-    await book({ status: "checked_in", appointmentDate: at(9), patientProfileId: amal._id });
-    await book({ status: "booked", appointmentDate: at(8, "2099-01-03") });
+    await book({ status: "checked_in", appointmentDateUtc: at(9), patientProfileId: amal._id });
+    await book({ status: "booked", appointmentDateUtc: at(8, "2099-01-03") });
     await book({
-      doctor: dermaDoctor._id,
       doctorId: dermaDoctor._id,
       specialtyId: derma._id,
       patientProfileId: amal._id,
@@ -164,8 +161,8 @@ describe("T06 workspace API", () => {
   });
 
   it("searches by patient name, phone digits and barcode token", async () => {
-    const karimAppointment = await book({ barcode: "TOKEN-KARIM-1" });
-    await book({ patientProfileId: amal._id, appointmentDate: at(9) });
+    const karimAppointment = await book({ barcodeToken: "TOKEN-KARIM-1" });
+    await book({ patientProfileId: amal._id, appointmentDateUtc: at(9) });
 
     const byName = await call(getWorkspace, admin, { q: "ben ali" });
     expect(byName.body.data.items.map((item) => String(item._id))).toEqual([
@@ -185,7 +182,7 @@ describe("T06 workspace API", () => {
   });
 
   it("paginates in time order for a given day", async () => {
-    for (const hour of [10, 8, 9]) await book({ appointmentDate: at(hour), status: "completed" });
+    for (const hour of [10, 8, 9]) await book({ appointmentDateUtc: at(hour), status: "completed" });
     const first = await call(getWorkspace, admin, { date: DAY, page: "1", limit: "2" });
     const second = await call(getWorkspace, admin, { date: DAY, page: "2", limit: "2" });
     expect(first.body.data.items.map((item) => new Date(item.appointmentDate).getUTCHours())).toEqual([8, 9]);
@@ -204,6 +201,8 @@ describe("T06 workspace API", () => {
     expect(serialized).not.toContain("21622123456");
     expect(serialized).not.toContain("21655000111");
     expect(serialized).not.toContain("barcodeImage");
+    expect(item.barcodeToken).toMatch(/^TOKEN-/);
+    expect(item).not.toHaveProperty("barcode");
   });
 
   it.each([

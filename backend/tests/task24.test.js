@@ -17,10 +17,10 @@ describe("TASK-24 appointment statuses and audits", () => {
       password: "hashed",
     });
     const appointment = await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: new mongoose.Types.ObjectId(),
-      patient: user._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `HOSP-${new mongoose.Types.ObjectId()}`,
+      doctorId: new mongoose.Types.ObjectId(),
+      patientProfileId: new mongoose.Types.ObjectId(),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     expect(appointment.status).toBe("booked");
@@ -36,10 +36,10 @@ describe("TASK-24 appointment statuses and audits", () => {
     });
     const actorId = new mongoose.Types.ObjectId();
     const appointment = await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: new mongoose.Types.ObjectId(),
-      patient: user._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `HOSP-${new mongoose.Types.ObjectId()}`,
+      doctorId: new mongoose.Types.ObjectId(),
+      patientProfileId: new mongoose.Types.ObjectId(),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     const checkedIn = await transitionAppointmentStatus({

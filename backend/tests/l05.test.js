@@ -19,7 +19,9 @@ const fakeRes = () => {
 };
 
 describe("L05 patient ticket images", () => {
-  it("returns the QR and Code 128 images with the patient's appointments", async () => {
+  // T14: images are no longer stored; the list carries the token and the
+  // client loads GET /appointment/:id/ticket-image (covered in t14.test.js).
+  it("returns the ticket token and doctor with the patient's appointments, without images", async () => {
     const patientId = new mongoose.Types.ObjectId();
     const profile = await PatientProfile.create({ firstName: "Amal", userId: patientId });
     const specialty = await Specialty.create({
@@ -34,15 +36,11 @@ describe("L05 patient ticket images", () => {
       phone: "+21655000111",
     });
     await Appointment.create({
-      barcode: "HOSP-L05-TOKEN",
-      barcodeImage: "data:image/png;base64,CODE128",
-      barcodeImages: {
-        code128: "data:image/png;base64,CODE128",
-        qr: "data:image/png;base64,QR",
-      },
-      doctor: doctor._id,
+      barcodeToken: "L05-TOKEN",
+      doctorId: doctor._id,
+      specialtyId: specialty._id,
       patientProfileId: profile._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     const res = fakeRes();
@@ -50,10 +48,9 @@ describe("L05 patient ticket images", () => {
 
     expect(res.statusCode).toBe(200);
     const [row] = res.body.data.upcoming;
-    expect(row.barcode).toBe("HOSP-L05-TOKEN");
-    expect(row.barcodeImages).toMatchObject({
-      code128: "data:image/png;base64,CODE128",
-      qr: "data:image/png;base64,QR",
-    });
+    expect(row.barcodeToken).toBe("L05-TOKEN");
+    expect(row.doctor.fullName).toBe("Dr Amal");
+    expect(row.appointmentDate).toEqual(new Date("2099-01-02T08:00:00.000Z"));
+    expect(row).not.toHaveProperty("barcodeImages");
   });
 });

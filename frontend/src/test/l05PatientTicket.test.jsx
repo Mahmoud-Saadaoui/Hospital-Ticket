@@ -12,9 +12,7 @@ const CODE128 = "data:image/png;base64,CODE128";
 const appointment = {
   _id: "a1",
   appointmentDate: "2099-01-02T08:00:00.000Z",
-  barcode: "HOSP-L05-TOKEN",
-  barcodeImage: CODE128,
-  barcodeImages: { qr: QR, code128: CODE128 },
+  barcodeToken: "L05Token12345678",
   doctor: { fullName: "Dr Amal" },
 };
 
@@ -29,6 +27,10 @@ vi.mock("../hooks/useAppointments", () => ({
 }));
 vi.mock("../hooks/useTicket", () => ({
   useResendTicket: () => ({ mutate: vi.fn(), error: null }),
+  // T14: images come from GET /appointment/:id/ticket-image, keyed by appointment id.
+  useTicketImage: (appointmentId, format) => ({
+    data: appointmentId === "a1" ? { qr: QR, code128: CODE128 }[format] : undefined,
+  }),
 }));
 vi.mock("../utils/appointmentSlots", () => ({
   getAppointmentSlots: () => [{ value: "2099-01-02T08:00:00.000Z", label: "08:00" }],
@@ -69,7 +71,7 @@ describe("L05 patient ticket", () => {
     fireEvent.click(screen.getByRole("button", { name: en.appointment.book }));
 
     const ticket = await screen.findByTestId("appointment-ticket");
-    expect(ticketParts(ticket)).toEqual([QR, CODE128, "HOSP-L05-TOKEN"]);
+    expect(ticketParts(ticket)).toEqual([QR, CODE128, "L05Token12345678"]);
     expect(within(ticket).getByAltText(en.appointment.qrCode)).toBeTruthy();
   });
 
@@ -78,7 +80,7 @@ describe("L05 patient ticket", () => {
     await renderIn(<AppointmentDetailsPage />, { path: "/appointments/a1" });
 
     const ticket = screen.getByTestId("appointment-ticket");
-    expect(ticketParts(ticket)).toEqual([QR, CODE128, "HOSP-L05-TOKEN"]);
+    expect(ticketParts(ticket)).toEqual([QR, CODE128, "L05Token12345678"]);
   });
 
   it("keeps the token left-to-right and translates the QR label in Arabic", async () => {
@@ -86,6 +88,6 @@ describe("L05 patient ticket", () => {
     await renderIn(<AppointmentDetailsPage />, { language: "ar", path: "/appointments/a1" });
 
     await waitFor(() => expect(screen.getByAltText(ar.appointment.qrCode)).toBeTruthy());
-    expect(screen.getByText("HOSP-L05-TOKEN").getAttribute("dir")).toBe("ltr");
+    expect(screen.getByText("L05Token12345678").getAttribute("dir")).toBe("ltr");
   });
 });

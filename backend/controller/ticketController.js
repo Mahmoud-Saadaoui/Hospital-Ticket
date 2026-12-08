@@ -1,52 +1,47 @@
-const Appointment = require("../models/Appointment");
-const User = require("../models/User");
 const httpStatusText = require("../utils/httpStatusText");
-const { sendAppointmentConfirmation } = require("../services/notifications/notificationService");
-const { resolveUserScope } = require("../services/scopeService");
+const { fail } = require("../utils/apiError");
+const ticketService = require("../services/ticketService");
 
-const fail = (res, status, title, code) =>
-  res.status(status).json({ status: httpStatusText.FAIL, data: { title, code } });
+const actorFrom = (req) => ({ userId: req.userId, roles: req.roles || [], user: req.user });
 
+const handleError = (error, res, next) =>
+  error.status && error.code ? fail(res, error.status, error.message, error.code) : next(error);
+
+/**
+ * @desc Resend the ticket email (owner, staff in scope, admin)
+ * @rout POST /appointment/:id/resend-ticket
+ */
 const resendTicket = async (req, res, next) => {
   try {
-    const appointment = await Appointment.findById(req.params.id)
-      .populate("doctor", "fullName specialtyId")
-      .populate("patientProfileId", "email userId")
-      .populate("patient", "email");
-    if (!appointment) return fail(res, 404, "Appointment not found", "APPOINTMENT_NOT_FOUND");
-
-    const isAdmin = req.roles?.includes("admin");
-    const isOwner = String(appointment.patient?._id || appointment.patient) === String(req.userId);
-    if (!isAdmin && !isOwner) {
-      if (!req.roles?.includes("staff")) return fail(res, 403, "Forbidden", "FORBIDDEN");
-      const scope = await resolveUserScope(req.user);
-      if (!scope.canAccessSpecialty(appointment.specialtyId || appointment.doctor?.specialtyId)) {
-        return fail(res, 403, "Appointment is outside your department", "WRONG_DEPARTMENT");
-      }
-    }
-
-    const email = appointment.patientProfileId?.email || appointment.patient?.email;
-    if (!email) return fail(res, 400, "No email on file", "NO_EMAIL_ON_FILE");
-    const result = await sendAppointmentConfirmation({
-      to: email,
-      recipientUserId: appointment.patientProfileId?.userId || appointment.patient?._id,
-      appointmentId: appointment._id,
-      barcodeText: appointment.barcodeToken || appointment.barcode,
-      barcodeImage: appointment.barcodeImage,
-      barcodeImages: appointment.barcodeImages,
-      appointmentDate: appointment.appointmentDateUtc || appointment.appointmentDate,
+    const ticket = await ticketService.resendTicket({
+      appointmentId: req.params.id,
+      actor: actorFrom(req),
       locale: req.language || "fr",
     });
-    if (result.status === "failed") {
-      return fail(res, 502, "Email delivery failed", "EMAIL_SEND_FAILED");
-    }
-    return res.json({
-      status: httpStatusText.SUCCESS,
-      data: { ticket: { sent: true, deliveryId: result.deliveryId } },
-    });
+    return res.json({ status: httpStatusText.SUCCESS, data: { ticket } });
   } catch (error) {
-    return next(error);
+    return handleError(error, res, next);
   }
 };
 
-module.exports = { resendTicket };
+/**
+ * @desc Ticket barcode image (PNG), generated on demand from the token
+ * @rout GET /appointment/:id/ticket-image?format=qr|code128
+ * @access private (owner, staff in scope, admin)
+ */
+const getTicketImage = async (req, res, next) => {
+  try {
+    const png = await ticketService.getTicketImage({
+      appointmentId: req.params.id,
+      format: req.query.format,
+      actor: actorFrom(req),
+    });
+    // The token never changes, so the image can be cached, but only privately.
+    res.set("Cache-Control", "private, max-age=86400");
+    return res.type("png").send(png);
+  } catch (error) {
+    return handleError(error, res, next);
+  }
+};
+
+module.exports = { resendTicket, getTicketImage };

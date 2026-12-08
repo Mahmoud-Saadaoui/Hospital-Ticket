@@ -31,7 +31,6 @@ const createAppointment = async (req, res) => {
       doctorId,
       appointmentDate,
       patientProfileId,
-      barcodeData: req.barcodeData,
       locale: req.language || "fr",
     });
     return res.status(201).json({

@@ -30,11 +30,6 @@ const fakeRes = () => {
   return res;
 };
 
-const barcodeData = () => {
-  const text = `T10${uid()}`;
-  return { barcodeText: text, barecodeImage: "img", barcodeImages: { code128: "img", qr: "qr" } };
-};
-
 const run = async (handler, req) => {
   const res = fakeRes();
   await handler(req, res, (error) => {
@@ -56,7 +51,6 @@ describe("T10 walk-in reuses existing patients", () => {
       userId: user._id,
       roles: user.roles,
       user,
-      barcodeData: barcodeData(),
     });
 
   const search = (user, q) =>
@@ -106,20 +100,18 @@ describe("T10 walk-in reuses existing patients", () => {
       });
       leila = await PatientProfile.create({ firstName: "Leila", lastName: "Karimi" });
       await Appointment.create({
-        barcode: `B-${uid()}`,
-        doctor: cardioDoctor._id,
+        barcodeToken: `B-${uid()}`,
         doctorId: cardioDoctor._id,
         specialtyId: cardio._id,
         patientProfileId: karim._id,
-        appointmentDate: at(8),
+        appointmentDateUtc: at(8),
       });
       await Appointment.create({
-        barcode: `B-${uid()}`,
-        doctor: cardioDoctor._id,
+        barcodeToken: `B-${uid()}`,
         doctorId: cardioDoctor._id,
         specialtyId: derma._id,
         patientProfileId: leila._id,
-        appointmentDate: at(9),
+        appointmentDateUtc: at(9),
       });
     });
 

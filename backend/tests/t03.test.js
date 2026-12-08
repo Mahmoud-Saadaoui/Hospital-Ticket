@@ -40,17 +40,16 @@ describe("T03 atomic transitions and cancel endpoint", () => {
   let admin;
   let owner;
   let stranger;
+  let ownerProfile;
 
   const actorOf = (user) => ({ userId: user._id, roles: user.roles, user });
 
   const createAppointment = (overrides = {}) =>
     Appointment.create({
-      barcode: `T03-${uid()}`,
-      doctor: doctor._id,
+      barcodeToken: `T03-${uid()}`,
       doctorId: doctor._id,
       specialtyId: specialty._id,
-      patient: owner._id,
-      appointmentDate: START,
+      patientProfileId: ownerProfile._id,
       appointmentDateUtc: START,
       ...overrides,
     });
@@ -83,6 +82,11 @@ describe("T03 atomic transitions and cancel endpoint", () => {
     admin = await make("admin", ["admin"]);
     owner = await make("owner", ["patient"]);
     stranger = await make("stranger", ["patient"]);
+    ownerProfile = await PatientProfile.create({
+      firstName: "Linked",
+      lastName: "Owner",
+      userId: owner._id,
+    });
   });
 
   it("transitions with a conditional update and writes the audit", async () => {
@@ -146,19 +150,16 @@ describe("T03 atomic transitions and cancel endpoint", () => {
     expect(String(result.cancelledBy)).toBe(String(owner._id));
   });
 
-  it("owner through a linked patient profile can cancel", async () => {
-    const profile = await PatientProfile.create({
-      firstName: "Linked",
-      lastName: "Owner",
-      userId: owner._id,
-    });
-    const appointment = await createAppointment({ patient: null, patientProfileId: profile._id });
-    const result = await cancelAppointment({
-      appointmentId: appointment._id,
-      actor: actorOf(owner),
-      now: new Date(START.getTime() - 48 * HOUR),
-    });
-    expect(result.status).toBe("cancelled");
+  it("ownership comes only from the patient profile's account", async () => {
+    const walkIn = await PatientProfile.create({ firstName: "Walk", lastName: "In" });
+    const appointment = await createAppointment({ patientProfileId: walkIn._id });
+    await expect(
+      cancelAppointment({
+        appointmentId: appointment._id,
+        actor: actorOf(owner),
+        now: new Date(START.getTime() - 48 * HOUR),
+      })
+    ).rejects.toMatchObject({ code: "CANNOT_CANCEL_APPOINTMENT", status: 403 });
   });
 
   it("owner after the cutoff gets CANCELLATION_CUTOFF_PASSED", async () => {
@@ -209,7 +210,6 @@ describe("T03 atomic transitions and cancel endpoint", () => {
 
   it("staff out of scope gets WRONG_DEPARTMENT", async () => {
     const appointment = await createAppointment({
-      doctor: otherDoctor._id,
       doctorId: otherDoctor._id,
       specialtyId: otherSpecialty._id,
     });
@@ -220,7 +220,6 @@ describe("T03 atomic transitions and cancel endpoint", () => {
 
   it("admin cancels any appointment at any time", async () => {
     const appointment = await createAppointment({
-      doctor: otherDoctor._id,
       doctorId: otherDoctor._id,
       specialtyId: otherSpecialty._id,
     });

@@ -40,19 +40,26 @@ const suspendDoctor = async (
   }
 
   const futureAppointments = await AppointmentModel.find({
-    doctor: doctorId,
-    appointmentDate: { $gt: now },
-  }).populate("patient", "email");
+    doctorId,
+    appointmentDateUtc: { $gt: now },
+  }).populate({
+    path: "patientProfileId",
+    select: "email userId",
+    populate: { path: "userId", select: "email" },
+  });
 
   let notificationsSent = 0;
   for (const appointment of futureAppointments) {
-    if (!appointment.patient?.email) continue;
+    // The account email first, then the profile's email (walk-ins have no account).
+    const profile = appointment.patientProfileId;
+    const to = profile?.userId?.email || profile?.email;
+    if (!to) continue;
     await notifications.sendDoctorSuspension({
-      to: appointment.patient.email,
-      recipientUserId: appointment.patient._id,
+      to,
+      recipientUserId: profile.userId?._id || null,
       appointmentId: appointment._id,
       doctorName: doctor.fullName,
-      appointmentDate: appointment.appointmentDate,
+      appointmentDate: appointment.appointmentDateUtc,
     });
     notificationsSent += 1;
   }
@@ -73,7 +80,7 @@ const reactivateDoctor = async (doctorId, { DoctorModel = Doctor } = {}) => {
 const deleteDoctor = async (doctorId, { DoctorModel = Doctor, AppointmentModel = Appointment } = {}) => {
   const doctor = await DoctorModel.findById(doctorId);
   if (!doctor) throw doctorNotFound();
-  if (await AppointmentModel.exists({ doctor: doctorId })) {
+  if (await AppointmentModel.exists({ doctorId })) {
     const error = new Error("Doctor has appointment history");
     error.code = "DOCTOR_HAS_HISTORY";
     throw error;

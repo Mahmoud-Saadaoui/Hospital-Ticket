@@ -36,7 +36,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T11 | Remove the in-person link workflow | done | T10 |
 | T12 | Safe public doctor projection | done | T01 |
 | T13 | Own-profile endpoint fix and photo removal | done | T01 |
-| T14 | Single source of truth for Appointment fields; barcode images on demand | todo | T02, T05, T07, T10 |
+| T14 | Single source of truth for Appointment fields; barcode images on demand | done | T02, T05, T07, T10 |
 | T15 | Remove legacy user, doctor, and utility code | todo | T12, T13 |
 | T16 | Validated configuration and production defaults | todo | T01 |
 | T17 | Login and registration hardening | todo | T16 |
@@ -85,12 +85,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase B: Cleanup before the first sale
-
-### T14: Single source of truth for Appointment fields; barcode images on demand
-- **Status:** todo · **Depends:** T02, T05, T07, T10
-- **Goal:** Remove the legacy duplicates, which the fresh DB makes possible: `barcode`, `legacyBarcode`, `barcodeImage`, `barcodeImages`, `doctor`, `patient`, `appointmentDate`, `confirmationState`, `rescheduledTo`.
-- **Files:** `backend/models/Appointment.js`, every service, controller, and test that reads them, `middleware/generateBarcode.js` (fold into `bookingService`), `services/barcodeService.js`, new `GET /appointment/:id/ticket-image?format=qr|code128`, email templates (generate images at send time), frontend ticket components.
-- **Acceptance:** The model keeps only the fields in PLAN §4.4. The ticket image endpoint is authorized for the owner, staff in scope, or admin, and is cacheable `private`. Emails still embed the QR and Code 128. Indexes: `barcodeToken` unique plus the two partial unique indexes plus `{clinicLocalDateKey,status,specialtyId}`. All tests are green.
 
 ### T15: Remove legacy user, doctor, and utility code
 - **Status:** todo · **Depends:** T12, T13

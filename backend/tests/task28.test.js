@@ -47,15 +47,11 @@ describe("TASK-28 scan and check-in", () => {
     await ClinicConfig.create({ specialtyMode: "multi" });
   });
 
-  const createAppointment = async (barcode = "ScanToken123456") =>
+  const createAppointment = async (barcodeToken = "ScanToken123456") =>
     Appointment.create({
-      barcode,
-      barcodeToken: barcode.startsWith("HOSP-") ? null : barcode,
-      doctor: doctor._id,
+      barcodeToken,
       doctorId: doctor._id,
-      patient: patient._id,
       patientProfileId: profile._id,
-      appointmentDate: appointmentDate,
       appointmentDateUtc: appointmentDate,
       clinicLocalDateKey: "2026-01-02",
       specialtyId: specialty._id,
@@ -87,18 +83,25 @@ describe("TASK-28 scan and check-in", () => {
     });
   });
 
-  it("supports legacy codes and concurrent idempotent check-in", async () => {
-    const appointment = await createAppointment("HOSP-LEGACY-123");
+  it("resolves by token only: a legacy HOSP- code is not found", async () => {
+    await createAppointment();
+    await expect(resolveScannedAppointment("HOSP-LEGACY-123", {
+      actor: { roles: ["admin"] },
+    })).rejects.toMatchObject({ code: "APPOINTMENT_NOT_FOUND" });
+  });
+
+  it("supports concurrent idempotent check-in", async () => {
+    const appointment = await createAppointment();
     const actor = new mongoose.Types.ObjectId();
     const results = await Promise.all([
       checkInAppointment(appointment._id, {
-        barcode: "HOSP-LEGACY-123",
+        barcode: "ScanToken123456",
         actorUserId: actor,
         actor: { roles: ["staff"], specialtyIds: [specialty._id] },
         now,
       }),
       checkInAppointment(appointment._id, {
-        barcode: "HOSP-LEGACY-123",
+        barcode: "ScanToken123456",
         actorUserId: actor,
         actor: { roles: ["staff"], specialtyIds: [specialty._id] },
         now,

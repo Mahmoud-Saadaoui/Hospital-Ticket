@@ -90,13 +90,9 @@ describe("T05 completion and follow-up", () => {
   });
 
   const createAppointment = (overrides = {}) => Appointment.create({
-    barcode: `Token-${uid()}`,
     barcodeToken: `Token-${uid()}`,
-    doctor: doctor._id,
     doctorId: doctor._id,
-    patient: patient._id,
     patientProfileId: profile._id,
-    appointmentDate: VISIT,
     appointmentDateUtc: VISIT,
     specialtyId: specialty._id,
     status: "checked_in",
@@ -204,9 +200,7 @@ describe("T05 completion and follow-up", () => {
     const appointment = await createAppointment();
     const otherPatient = await PatientProfile.create({ firstName: "Other", phone: "+21622000111" });
     await createAppointment({
-      patient: null,
       patientProfileId: otherPatient._id,
-      appointmentDate: new Date(FOLLOW_UP_DATE),
       appointmentDateUtc: new Date(FOLLOW_UP_DATE),
       status: "booked",
     });

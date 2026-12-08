@@ -8,14 +8,11 @@ describe("TASK-31 ticket email delivery", () => {
     const message = renderAppointmentConfirmation({
       locale: "ar",
       barcodeText: "SecureToken123456",
-      barcodeImages: {
-        qr: "data:image/png;base64,qr",
-        code128: "data:image/png;base64,code128",
-      },
+      imageSources: { qr: "cid:ticket-qr", code128: "cid:ticket-code128" },
       appointmentDate: "2030-01-02T07:00:00.000Z",
     });
-    expect(message.html).toContain("data:image/png;base64,qr");
-    expect(message.html).toContain("data:image/png;base64,code128");
+    expect(message.html).toContain('src="cid:ticket-qr"');
+    expect(message.html).toContain('src="cid:ticket-code128"');
     expect(message.html).toContain('<html lang="ar" dir="rtl">');
     expect(message.text).toContain("SecureToken123456");
   });
@@ -44,10 +41,6 @@ describe("TASK-31 ticket email delivery", () => {
       recipientUserId: "user-31",
       appointmentId: "appointment-31",
       barcodeText: "SecureToken123456",
-      barcodeImages: {
-        qr: "data:image/png;base64,qr",
-        code128: "data:image/png;base64,code128",
-      },
       appointmentDate: "2030-01-02T07:00:00.000Z",
     })).resolves.toMatchObject({ status: "failed" });
     expect(records[0].status).toBe("failed");

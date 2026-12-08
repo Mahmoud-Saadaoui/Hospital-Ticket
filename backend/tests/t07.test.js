@@ -38,13 +38,11 @@ describe("T07 patient my appointments", () => {
 
   const book = (overrides) =>
     Appointment.create({
-      barcode: `TOKEN-${uid()}`,
-      barcodeImages: { code128: "data:image/png;base64,C", qr: "data:image/png;base64,QR" },
-      doctor: doctor._id,
+      barcodeToken: `TOKEN-${uid()}`,
       doctorId: doctor._id,
       specialtyId: doctor.specialtyId,
       patientProfileId: profile._id,
-      appointmentDate: slot(10),
+      appointmentDateUtc: slot(10),
       ...overrides,
     });
 
@@ -82,9 +80,7 @@ describe("T07 patient my appointments", () => {
 
   it("lists appointments by the user's patient profile, including ones booked by staff", async () => {
     await book({ bookedByUserId: staff._id, source: "walk_in" });
-    await book({ patientProfileId: otherProfile._id, appointmentDate: slot(11) });
-    // Legacy row keyed only by user id is not part of the profile query.
-    await book({ patientProfileId: null, patient: patientUser._id, appointmentDate: slot(12) });
+    await book({ patientProfileId: otherProfile._id, appointmentDateUtc: slot(11) });
 
     const res = fakeRes();
     await getMyAppointments({ userId: patientUser._id }, res);
@@ -95,7 +91,9 @@ describe("T07 patient my appointments", () => {
     expect(past).toHaveLength(0);
     expect(upcoming[0].source).toBe("walk_in");
     expect(upcoming[0].doctor.fullName).toBe("Dr Heart");
-    expect(upcoming[0].barcodeImages.qr).toBe("data:image/png;base64,QR");
+    expect(upcoming[0].barcodeToken).toMatch(/^TOKEN-/);
+    expect(upcoming[0]).not.toHaveProperty("barcodeImages");
+    expect(new Date(upcoming[0].appointmentDate)).toEqual(slot(10));
     expect(upcoming[0].status).toBe("booked");
   });
 
@@ -108,12 +106,12 @@ describe("T07 patient my appointments", () => {
 
   it("splits upcoming and past, sorted, and flags cancel only before the cutoff", async () => {
     await ClinicConfig.create({ cancellationCutoffHours: 24 });
-    const far = await book({ appointmentDate: slot(10) });
-    const soon = await book({ appointmentDate: slot(5, 9) }); // 2h after NOW
-    const checkedIn = await book({ appointmentDate: slot(4, 9), status: "checked_in" });
-    const done = await book({ appointmentDate: slot(2), status: "completed" });
-    const cancelled = await book({ appointmentDate: slot(3), status: "cancelled" });
-    const missed = await book({ appointmentDate: slot(4), status: "no_show" });
+    const far = await book({ appointmentDateUtc: slot(10) });
+    const soon = await book({ appointmentDateUtc: slot(5, 9) }); // 2h after NOW
+    const checkedIn = await book({ appointmentDateUtc: slot(4, 9), status: "checked_in" });
+    const done = await book({ appointmentDateUtc: slot(2), status: "completed" });
+    const cancelled = await book({ appointmentDateUtc: slot(3), status: "cancelled" });
+    const missed = await book({ appointmentDateUtc: slot(4), status: "no_show" });
 
     const { upcoming, past, cancellationCutoffHours } = await listMyAppointments({
       userId: patientUser._id,
@@ -140,6 +138,7 @@ describe("T07 patient my appointments", () => {
     const { upcoming } = await listMyAppointments({ userId: patientUser._id, now: NOW });
     expect(upcoming[0]).not.toHaveProperty("patientProfileId");
     expect(upcoming[0]).not.toHaveProperty("bookedByUserId");
+    expect(upcoming[0]).not.toHaveProperty("doctorId");
     expect(upcoming[0].doctor).not.toHaveProperty("email");
     expect(upcoming[0].doctor).not.toHaveProperty("phone");
   });

@@ -59,7 +59,7 @@ function WorkspaceTable({ appointments, showSpecialty, timeOnly, pendingId, onAc
                 </td>
                 <td data-label={columns.code}>
                   <span dir="ltr" className="admin-appointment-table__barcode">
-                    {appointment.barcode}
+                    {appointment.barcodeToken}
                   </span>
                 </td>
                 <td data-label={columns.actions}>

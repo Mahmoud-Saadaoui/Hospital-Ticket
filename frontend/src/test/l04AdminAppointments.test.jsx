@@ -28,7 +28,7 @@ const { default: AdminAppointmentsPage } = await import("../pages/admin/AdminApp
 const appointment = {
   _id: "a1",
   appointmentDate: "2099-01-02T08:00:00.000Z",
-  barcode: "HOSP-123",
+  barcodeToken: "L04Token12345678",
   status: "checked_in",
   patient: { name: "Karim Ben Ali" },
   doctor: { _id: "d1", fullName: "Dr Amal" },
@@ -77,7 +77,7 @@ describe("L04 admin appointment list", () => {
     expect(within(row).getByText("Dr Amal")).toBeInTheDocument();
     expect(within(row).getByText(specialty)).toBeInTheDocument();
     expect(within(row).getByText(dict.appointment.status.checked_in)).toBeInTheDocument();
-    expect(within(row).getByText("HOSP-123")).toBeInTheDocument();
+    expect(within(row).getByText("L04Token12345678")).toBeInTheDocument();
   });
 
   it("shows the empty state, not an error, for an empty list", async () => {

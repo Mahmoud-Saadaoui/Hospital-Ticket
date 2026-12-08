@@ -11,6 +11,7 @@ const {
   sendAppointmentConfirmation,
 } = require("./notifications/notificationService");
 const { getClinicDateKey, isValidClinicSlot } = require("../utils/timezone");
+const { generateBarcodeToken } = require("./barcodeService");
 
 const DAILY_CAPACITY_PER_DOCTOR = 16;
 
@@ -92,7 +93,6 @@ const bookAppointment = async ({
   patientProfileId,
   newPatient = null,
   source = "online",
-  barcodeData,
   locale = "fr",
   now = new Date(),
   notificationService = { sendAppointmentConfirmation },
@@ -174,22 +174,14 @@ const bookAppointment = async ({
     [appointment] = await Appointment.create(
       [
         {
-          barcode: barcodeData.barcodeText,
-          barcodeToken: barcodeData.barcodeText,
-          barcodeImage: barcodeData.barecodeImage,
-          barcodeImages: barcodeData.barcodeImages,
-          doctor: doctor._id,
+          barcodeToken: generateBarcodeToken(),
           doctorId: doctor._id,
-          patient: profile.userId || null,
           patientProfileId: profile._id,
-          appointmentDate: appointmentTime,
           appointmentDateUtc: appointmentTime,
           clinicLocalDateKey,
           specialtyId: doctor.specialtyId,
           bookedByUserId: actor.userId,
           status: "booked",
-          occupiesSlot: true,
-          confirmationState: "normal",
           source,
         },
       ],
@@ -210,10 +202,8 @@ const bookAppointment = async ({
       to: recipient.to,
       recipientUserId: recipient.recipientUserId,
       appointmentId: appointment._id,
-      barcodeText: appointment.barcodeToken || appointment.barcode,
-      barcodeImage: appointment.barcodeImage,
-      barcodeImages: appointment.barcodeImages,
-      appointmentDate: appointment.appointmentDate,
+      barcodeText: appointment.barcodeToken,
+      appointmentDate: appointment.appointmentDateUtc,
       locale,
     });
   }

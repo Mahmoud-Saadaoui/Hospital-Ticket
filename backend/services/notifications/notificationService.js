@@ -4,6 +4,20 @@ const {
   renderAppointmentConfirmation,
   renderDoctorSuspension,
 } = require("./emailTemplates");
+const { BARCODE_FORMATS, generateBarcodePng } = require("../barcodeService");
+
+// Ticket images are generated at send time and embedded as inline (cid) attachments.
+const buildTicketAttachments = async (barcodeText) => {
+  const pngs = await Promise.all(
+    BARCODE_FORMATS.map((format) => generateBarcodePng(barcodeText, format))
+  );
+  return BARCODE_FORMATS.map((format, index) => ({
+    filename: `ticket-${format}.png`,
+    content: pngs[index],
+    contentType: "image/png",
+    cid: `ticket-${format}`,
+  }));
+};
 
 const classifyEmailError = () => "EMAIL_DELIVERY_FAILED";
 
@@ -16,21 +30,21 @@ const createNotificationService = ({
     recipientUserId,
     appointmentId,
     barcodeText,
-    barcodeImage,
-    barcodeImages,
     appointmentDate,
     locale = "fr",
   }) {
     const template = renderAppointmentConfirmation({
       locale,
       barcodeText,
-      barcodeImage,
-      barcodeImages,
+      imageSources: Object.fromEntries(
+        BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`])
+      ),
       appointmentDate,
     });
 
     let delivery;
     try {
+      const attachments = await buildTicketAttachments(barcodeText);
       delivery = await DeliveryModel.create({
         type: "appointment_confirmation",
         channel: "email",
@@ -49,20 +63,7 @@ const createNotificationService = ({
         subject: template.subject,
         text: template.text,
         html: template.html,
-        attachments: [
-          {
-            filename: "barcode-code128.png",
-            content: (barcodeImages?.code128 || barcodeImage).split("base64,")[1],
-            encoding: "base64",
-          },
-          ...(barcodeImages?.qr
-            ? [{
-                filename: "barcode-qr.png",
-                content: barcodeImages.qr.split("base64,")[1],
-                encoding: "base64",
-              }]
-            : []),
-        ],
+        attachments,
       });
 
       await DeliveryModel.updateOne(

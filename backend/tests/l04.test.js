@@ -56,10 +56,11 @@ describe("L04 admin appointment list", () => {
       email: "karim@example.com",
     });
     await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: doctor._id,
+      barcodeToken: `HOSP-${new mongoose.Types.ObjectId()}`,
+      doctorId: doctor._id,
+      specialtyId: specialty._id,
       patientProfileId: profile._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
       status: "checked_in",
     });
 

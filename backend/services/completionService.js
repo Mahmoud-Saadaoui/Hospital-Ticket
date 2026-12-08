@@ -1,27 +1,20 @@
 const mongoose = require("mongoose");
 const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
-const User = require("../models/User");
 const PatientProfile = require("../models/PatientProfile");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const { resolveUserScope } = require("./scopeService");
-const { generateBarcodeImages, generateBarcodeToken } = require("./barcodeService");
+const { generateBarcodeToken } = require("./barcodeService");
 const { getClinicDateKey, isValidClinicSlot } = require("../utils/timezone");
 const { sendAppointmentConfirmation } = require("./notifications/notificationService");
 const { resolveTicketRecipient } = require("./bookingService");
 
 const errorWithCode = (code, message) => Object.assign(new Error(message), { code });
 
-// The user's email first, then the patient profile's email (walk-ins have no user).
+// The account email first, then the patient profile's email (walk-ins have no account).
 const resolveRecipient = async (appointment) => {
-  const profile = appointment.patientProfileId
-    ? await PatientProfile.findById(appointment.patientProfileId).select("userId email")
-    : null;
-  if (profile) return resolveTicketRecipient(profile);
-  const user = appointment.patient
-    ? await User.findById(appointment.patient).select("email")
-    : null;
-  return user?.email ? { to: user.email, recipientUserId: user._id } : null;
+  const profile = await PatientProfile.findById(appointment.patientProfileId).select("userId email");
+  return profile ? resolveTicketRecipient(profile) : null;
 };
 
 const completeAppointment = async (
@@ -60,25 +53,15 @@ const completeAppointment = async (
       if (!scope.canAccessSpecialty(followDoctor.specialtyId)) {
         throw errorWithCode("DOCTOR_OUT_OF_SCOPE", "Follow-up doctor is outside your scope");
       }
-      const token = generateBarcodeToken();
-      const images = await generateBarcodeImages(token);
       [followUpAppointment] = await Appointment.create([{
-        barcode: token,
-        barcodeToken: token,
-        barcodeImage: images.code128,
-        barcodeImages: images,
-        doctor: followDoctor._id,
+        barcodeToken: generateBarcodeToken(),
         doctorId: followDoctor._id,
-        patient: appointment.patient,
         patientProfileId: appointment.patientProfileId,
-        appointmentDate: followUpDate,
         appointmentDateUtc: followUpDate,
         clinicLocalDateKey: getClinicDateKey(followUpDate),
         specialtyId: followDoctor.specialtyId,
         bookedByUserId: actorUserId,
         status: "booked",
-        occupiesSlot: true,
-        confirmationState: "normal",
         source: "follow_up",
         followUpOf: appointment._id,
       }], { session });
@@ -111,8 +94,6 @@ const completeAppointment = async (
           ...recipient,
           appointmentId: followUpAppointment._id,
           barcodeText: followUpAppointment.barcodeToken,
-          barcodeImage: followUpAppointment.barcodeImage,
-          barcodeImages: followUpAppointment.barcodeImages,
           appointmentDate: followUpAppointment.appointmentDateUtc,
         });
       }
