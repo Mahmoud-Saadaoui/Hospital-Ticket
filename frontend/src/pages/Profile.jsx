@@ -11,39 +11,105 @@ import {
 import { useTranslation } from "react-i18next";
 import { EnvelopeClosedIcon, PersonIcon } from "@radix-ui/react-icons";
 import useAuth from "../hooks/useAuth";
-import { useUpdateUser, useUploadUserImage } from "../hooks/useUsers";
-import getApiError from "../utils/apiError";
+import { useMe, useUpdateMe } from "../hooks/useUsers";
+import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 import { getRoleLabel } from "../utils/roles";
 import { useChangePassword } from "../hooks/usePassword";
 
-const MAX_IMAGE_SIZE = 1024 * 1024;
-const ACCEPTED_IMAGE_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-];
+const ProfileDetailsForm = ({ profile, onSaved }) => {
+  const { t } = useTranslation();
+  const updateMeMutation = useUpdateMe();
+  const [name, setName] = useState(profile.name || "");
+  const [phone, setPhone] = useState(profile.phone || "");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSaved(false);
+    try {
+      const response = await updateMeMutation.mutateAsync({ name, phone });
+      const nextUser = response?.data?.user;
+      if (nextUser) {
+        setName(nextUser.name);
+        setPhone(nextUser.phone);
+        onSaved(nextUser);
+      }
+      setSaved(true);
+    } catch (submitError) {
+      setError(getApiErrorMessage(submitError, t("errors.generic"), t));
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <Flex direction="column" gap="4">
+        {error && (
+          <Text color="red" role="alert">
+            {error}
+          </Text>
+        )}
+        {saved && (
+          <Text color="green" role="status">
+            {t("profile.saved")}
+          </Text>
+        )}
+
+        <label>
+          <Text size="2" weight="medium">{t("profile.name")}</Text>
+          <TextField.Root
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="name"
+            required
+          >
+            <TextField.Slot><PersonIcon /></TextField.Slot>
+          </TextField.Root>
+        </label>
+
+        <Flex direction="column" gap="1">
+          <Text size="2" weight="medium">{t("profile.email")}</Text>
+          <Flex align="center" gap="2">
+            <EnvelopeClosedIcon aria-hidden="true" />
+            <Text dir="ltr">{profile.email}</Text>
+          </Flex>
+        </Flex>
+
+        <label>
+          <Text size="2" weight="medium">{t("profile.phone")}</Text>
+          <TextField.Root
+            type="tel"
+            dir="ltr"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            autoComplete="tel"
+            required
+          />
+        </label>
+
+        <LoadingButton type="submit" loading={updateMeMutation.isPending}>
+          {t("common.save")}
+        </LoadingButton>
+      </Flex>
+    </form>
+  );
+};
 
 const Profile = () => {
   const { t } = useTranslation();
   const { user, updateUser: updateAuthUser } = useAuth();
-  const updateUserMutation = useUpdateUser();
-  const uploadUserImage = useUploadUserImage();
+  const meQuery = useMe();
   const changePasswordMutation = useChangePassword();
-  const [name, setName] = useState(user?.name || "");
-  const [email, setEmail] = useState(user?.email || "");
-  const [phone, setPhone] = useState(user?.phone || "");
-  const [password, setPassword] = useState("");
-  const [profilePhoto, setProfilePhoto] = useState(
-    user?.profilePhoto?.url || ""
-  );
   const [localError, setLocalError] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
 
+  const profile = meQuery.data?.data?.user;
+  const displayName = profile?.name || user?.name || "";
   const initials =
-    name
+    displayName
       .split(" ")
       .map((part) => part[0])
       .join("")
@@ -58,53 +124,6 @@ const Profile = () => {
     );
   }
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setLocalError("");
-
-    try {
-      await updateUserMutation.mutateAsync({
-        userId: user.id,
-        payload: { name, email, phone, password },
-      });
-      setPassword("");
-    } catch (error) {
-      setLocalError(getApiError(error, t("errors.generic")).message);
-    }
-  };
-
-  const handlePhotoChange = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-
-    if (!file) {
-      return;
-    }
-
-    if (
-      file.size > MAX_IMAGE_SIZE ||
-      !ACCEPTED_IMAGE_TYPES.includes(file.type)
-    ) {
-      setLocalError(
-        `${t("upload.maxSize")} ${t("upload.invalidFormat")}`
-      );
-      return;
-    }
-
-    setLocalError("");
-
-    try {
-      const response = await uploadUserImage.mutateAsync(file);
-      const nextProfilePhoto = response?.data?.profilePhoto;
-      setProfilePhoto(nextProfilePhoto?.url || profilePhoto);
-      if (nextProfilePhoto) {
-        updateAuthUser({ profilePhoto: nextProfilePhoto });
-      }
-    } catch (error) {
-      setLocalError(getApiError(error, t("errors.generic")).message);
-    }
-  };
-
   const handlePasswordChange = async (event) => {
     event.preventDefault();
     setLocalError("");
@@ -113,7 +132,7 @@ const Profile = () => {
       setCurrentPassword("");
       setNewPassword("");
     } catch (error) {
-      setLocalError(getApiError(error, t("errors.generic"), t).message);
+      setLocalError(getApiErrorMessage(error, t("errors.generic"), t));
     }
   };
 
@@ -132,10 +151,10 @@ const Profile = () => {
         >
           <Flex direction="column" gap="5" p="4">
             <Flex align="center" gap="4">
-              <Avatar size="6" src={profilePhoto} fallback={initials} radius="full" />
+              <Avatar size="6" fallback={initials} radius="full" />
               <Flex direction="column" gap="1">
                 <Text size="5" weight="bold">
-                  {name}
+                  {displayName}
                 </Text>
                 <Text color="gray">
                   {getRoleLabel(user?.roles?.[0] || (user?.isAdmin ? "admin" : "patient"), t)}
@@ -145,82 +164,29 @@ const Profile = () => {
 
             <Separator size="4" />
 
+            {meQuery.isPending && (
+              <Text role="status">{t("common.loading")}</Text>
+            )}
+            {meQuery.isError && (
+              <Text color="red" role="alert">
+                {getApiErrorMessage(meQuery.error, t("errors.generic"), t)}
+              </Text>
+            )}
+            {profile && (
+              <ProfileDetailsForm
+                key={profile.id}
+                profile={profile}
+                onSaved={(nextUser) => updateAuthUser({ name: nextUser.name })}
+              />
+            )}
+
+            <Separator size="4" />
+
             {localError && (
               <Text color="red" role="alert">
                 {localError}
               </Text>
             )}
-
-            <label>
-              <Text size="2" weight="medium">
-                {t("upload.chooseImage")}
-              </Text>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/gif,image/webp"
-                onChange={handlePhotoChange}
-                disabled={uploadUserImage.isPending}
-                style={{ display: "block", marginBlockStart: "0.5rem" }}
-              />
-            </label>
-
-            <form onSubmit={handleSubmit}>
-              <Flex direction="column" gap="4">
-                <label>
-                  <Text size="2" weight="medium">{t("profile.name")}</Text>
-                  <TextField.Root
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    autoComplete="name"
-                    required
-                  >
-                    <TextField.Slot><PersonIcon /></TextField.Slot>
-                  </TextField.Root>
-                </label>
-
-                <label>
-                  <Text size="2" weight="medium">{t("profile.email")}</Text>
-                  <TextField.Root
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    autoComplete="email"
-                    required
-                  >
-                    <TextField.Slot><EnvelopeClosedIcon /></TextField.Slot>
-                  </TextField.Root>
-                </label>
-
-                <label>
-                  <Text size="2" weight="medium">{t("profile.phone")}</Text>
-                  <TextField.Root
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    autoComplete="tel"
-                    required
-                  />
-                </label>
-
-                <label>
-                  <Text size="2" weight="medium">{t("profile.password")}</Text>
-                  <TextField.Root
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-
-                <LoadingButton
-                  type="submit"
-                  loading={updateUserMutation.isPending}
-                >
-                  {t("common.save")}
-                </LoadingButton>
-              </Flex>
-            </form>
 
             <form onSubmit={handlePasswordChange}>
               <Flex direction="column" gap="4">

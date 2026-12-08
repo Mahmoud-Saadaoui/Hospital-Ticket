@@ -1,20 +1,12 @@
 const User = require("../models/User");
-const bcrypt = require("bcrypt");
-const path = require("path");
-const {
-  cloudinaryUploadImg,
-  cloudinaryDeleteImg,
-} = require("../utils/cloudinary");
-const fs = require("fs");
 const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
-const mongoose = require("mongoose");
-const {
-  ContactConflictError,
-  syncOwnerContacts,
-} = require("../services/contactRegistryService");
 const staffService = require("../services/staffService");
-const { deactivateUser } = require("../services/userService");
+const {
+  deactivateUser,
+  getOwnProfile,
+  updateOwnProfile,
+} = require("../services/userService");
 const {
   createPatientProfile,
   searchPatientProfiles,
@@ -82,83 +74,39 @@ const getUser = async (req, res) => {
   });
 };
 
-/**
- *
- * @desc Update User
- * @rout /users/:id
- * @method Put
- * @access private (only owner)
- */
-const updateUser = async (req, res) => {
-  const session = await mongoose.startSession();
-  const userId = req.userId;
-  const { email } = req.body;
-  try {
-    session.startTransaction();
-    const user = await User.findById(req.params.id).session(session);
-    if (!user) {
-      await session.abortTransaction();
-      return fail(res, 404, "User not found", "USER_NOT_FOUND");
-    }
-    if (user._id.toString() !== userId) {
-      await session.abortTransaction();
-      return fail(res, 403, "Forbidden", "FORBIDDEN");
-    }
-    const checkEmail = await User.findOne({
-      email,
-      _id: { $ne: req.params.id },
-    })
-      .session(session)
-      .exec();
-    if (checkEmail) {
-      await session.abortTransaction();
-      return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
-    }
+const OWN_PROFILE_STATUS = { VALIDATION_ERROR: 400, USER_NOT_FOUND: 404 };
 
-    const hashedPassword = await bcrypt.hash(req.body.password, 10);
-    const updatedUser = await User.findByIdAndUpdate(
-      req.params.id,
-      {
-        $set: {
-          name: req.body.name,
-          email: req.body.email,
-          password: hashedPassword,
-          phone: req.body.phone,
-        },
-      },
-      { new: true, runValidators: true, session }
-    )
-      .select("-password")
-      .lean();
-    await syncOwnerContacts({
-      ownerType: "User",
-      ownerId: user._id,
-      email: updatedUser.email,
-      phone: updatedUser.phone,
-      session,
-    });
-    await session.commitTransaction();
-    res.status(200).json({
-      status: httpStatusText.SUCCESS,
-      data: {
-        updatedUser,
-      },
-    });
+const handleOwnProfileError = (error, res, next) => {
+  const status = OWN_PROFILE_STATUS[error.code];
+  if (status) return fail(res, status, error.message, error.code);
+  return next(error);
+};
+
+/**
+ * @desc Get the caller's own profile (name, email, phone, roles)
+ * @rout GET /users/me
+ * @access private (any authenticated user)
+ */
+const getMe = async (req, res, next) => {
+  try {
+    const user = await getOwnProfile(req.userId);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { user } });
   } catch (error) {
-    if (session.inTransaction()) {
-      await session.abortTransaction();
-    }
-    if (error instanceof ContactConflictError) {
-      return fail(
-        res,
-        409,
-        "Contact already exists",
-        "CONTACT_ALREADY_EXISTS"
-      );
-    }
-    throw error;
-  } finally {
-    await session.endSession();
+    return handleOwnProfileError(error, res, next);
+  }
+};
+
+/**
+ * @desc Update the caller's own name and/or phone. Nothing else.
+ * @rout PATCH /users/me
+ * @access private (any authenticated user)
+ */
+const updateMe = async (req, res, next) => {
+  try {
+    const user = await updateOwnProfile(req.userId, req.body);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { user } });
+  } catch (error) {
+    return handleOwnProfileError(error, res, next);
   }
 };
 
@@ -178,58 +126,6 @@ const deleteUser = async (req, res) => {
       deactivated: true,
     },
   });
-};
-
-/**
- *
- * @desc Upload User image
- * @rout /users//upload-user-image
- * @method POST
- * @access private (owner of Acount)
- */
-
-const profilePhotoUpload = async (req, res) => {
-  if (!req.file) {
-    return fail(res, 400, "Send the Photo", "NO_PHOTO");
-  }
-  //GET img path
-  const imagepath = path.join(__dirname, `../images/${req.file.filename}`);
-
-  try {
-    const uploadToCloudinary = await cloudinaryUploadImg(imagepath);
-    const user = await User.findById(req.userId);
-    if (!user) {
-      return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
-    }
-
-    if (user.profilePhoto.publicId !== null) {
-      await cloudinaryDeleteImg(user.profilePhoto.publicId);
-    }
-
-    user.profilePhoto = {
-      url: uploadToCloudinary.secure_url,
-      publicId: uploadToCloudinary.public_id,
-    };
-    await user.save();
-
-    return res.status(200).json({
-      status: httpStatusText.SUCCESS,
-      data: {
-        profilePhoto: {
-          url: uploadToCloudinary.secure_url,
-          publicId: uploadToCloudinary.public_id,
-        },
-      },
-    });
-  } finally {
-    if (fs.existsSync(imagepath)) {
-      try {
-        fs.unlinkSync(imagepath);
-      } catch (cleanupError) {
-        console.error("Temporary user image cleanup failed:", cleanupError);
-      }
-    }
-  }
 };
 
 const createStaff = async (req, res, next) => {
@@ -366,9 +262,9 @@ module.exports = {
   checkDuplicatesController,
   getAllUsers,
   getUser,
-  updateUser,
+  getMe,
+  updateMe,
   deleteUser,
-  profilePhotoUpload,
   createStaff,
   getStaff,
   updateStaff,

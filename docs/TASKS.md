@@ -35,7 +35,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T10 | Walk-in reuses existing patients | done | T02, T06 |
 | T11 | Remove the in-person link workflow | done | T10 |
 | T12 | Safe public doctor projection | done | T01 |
-| T13 | Own-profile endpoint fix and photo removal | partial | T01 |
+| T13 | Own-profile endpoint fix and photo removal | done | T01 |
 | T14 | Single source of truth for Appointment fields; barcode images on demand | todo | T02, T05, T07, T10 |
 | T15 | Remove legacy user, doctor, and utility code | todo | T12, T13 |
 | T16 | Validated configuration and production defaults | todo | T01 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T13: Own-profile endpoint fix and photo removal
-- **Status:** partial · **Depends:** T01
-- **Goal:** Replace the broken `PUT /users/:id` (it always returns 403 because of the ObjectId vs string comparison) with `GET/PATCH /users/me`, which edits only name and phone. Remove patient photo upload (data minimization).
-- **Files:** `backend/routes/userRoutes.js`, `backend/controller/userController.js`, tests, `frontend/src/pages/Profile.jsx`, `api/usersApi.js`, `hooks/useUsers.js`, locales.
-- **Acceptance:** `PATCH /users/me {name?, phone?}` normalizes the phone, and any other field returns `VALIDATION_ERROR`. Passwords and emails are never changed here. `PUT /users/:id` and `/users/upload-user-image` are removed. The profile page has no photo upload.
 
 ---
 

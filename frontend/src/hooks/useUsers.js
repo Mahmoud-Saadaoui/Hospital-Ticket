@@ -11,9 +11,9 @@ import {
   getUsers,
   setStaffActive,
   setStaffPassword,
+  getMe,
+  updateMe,
   updateStaff,
-  updateUser,
-  uploadUserImage,
 } from "../api/usersApi";
 
 export const useUsers = () =>
@@ -29,14 +29,19 @@ export const useUser = (userId) =>
     enabled: Boolean(userId),
   });
 
-export const useUpdateUser = () => {
+export const useMe = () =>
+  useQuery({
+    queryKey: ["users", "me"],
+    queryFn: getMe,
+  });
+
+export const useUpdateMe = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ userId, payload }) => updateUser(userId, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["users", variables.userId] });
+    mutationFn: updateMe,
+    onSuccess: (response) => {
+      queryClient.setQueryData(["users", "me"], response);
     },
   });
 };
@@ -46,17 +51,6 @@ export const useDeleteUser = () => {
 
   return useMutation({
     mutationFn: deleteUser,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-};
-
-export const useUploadUserImage = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: uploadUserImage,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
     },

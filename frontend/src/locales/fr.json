@@ -52,11 +52,11 @@
     "phone": "Téléphone",
     "role": "Rôle",
     "patient": "Patient",
-    "password": "Mot de passe actuel",
     "editButton": "Modifier le profil",
     "changePassword": "Changer le mot de passe",
     "currentPassword": "Mot de passe actuel",
-    "newPassword": "Nouveau mot de passe"
+    "newPassword": "Nouveau mot de passe",
+    "saved": "Profil mis à jour."
   },
   "roles": {
     "admin": "Administrateur",

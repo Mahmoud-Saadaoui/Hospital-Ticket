@@ -52,11 +52,11 @@
     "phone": "الهاتف",
     "role": "الصفة",
     "patient": "مريض",
-    "password": "كلمة المرور الحالية",
     "editButton": "تعديل الملف الشخصي",
     "changePassword": "تغيير كلمة المرور",
     "currentPassword": "كلمة المرور الحالية",
-    "newPassword": "كلمة المرور الجديدة"
+    "newPassword": "كلمة المرور الجديدة",
+    "saved": "تم تحديث الملف الشخصي."
   },
   "roles": {
     "admin": "مسؤول",
