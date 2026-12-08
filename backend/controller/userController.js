@@ -15,7 +15,11 @@ const {
 } = require("../services/contactRegistryService");
 const staffService = require("../services/staffService");
 const { deactivateUser } = require("../services/userService");
-const { createPatientProfile } = require("../services/patientProfileService");
+const {
+  createPatientProfile,
+  searchPatientProfiles,
+  checkDuplicatePatientProfiles,
+} = require("../services/patientProfileService");
 
 const handleStaffError = (error, res, next) => {
   const statusByCode = {
@@ -330,7 +334,36 @@ const createPatientProfileController = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc Search patient profiles by name or phone (max 20, masked phone)
+ * @rout GET /users/patient-profiles?q=
+ * @access private (admin, staff; staff limited to profiles seen in scope)
+ */
+const searchPatientProfilesController = async (req, res) => {
+  const profiles = await searchPatientProfiles({ actor: req.user, q: req.query?.q });
+  return res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { profiles },
+  });
+};
+
+/**
+ * @desc Warn about existing profiles with the same phone or full name, before creation
+ * @rout POST /users/patient-profiles/check-duplicates
+ * @access private (admin, staff)
+ */
+const checkDuplicatesController = async (req, res) => {
+  const { firstName, lastName, phone } = req.body || {};
+  const possibleDuplicates = await checkDuplicatePatientProfiles({ firstName, lastName, phone });
+  return res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { possibleDuplicates },
+  });
+};
+
 module.exports = {
+  searchPatientProfilesController,
+  checkDuplicatesController,
   getAllUsers,
   getUser,
   updateUser,

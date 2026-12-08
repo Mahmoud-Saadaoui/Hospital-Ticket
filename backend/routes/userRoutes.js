@@ -30,9 +30,19 @@ router
   .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffPassword));
 router
   .route("/patient-profiles")
+  .get(
+    requireRole("admin", "staff"),
+    asyncHandler(userController.searchPatientProfilesController)
+  )
   .post(
     requireRole("admin", "staff"),
     asyncHandler(userController.createPatientProfileController)
+  );
+router
+  .route("/patient-profiles/check-duplicates")
+  .post(
+    requireRole("admin", "staff"),
+    asyncHandler(userController.checkDuplicatesController)
   );
 router
   .route("/patient-profiles/:id/link-user")

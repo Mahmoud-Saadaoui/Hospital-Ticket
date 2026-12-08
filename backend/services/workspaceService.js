@@ -211,4 +211,4 @@ const listWorkspace = async ({ actor, query }) => {
   };
 };
 
-module.exports = { listWorkspace, maskPhone, STATUSES, DEFAULT_LIMIT, MAX_LIMIT };
+module.exports = { listWorkspace, maskPhone, escapeRegex, STATUSES, DEFAULT_LIMIT, MAX_LIMIT };

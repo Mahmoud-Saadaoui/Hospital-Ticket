@@ -32,7 +32,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T07 | Patient "my appointments" | done | T02 |
 | T08 | Staff dashboard | done | T03, T06 |
 | T09 | Complete and follow-up UI | done | T05, T08 |
-| T10 | Walk-in reuses existing patients | partial | T02, T06 |
+| T10 | Walk-in reuses existing patients | done | T02, T06 |
 | T11 | Remove the in-person link workflow | todo | T10 |
 | T12 | Safe public doctor projection | partial | T01 |
 | T13 | Own-profile endpoint fix and photo removal | partial | T01 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T10: Walk-in reuses existing patients
-- **Status:** partial · **Depends:** T02, T06
-- **Goal:** Avoid duplicate profiles. Staff search first, then book for an existing profile or create a new one.
-- **Files:** `backend/routes/userRoutes.js` (`GET /users/patient-profiles?q=`), `backend/services/patientProfileService.js`, `backend/controller/walkInController.js`, `frontend/src/pages/WalkInPage.jsx`, `api/walkInApi.js`, `hooks/useWalkIn.js`, locales.
-- **Acceptance:** Search (name or phone, scoped to profiles the staff member has seen in scope, or all for admin) returns at most 20 results. `POST /appointment/walk-ins` accepts either `{patientProfileId}` or new patient fields. `POST /users/patient-profiles/check-duplicates` warns **before** creation, and the UI asks for confirmation. Past dates are rejected (`APPOINTMENT_DATE_IN_PAST`). Booking reuses `bookingService` (T02).
 
 ### T11: Remove the in-person link workflow
 - **Status:** todo · **Depends:** T10

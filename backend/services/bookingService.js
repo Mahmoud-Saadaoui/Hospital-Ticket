@@ -2,7 +2,10 @@ const mongoose = require("mongoose");
 const Appointment = require("../models/Appointment");
 const Doctor = require("../models/Doctor");
 const User = require("../models/User");
-const { resolveBookingPatientProfile } = require("./patientProfileService");
+const {
+  resolveBookingPatientProfile,
+  createPatientProfile,
+} = require("./patientProfileService");
 const { resolveUserScope } = require("./scopeService");
 const {
   sendAppointmentConfirmation,
@@ -77,6 +80,8 @@ const mapDuplicateKeyError = (error) => {
  * - patient: always books for their own profile; patientProfileId is refused.
  * - staff/admin: books for any profile (with or without a user account);
  *   staff only for doctors in their specialty scope.
+ * - staff/admin may pass `newPatient` instead of `patientProfileId`: the
+ *   profile is created in the same transaction as the appointment.
  * Only occupying appointments (booked, checked_in) count toward the
  * per-day duplicate rule and the doctor's daily capacity.
  */
@@ -85,6 +90,8 @@ const bookAppointment = async ({
   doctorId,
   appointmentDate,
   patientProfileId,
+  newPatient = null,
+  source = "online",
   barcodeData,
   locale = "fr",
   now = new Date(),
@@ -95,7 +102,8 @@ const bookAppointment = async ({
   const isStaff = roles.includes("staff");
   const isPatientActor = !isAdmin && !isStaff;
 
-  if (isPatientActor && patientProfileId !== undefined && patientProfileId !== null) {
+  const hasProfileId = patientProfileId !== undefined && patientProfileId !== null;
+  if (isPatientActor && (hasProfileId || newPatient)) {
     throw new BookingError(
       403,
       "PATIENT_PROFILE_NOT_ALLOWED",
@@ -125,15 +133,23 @@ const bookAppointment = async ({
       }
     }
 
-    try {
-      profile = await resolveBookingPatientProfile({
-        actorUserId: actor.userId,
-        roles,
-        clientPatientProfileId: patientProfileId,
+    if (newPatient) {
+      ({ profile } = await createPatientProfile({
+        ...newPatient,
+        source: "walk_in",
         session,
-      });
-    } catch (error) {
-      throw mapProfileError(error);
+      }));
+    } else {
+      try {
+        profile = await resolveBookingPatientProfile({
+          actorUserId: actor.userId,
+          roles,
+          clientPatientProfileId: patientProfileId,
+          session,
+        });
+      } catch (error) {
+        throw mapProfileError(error);
+      }
     }
 
     const existing = await Appointment.findOne({
@@ -174,7 +190,7 @@ const bookAppointment = async ({
           status: "booked",
           occupiesSlot: true,
           confirmationState: "normal",
-          source: "online",
+          source,
         },
       ],
       { session }

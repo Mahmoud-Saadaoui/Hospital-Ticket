@@ -1,7 +1,14 @@
 const mongoose = require("mongoose");
 const PatientProfile = require("../models/PatientProfile");
 const User = require("../models/User");
+const Appointment = require("../models/Appointment");
 const { normalizePhone } = require("../utils/normalizePhone");
+const { resolveUserScope } = require("./scopeService");
+const { maskPhone, escapeRegex } = require("./workspaceService");
+
+const SEARCH_LIMIT = 20;
+const MIN_QUERY_LENGTH = 2;
+const MAX_QUERY_LENGTH = 100;
 
 const splitName = (name = "") => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -74,6 +81,66 @@ const createPatientProfile = async ({
   return { profile, possibleDuplicates };
 };
 
+// Staff-facing view of a profile: name and masked phone only.
+const toProfileSummary = (profile) => ({
+  _id: profile._id,
+  firstName: profile.firstName,
+  lastName: profile.lastName || "",
+  phone: maskPhone(profile.phoneNormalized || profile.phone),
+  hasEmail: Boolean(profile.email),
+  hasAccount: Boolean(profile.userId),
+});
+
+const normalizeName = (firstName = "", lastName = "") =>
+  `${firstName} ${lastName}`.trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * Search profiles by name or phone, at most 20 results.
+ * Admins (and staff with all specialties) search every profile; other staff
+ * only profiles with an appointment in one of their specialties.
+ */
+const searchPatientProfiles = async ({ actor, q }) => {
+  const query = typeof q === "string" ? q.trim().slice(0, MAX_QUERY_LENGTH) : "";
+  if (query.length < MIN_QUERY_LENGTH) return [];
+
+  const or = [
+    { normalizedName: new RegExp(escapeRegex(query.toLowerCase().replace(/\s+/g, " "))) },
+  ];
+  const digits = query.replace(/\D/g, "");
+  if (digits.length >= 3) or.push({ phoneNormalized: new RegExp(escapeRegex(digits)) });
+
+  const filter = { $or: or };
+  const scope = await resolveUserScope(actor);
+  if (!scope.allSpecialties) {
+    const seenIds = await Appointment.distinct("patientProfileId", {
+      specialtyId: { $in: scope.specialtyIds },
+    });
+    filter._id = { $in: seenIds };
+  }
+
+  const profiles = await PatientProfile.find(filter)
+    .sort({ updatedAt: -1 })
+    .limit(SEARCH_LIMIT)
+    .select("firstName lastName phone phoneNormalized email userId")
+    .lean();
+  return profiles.map(toProfileSummary);
+};
+
+// Profiles with the same phone or the same full name, checked before creation.
+const checkDuplicatePatientProfiles = async ({ firstName, lastName, phone } = {}) => {
+  const or = [];
+  const normalizedPhone = typeof phone === "string" ? normalizePhone(phone) : null;
+  if (normalizedPhone) or.push({ phoneNormalized: normalizedPhone });
+  const name = normalizeName(String(firstName || ""), String(lastName || ""));
+  if (name) or.push({ normalizedName: name });
+  if (!or.length) return [];
+  const profiles = await PatientProfile.find({ $or: or })
+    .limit(SEARCH_LIMIT)
+    .select("firstName lastName phone phoneNormalized email userId")
+    .lean();
+  return profiles.map(toProfileSummary);
+};
+
 const resolveBookingPatientProfile = async ({
   actorUserId,
   roles = [],
@@ -112,4 +179,8 @@ module.exports = {
   findDuplicatePhoneProfiles,
   resolveBookingPatientProfile,
   createPatientProfile,
+  searchPatientProfiles,
+  checkDuplicatePatientProfiles,
+  toProfileSummary,
+  SEARCH_LIMIT,
 };

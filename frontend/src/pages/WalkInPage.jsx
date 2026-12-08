@@ -1,11 +1,39 @@
 import { useState } from "react";
-import { Button, Card, Text } from "@radix-ui/themes";
+import { Button, Card, Flex, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useSpecialties } from "../hooks/useSpecialties";
 import { useDoctorsBySpecialty } from "../hooks/useDoctors";
-import { useCreateWalkIn } from "../hooks/useWalkIn";
+import {
+  MIN_SEARCH_LENGTH,
+  useCheckPatientDuplicates,
+  useCreateWalkIn,
+  usePatientProfileSearch,
+} from "../hooks/useWalkIn";
 import useAuth from "../hooks/useAuth";
 import { getApiErrorMessage } from "../utils/apiError";
+
+const EMPTY_PATIENT = { firstName: "", lastName: "", phone: "", email: "" };
+
+const profileLabel = (profile) =>
+  [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+
+const ProfileRow = ({ profile, actionLabel, onAction }) => {
+  const { t } = useTranslation();
+  return (
+    <li className="walk-in-profile">
+      <Flex justify="between" align="center" gap="3" wrap="wrap">
+        <span>
+          <Text weight="bold">{profileLabel(profile)}</Text>
+          {profile.phone && <Text color="gray"> · <bdi dir="ltr">{profile.phone}</bdi></Text>}
+          {profile.hasAccount && <Text color="gray"> · {t("walkIn.hasAccount")}</Text>}
+        </span>
+        <Button type="button" variant="soft" onClick={() => onAction(profile)}>
+          {actionLabel}
+        </Button>
+      </Flex>
+    </li>
+  );
+};
 
 const WalkInPage = () => {
   const { t } = useTranslation();
@@ -18,67 +46,211 @@ const WalkInPage = () => {
     : specialties.filter((specialty) =>
         user?.specialtyIds?.includes(specialty._id)
       );
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    phone: "",
-    email: "",
-    specialtyId: "",
-    doctorId: "",
-    date: "",
-  });
-  const selectedSpecialty =
-    form.specialtyId || config?.defaultSpecialtyId || allowedSpecialties[0]?._id;
-  const doctorsQuery = useDoctorsBySpecialty(selectedSpecialty);
-  const createMutation = useCreateWalkIn();
-  const error = createMutation.error;
 
-  const update = (name, value) =>
-    setForm((current) => ({ ...current, [name]: value }));
+  const [searchInput, setSearchInput] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedProfile, setSelectedProfile] = useState(null);
+  const [isNewPatient, setIsNewPatient] = useState(false);
+  const [patient, setPatient] = useState(EMPTY_PATIENT);
+  const [duplicates, setDuplicates] = useState(null);
+  const [booking, setBooking] = useState({ specialtyId: "", doctorId: "", date: "" });
+
+  const selectedSpecialty =
+    booking.specialtyId || config?.defaultSpecialtyId || allowedSpecialties[0]?._id;
+  const doctorsQuery = useDoctorsBySpecialty(selectedSpecialty);
+  const searchQuery = usePatientProfileSearch(searchTerm);
+  const results = searchQuery.data?.data?.profiles || [];
+  const checkMutation = useCheckPatientDuplicates();
+  const createMutation = useCreateWalkIn();
+  const error = createMutation.error || checkMutation.error;
+
+  const updatePatient = (name, value) => {
+    setDuplicates(null);
+    setPatient((current) => ({ ...current, [name]: value }));
+  };
+  const updateBooking = (name, value) =>
+    setBooking((current) => ({ ...current, [name]: value }));
+
+  const selectProfile = (profile) => {
+    setSelectedProfile(profile);
+    setIsNewPatient(false);
+    setDuplicates(null);
+  };
+
+  const startNewPatient = () => {
+    setSelectedProfile(null);
+    setIsNewPatient(true);
+    setDuplicates(null);
+  };
+
+  const resetPatient = () => {
+    setSelectedProfile(null);
+    setIsNewPatient(false);
+    setPatient(EMPTY_PATIENT);
+    setDuplicates(null);
+  };
+
+  const book = async () => {
+    const appointmentDate = new Date(booking.date).toISOString();
+    const patientFields = selectedProfile
+      ? { patientProfileId: selectedProfile._id }
+      : patient;
+    await createMutation.mutateAsync({
+      ...patientFields,
+      doctorId: booking.doctorId,
+      appointmentDate,
+    });
+    resetPatient();
+  };
 
   const submit = async (event) => {
     event.preventDefault();
-    await createMutation.mutateAsync({
-      ...form,
-      specialtyId: undefined,
-      doctorId: form.doctorId,
-    });
+    createMutation.reset();
+    checkMutation.reset();
+    try {
+      if (isNewPatient && duplicates === null) {
+        const result = await checkMutation.mutateAsync(patient);
+        const found = result?.data?.possibleDuplicates || [];
+        setDuplicates(found);
+        if (found.length > 0) return;
+      }
+      await book();
+    } catch {
+      // The error is shown from the mutation state.
+    }
   };
+
+  const runSearch = (event) => {
+    event.preventDefault();
+    setSearchTerm(searchInput.trim());
+  };
+
+  const hasPatient = Boolean(selectedProfile) || isNewPatient;
+  const awaitingConfirmation = isNewPatient && duplicates?.length > 0;
 
   return (
     <section className="page-container">
       <h1>{t("walkIn.title")}</h1>
       <p>{t("walkIn.description")}</p>
-      <Card>
-        <form className="responsive-form" onSubmit={submit}>
-          <label>{t("walkIn.firstName")}<input required value={form.firstName} onChange={(e) => update("firstName", e.target.value)} /></label>
-          <label>{t("walkIn.lastName")}<input value={form.lastName} onChange={(e) => update("lastName", e.target.value)} /></label>
-          <label>{t("walkIn.phone")}<input value={form.phone} onChange={(e) => update("phone", e.target.value)} /></label>
-          <label>{t("walkIn.email")}<input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} /></label>
-          {config?.specialtyMode !== "single" && (
-            <label>{t("walkIn.specialty")}
-              <select value={selectedSpecialty || ""} onChange={(e) => update("specialtyId", e.target.value)} required>
-                {allowedSpecialties.map((specialty) => <option key={specialty._id} value={specialty._id}>{specialty.localizedName || specialty.name?.en}</option>)}
+
+      {!hasPatient && (
+        <Card>
+          <form className="responsive-form" onSubmit={runSearch} role="search">
+            <label>
+              {t("walkIn.searchLabel")}
+              <input
+                type="search"
+                value={searchInput}
+                placeholder={t("walkIn.searchPlaceholder")}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+            </label>
+            <Flex gap="3" wrap="wrap">
+              <Button type="submit" disabled={searchInput.trim().length < MIN_SEARCH_LENGTH}>
+                {t("walkIn.search")}
+              </Button>
+              <Button type="button" variant="outline" onClick={startNewPatient}>
+                {t("walkIn.newPatient")}
+              </Button>
+            </Flex>
+          </form>
+          {searchQuery.isError && (
+            <Text color="red" role="alert">
+              {getApiErrorMessage(searchQuery.error, t("common.error"), t)}
+            </Text>
+          )}
+          {searchQuery.isSuccess && results.length === 0 && (
+            <Text as="p">{t("walkIn.noResults")}</Text>
+          )}
+          {results.length > 0 && (
+            <ul className="walk-in-results" aria-label={t("walkIn.results")}>
+              {results.map((profile) => (
+                <ProfileRow
+                  key={profile._id}
+                  profile={profile}
+                  actionLabel={t("walkIn.select")}
+                  onAction={selectProfile}
+                />
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {hasPatient && (
+        <Card>
+          <form className="responsive-form" onSubmit={submit}>
+            {selectedProfile ? (
+              <Flex justify="between" align="center" gap="3" wrap="wrap">
+                <Text>
+                  {t("walkIn.selected")}: <Text weight="bold">{profileLabel(selectedProfile)}</Text>
+                </Text>
+                <Button type="button" variant="ghost" onClick={resetPatient}>
+                  {t("walkIn.change")}
+                </Button>
+              </Flex>
+            ) : (
+              <>
+                <Flex justify="end">
+                  <Button type="button" variant="ghost" onClick={resetPatient}>
+                    {t("walkIn.backToSearch")}
+                  </Button>
+                </Flex>
+                <label>{t("walkIn.firstName")}<input required value={patient.firstName} onChange={(e) => updatePatient("firstName", e.target.value)} /></label>
+                <label>{t("walkIn.lastName")}<input value={patient.lastName} onChange={(e) => updatePatient("lastName", e.target.value)} /></label>
+                <label>{t("walkIn.phone")}<input type="tel" dir="ltr" value={patient.phone} onChange={(e) => updatePatient("phone", e.target.value)} /></label>
+                <label>{t("walkIn.email")}<input type="email" dir="ltr" value={patient.email} onChange={(e) => updatePatient("email", e.target.value)} /></label>
+              </>
+            )}
+            {config?.specialtyMode !== "single" && (
+              <label>{t("walkIn.specialty")}
+                <select value={selectedSpecialty || ""} onChange={(e) => updateBooking("specialtyId", e.target.value)} required>
+                  {allowedSpecialties.map((specialty) => <option key={specialty._id} value={specialty._id}>{specialty.localizedName || specialty.name?.en}</option>)}
+                </select>
+              </label>
+            )}
+            <label>{t("walkIn.doctor")}
+              <select value={booking.doctorId} onChange={(e) => updateBooking("doctorId", e.target.value)} required>
+                <option value="">{t("walkIn.chooseDoctor")}</option>
+                {(doctorsQuery.data?.data?.doctors || []).map((doctor) => (
+                  <option key={doctor._id} value={doctor._id}>{doctor.fullName}</option>
+                ))}
               </select>
             </label>
-          )}
-          <label>{t("walkIn.doctor")}
-            <select value={form.doctorId} onChange={(e) => update("doctorId", e.target.value)} required>
-              <option value="">{t("walkIn.chooseDoctor")}</option>
-              {(doctorsQuery.data?.data?.doctors || []).map((doctor) => (
-                <option key={doctor._id} value={doctor._id}>{doctor.fullName}</option>
-              ))}
-            </select>
-          </label>
-          <label>{t("walkIn.date")}<input type="datetime-local" value={form.date} onChange={(e) => update("date", e.target.value)} required /></label>
-          <Button type="submit" disabled={createMutation.isPending}>{t("walkIn.book")}</Button>
-        </form>
-      </Card>
-      {error && <Text color="red" role="alert">{getApiErrorMessage(error, t("common.error"), t)}</Text>}
-      {createMutation.data?.data?.possibleDuplicates?.length > 0 && (
-        <Text color="orange">{t("walkIn.duplicateWarning")}</Text>
+            <label>{t("walkIn.date")}<input type="datetime-local" value={booking.date} onChange={(e) => updateBooking("date", e.target.value)} required /></label>
+
+            {awaitingConfirmation && (
+              <div role="alert" className="walk-in-duplicates">
+                <Text as="p" color="orange">{t("walkIn.duplicateWarning")}</Text>
+                <ul>
+                  {duplicates.map((profile) => (
+                    <ProfileRow
+                      key={profile._id}
+                      profile={profile}
+                      actionLabel={t("walkIn.useExisting")}
+                      onAction={selectProfile}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
+            <Button
+              type="submit"
+              color={awaitingConfirmation ? "orange" : undefined}
+              disabled={createMutation.isPending || checkMutation.isPending}
+            >
+              {awaitingConfirmation
+                ? t("walkIn.createAnyway")
+                : selectedProfile
+                  ? t("walkIn.bookExisting")
+                  : t("walkIn.book")}
+            </Button>
+          </form>
+        </Card>
       )}
-      {createMutation.data && <Text color="green">{t("walkIn.success")}</Text>}
+
+      {error && <Text color="red" role="alert">{getApiErrorMessage(error, t("common.error"), t)}</Text>}
+      {createMutation.isSuccess && <Text color="green" role="status">{t("walkIn.success")}</Text>}
     </section>
   );
 };
