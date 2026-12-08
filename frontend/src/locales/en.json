@@ -138,14 +138,6 @@
     "createAnyway": "Create anyway",
     "bookExisting": "Book"
   },
-  "patientLink": {
-    "title": "Link patient profile",
-    "warning": "Confirm the person's identity in person. Phone matching alone is not sufficient.",
-    "userId": "Account ID",
-    "attestation": "In-person verification attestation",
-    "confirm": "Confirm link",
-    "success": "The profile was linked to the account."
-  },
   "notFound": {
     "title": "404",
     "heading": "Page not found",

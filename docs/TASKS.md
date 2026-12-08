@@ -33,7 +33,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T08 | Staff dashboard | done | T03, T06 |
 | T09 | Complete and follow-up UI | done | T05, T08 |
 | T10 | Walk-in reuses existing patients | done | T02, T06 |
-| T11 | Remove the in-person link workflow | todo | T10 |
+| T11 | Remove the in-person link workflow | done | T10 |
 | T12 | Safe public doctor projection | partial | T01 |
 | T13 | Own-profile endpoint fix and photo removal | partial | T01 |
 | T14 | Single source of truth for Appointment fields; barcode images on demand | todo | T02, T05, T07, T10 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T11: Remove the in-person link workflow
-- **Status:** todo · **Depends:** T10
-- **Goal:** Delete the old TASK-33 code, which does not work and is no longer planned (PLAN §2.3).
-- **Files:** delete `backend/controller/patientLinkController.js`, `services/patientLinkService.js`, `models/IdentityLinkAudit.js`, `tests/task33.test.js`, the route in `userRoutes.js`, `frontend/src/pages/PatientProfileLinkPage.jsx`, `hooks/usePatientProfileLink.js`, the link functions in `api/patientProfilesApi.js`, the route in `routes.jsx`, and the locale keys.
-- **Acceptance:** No references remain (`grep -ri "link-user\|PatientProfileLink\|IdentityLinkAudit"` is empty). Suites are green.
 
 ### T12: Safe public doctor projection
 - **Status:** partial · **Depends:** T01

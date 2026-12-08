@@ -138,14 +138,6 @@
     "createAnyway": "Créer quand même",
     "bookExisting": "Réserver"
   },
-  "patientLink": {
-    "title": "Associer un profil patient",
-    "warning": "Confirmez l'identité en personne. Le téléphone seul ne suffit pas.",
-    "userId": "Identifiant du compte",
-    "attestation": "Attestation de vérification en personne",
-    "confirm": "Confirmer l'association",
-    "success": "Le profil a été associé au compte."
-  },
   "notFound": {
     "title": "404",
     "heading": "Page non trouvée",
