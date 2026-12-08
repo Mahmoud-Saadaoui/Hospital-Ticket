@@ -105,7 +105,8 @@
     "specialty": "Specialty",
     "phone": "Phone",
     "notFound": "Ticket not found.",
-    "notToday": "Appointment scheduled for {{date}}. Check-in is only possible on that day."
+    "notToday": "Appointment scheduled for {{date}}. Check-in is only possible on that day.",
+    "complete": "Complete visit"
   },
   "walkIn": {
     "title": "Walk-in patient",
@@ -368,6 +369,16 @@
     "checkedIn": "Patient checked in.",
     "cancelled": "Appointment cancelled.",
     "resent": "Ticket sent by email.",
-    "empty": "No appointments match these filters."
+    "empty": "No appointments match these filters.",
+    "complete": "Complete",
+    "completed": "Visit completed."
+  },
+  "complete": {
+    "title": "Complete this visit?",
+    "bookFollowUp": "Book a follow-up",
+    "submit": "Complete",
+    "followUpBookedTitle": "Visit completed, follow-up booked",
+    "followUpTicket": "Follow-up ticket",
+    "done": "Done"
   }
 }

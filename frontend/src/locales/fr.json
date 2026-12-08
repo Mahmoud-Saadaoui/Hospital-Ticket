@@ -105,7 +105,8 @@
     "specialty": "Spécialité",
     "phone": "Téléphone",
     "notFound": "Ticket introuvable.",
-    "notToday": "Rendez-vous prévu le {{date}}. L'enregistrement n'est possible que ce jour-là."
+    "notToday": "Rendez-vous prévu le {{date}}. L'enregistrement n'est possible que ce jour-là.",
+    "complete": "Terminer la consultation"
   },
   "walkIn": {
     "title": "Patient sans compte",
@@ -368,6 +369,16 @@
     "checkedIn": "Arrivée du patient enregistrée.",
     "cancelled": "Rendez-vous annulé.",
     "resent": "Ticket envoyé par e-mail.",
-    "empty": "Aucun rendez-vous ne correspond à ces filtres."
+    "empty": "Aucun rendez-vous ne correspond à ces filtres.",
+    "complete": "Terminer",
+    "completed": "Consultation terminée."
+  },
+  "complete": {
+    "title": "Terminer cette consultation ?",
+    "bookFollowUp": "Programmer un rendez-vous de suivi",
+    "submit": "Terminer",
+    "followUpBookedTitle": "Consultation terminée, suivi programmé",
+    "followUpTicket": "Ticket de suivi",
+    "done": "Fermer"
   }
 }

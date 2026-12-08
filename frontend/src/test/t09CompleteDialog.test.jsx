@@ -1,0 +1,212 @@
+import i18next from "i18next";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import ar from "../locales/ar.json";
+import en from "../locales/en.json";
+import fr from "../locales/fr.json";
+
+const mocks = vi.hoisted(() => ({
+  complete: vi.fn(),
+  print: vi.fn(),
+  resend: vi.fn(),
+  resolve: vi.fn(),
+  completeState: { isError: false, error: null },
+  doctorsFor: vi.fn(),
+}));
+
+vi.mock("../hooks/useWorkspace", () => ({
+  useWorkspace: () => ({
+    isLoading: false,
+    isError: false,
+    isSuccess: true,
+    data: {
+      data: {
+        items: [
+          {
+            _id: "a1",
+            appointmentDate: new Date().toISOString(),
+            status: "checked_in",
+            barcode: "HOSP-1",
+            patient: { name: "Karim Ben Ali" },
+            doctor: { _id: "d1", fullName: "Dr Amal" },
+            specialty: { _id: "s1", key: "cardio", name: { en: "Cardiology" } },
+          },
+          {
+            _id: "a2",
+            appointmentDate: new Date().toISOString(),
+            status: "booked",
+            barcode: "HOSP-2",
+            patient: { name: "Leila Trabelsi" },
+            doctor: { _id: "d1", fullName: "Dr Amal" },
+            specialty: { _id: "s1", key: "cardio", name: { en: "Cardiology" } },
+          },
+        ],
+        counts: {},
+        pagination: { page: 1, totalPages: 1 },
+      },
+    },
+  }),
+}));
+vi.mock("../hooks/useAuth", () => ({
+  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, isAdmin: false, isStaff: true }),
+}));
+vi.mock("../hooks/useSpecialties", () => ({
+  useSpecialties: () => ({
+    data: { data: { specialties: [{ _id: "s1", key: "cardio", name: { en: "Cardiology" } }], config: { specialtyMode: "multi" } } },
+  }),
+}));
+vi.mock("../hooks/useDoctors", () => ({
+  useDoctorsBySpecialty: (id) => {
+    mocks.doctorsFor(id);
+    return {
+      data: id
+        ? { data: { doctors: [{ _id: "d1", fullName: "Dr Amal" }, { _id: "d2", fullName: "Dr Sami" }] } }
+        : undefined,
+    };
+  },
+}));
+vi.mock("../hooks/useScan", () => ({
+  useCheckInAppointment: () => ({ mutateAsync: vi.fn(), reset: vi.fn() }),
+  useResolveScan: () => ({ mutateAsync: mocks.resolve, reset: vi.fn(), error: null }),
+}));
+vi.mock("../hooks/useAppointments", () => ({
+  useCancelAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCompleteAppointment: () => ({
+    mutateAsync: mocks.complete,
+    reset: vi.fn(),
+    isPending: false,
+    ...mocks.completeState,
+  }),
+}));
+vi.mock("../hooks/usePrint", () => ({ usePrintAppointment: () => ({ mutateAsync: mocks.print }) }));
+vi.mock("../hooks/useTicket", () => ({ useResendTicket: () => ({ mutateAsync: mocks.resend }) }));
+
+const { default: StaffDashboardPage } = await import("../pages/StaffDashboardPage");
+const { default: StaffScannerPage } = await import("../pages/StaffScannerPage");
+
+const renderWith = async (ui, language = "en") => {
+  const i18n = i18next.createInstance();
+  await i18n.init({
+    lng: language,
+    fallbackLng: "en",
+    resources: { en: { translation: en }, fr: { translation: fr }, ar: { translation: ar } },
+    interpolation: { escapeValue: false },
+  });
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </I18nextProvider>
+  );
+};
+
+const rowOf = (name) => within(screen.getByRole("table")).getByText(name).closest("tr");
+const openDialog = async () => {
+  await renderWith(<StaffDashboardPage />);
+  fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.complete }));
+  return screen.getByRole("dialog");
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.completeState = { isError: false, error: null };
+  vi.spyOn(window, "print").mockImplementation(() => {});
+});
+
+describe("T09 complete and follow-up dialog", () => {
+  it("offers Complete only on checked-in rows", async () => {
+    await renderWith(<StaffDashboardPage />);
+    expect(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.complete })).toBeInTheDocument();
+    expect(within(rowOf("Leila Trabelsi")).queryByRole("button", { name: en.workspace.complete })).toBeNull();
+  });
+
+  it("completes without a follow-up and closes", async () => {
+    mocks.complete.mockResolvedValue({ data: { appointment: { id: "a1", status: "completed" }, followUp: null } });
+    const dialog = await openDialog();
+    expect(within(dialog).getByText("Karim Ben Ali")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: en.complete.submit }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.complete).toHaveBeenCalledWith({ appointmentId: "a1", followUp: null });
+    expect(screen.getByText(en.workspace.completed)).toBeInTheDocument();
+  });
+
+  it("books a follow-up with a doctor in scope and a slot, then prints and resends its ticket", async () => {
+    mocks.complete.mockResolvedValue({
+      data: {
+        appointment: { id: "a1", status: "completed" },
+        followUp: { id: "f1", status: "booked", doctorId: "d2", appointmentDate: "2099-01-02T08:00:00.000Z" },
+      },
+    });
+    mocks.print.mockResolvedValue({ data: { print: { barcodeToken: "HOSP-F1", patient: { name: "Karim" } } } });
+    mocks.resend.mockResolvedValue({});
+    const dialog = await openDialog();
+
+    fireEvent.click(within(dialog).getByLabelText(en.complete.bookFollowUp));
+    const submit = within(dialog).getByRole("button", { name: en.complete.submit });
+    expect(mocks.doctorsFor).toHaveBeenCalledWith("s1");
+    const doctor = within(dialog).getByLabelText(en.workspace.doctor);
+    expect(doctor).toHaveValue("d1");
+    fireEvent.change(doctor, { target: { value: "d2" } });
+    fireEvent.change(within(dialog).getByLabelText(en.appointment.date), { target: { value: "2099-01-02" } });
+    expect(submit).toBeDisabled();
+    const slots = within(within(dialog).getByRole("group", { name: en.appointment.time })).getAllByRole("button");
+    fireEvent.click(slots[0]);
+    fireEvent.click(submit);
+
+    await screen.findByText(en.complete.followUpBookedTitle);
+    const [payload] = mocks.complete.mock.calls[0];
+    expect(payload.appointmentId).toBe("a1");
+    expect(payload.followUp.doctorId).toBe("d2");
+    expect(payload.followUp.date).toBe("2099-01-02T07:00:00.000Z");
+    expect(within(screen.getByRole("dialog")).getByText("Dr Sami")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.print }));
+    await waitFor(() => expect(mocks.print).toHaveBeenCalledWith({ appointmentId: "f1", reason: "Follow-up print" }));
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.resend }));
+    await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith("f1"));
+    expect(await screen.findByText(en.workspace.resent)).toBeInTheDocument();
+  });
+
+  it("shows a translated error when the follow-up slot is taken", async () => {
+    mocks.completeState = {
+      isError: true,
+      error: { response: { data: { status: "fail", data: { code: "FOLLOW_UP_SLOT_BOOKED", title: "raw" } } } },
+    };
+    const dialog = await openDialog();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(en.errors.followUpSlotBooked);
+    expect(within(dialog).queryByText("raw")).toBeNull();
+  });
+
+  it("renders in Arabic", async () => {
+    await renderWith(<StaffDashboardPage />, "ar");
+    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: ar.workspace.complete }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(ar.complete.title)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(ar.complete.bookFollowUp)).toBeInTheDocument();
+  });
+
+  it("opens the dialog from a checked-in scan result", async () => {
+    mocks.resolve.mockResolvedValue({
+      data: {
+        appointment: {
+          appointmentId: "a1",
+          status: "checked_in",
+          appointmentDate: new Date().toISOString(),
+          patient: { name: "Karim Ben Ali", phone: "*****678" },
+          doctor: { id: "d1", name: "Dr Amal", specialty: "s1" },
+        },
+      },
+    });
+    mocks.complete.mockResolvedValue({ data: { appointment: { id: "a1", status: "completed" }, followUp: null } });
+    await renderWith(<StaffScannerPage />);
+    fireEvent.change(screen.getByLabelText(en.scanner.barcode), { target: { value: "HOSP-1" } });
+    fireEvent.click(screen.getByRole("button", { name: en.scanner.resolve }));
+    fireEvent.click(await screen.findByRole("button", { name: en.scanner.complete }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: en.complete.submit }));
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith({ appointmentId: "a1", followUp: null }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: en.scanner.complete })).toBeNull());
+    expect(screen.getByText(en.appointment.status.completed)).toBeInTheDocument();
+  });
+});

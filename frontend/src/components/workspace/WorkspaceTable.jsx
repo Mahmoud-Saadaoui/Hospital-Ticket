@@ -69,6 +69,11 @@ function WorkspaceTable({ appointments, showSpecialty, timeOnly, pendingId, onAc
                         {t("workspace.checkIn")}
                       </Button>
                     )}
+                    {actions.complete && (
+                      <Button size="1" disabled={busy} onClick={act("complete")}>
+                        {t("workspace.complete")}
+                      </Button>
+                    )}
                     {actions.print && (
                       <Button size="1" variant="soft" disabled={busy} onClick={act("print")}>
                         {t("workspace.print")}

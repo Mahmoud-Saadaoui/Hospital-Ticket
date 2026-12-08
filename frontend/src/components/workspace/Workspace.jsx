@@ -14,6 +14,7 @@ import { getApiErrorMessage } from "../../utils/apiError";
 import { getClinicDateKey } from "../../utils/date";
 import Pagination from "../common/Pagination";
 import CancelAppointmentDialog from "./CancelAppointmentDialog";
+import CompleteDialog from "./CompleteDialog";
 import PrintableTicket from "./PrintableTicket";
 import WorkspaceFilters from "./WorkspaceFilters";
 import WorkspaceStatusTabs from "./WorkspaceStatusTabs";
@@ -40,6 +41,7 @@ function Workspace() {
   });
   const [page, setPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [completeTarget, setCompleteTarget] = useState(null);
   const [notice, setNotice] = useState(null);
   const [pendingId, setPendingId] = useState(null);
   const [printPayload, setPrintPayload] = useState(null);
@@ -97,6 +99,16 @@ function Workspace() {
     if (type === "cancel") {
       setNotice(null);
       setCancelTarget(appointment);
+      return null;
+    }
+    if (type === "complete") {
+      setNotice(null);
+      setCompleteTarget({
+        id: appointment._id,
+        patientName: appointment.patient?.name,
+        doctorId: appointment.doctor?._id,
+        specialtyId: appointment.specialty?._id,
+      });
       return null;
     }
     if (type === "checkIn") {
@@ -208,6 +220,13 @@ function Workspace() {
           setNotice(null);
         }}
       />
+      {completeTarget && (
+        <CompleteDialog
+          appointment={completeTarget}
+          onCompleted={() => setNotice({ color: "green", text: t("workspace.completed") })}
+          onClose={() => setCompleteTarget(null)}
+        />
+      )}
       <PrintableTicket payload={printPayload} />
     </div>
   );

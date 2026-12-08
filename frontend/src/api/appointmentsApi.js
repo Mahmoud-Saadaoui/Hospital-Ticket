@@ -36,3 +36,12 @@ export const cancelAppointment = async (input) => {
 
   return response.data;
 };
+
+// Completes a checked-in visit; followUp = { doctorId, date } books the next one.
+export const completeAppointment = async ({ appointmentId, followUp }) => {
+  const response = await axiosInstance.post(
+    `/appointment/${appointmentId}/complete`,
+    followUp ? { followUp } : {}
+  );
+  return response.data;
+};

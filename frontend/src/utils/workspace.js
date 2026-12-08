@@ -16,4 +16,5 @@ export const getRowActions = (appointment, now = new Date()) => ({
   cancel: CANCELLABLE.has(appointment.status),
   print: PRINTABLE.has(appointment.status),
   resend: appointment.status === "booked",
+  complete: appointment.status === "checked_in",
 });

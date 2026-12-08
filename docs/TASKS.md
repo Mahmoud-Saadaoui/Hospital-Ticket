@@ -31,7 +31,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T06 | Workspace API (staff and admin lists) | done | T02 |
 | T07 | Patient "my appointments" | done | T02 |
 | T08 | Staff dashboard | done | T03, T06 |
-| T09 | Complete and follow-up UI | partial | T05, T08 |
+| T09 | Complete and follow-up UI | done | T05, T08 |
 | T10 | Walk-in reuses existing patients | partial | T02, T06 |
 | T11 | Remove the in-person link workflow | todo | T10 |
 | T12 | Safe public doctor projection | partial | T01 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T09: Complete and follow-up UI
-- **Status:** partial · **Depends:** T05, T08
-- **Goal:** Staff complete a visit and book the follow-up in one dialog, from the dashboard row or the scan result.
-- **Files:** `frontend/src/components/workspace/CompleteDialog.jsx`, `api/`, `hooks/`, `StaffScannerPage.jsx`, locales.
-- **Acceptance:** The dialog has "Complete" plus an optional "Book follow-up" (doctor in scope, date, slot). After success it shows the follow-up ticket with print and resend buttons. Errors are translated. Until T34 delivers availability, slots come from the existing generator.
 
 ### T10: Walk-in reuses existing patients
 - **Status:** partial · **Depends:** T02, T06

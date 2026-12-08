@@ -9,6 +9,7 @@ import { getStatusColor } from "../utils/appointmentStatus";
 import { formatDate, formatDateTime, getClinicDateKey } from "../utils/date";
 import { getSpecialtyDisplayName } from "../utils/specialtyUi";
 import CameraScanner from "../components/scanner/CameraScanner";
+import CompleteDialog from "../components/workspace/CompleteDialog";
 import {
   isCameraScannerEnabled,
   normalizeScannerInput,
@@ -35,6 +36,7 @@ const StaffScannerPage = () => {
   const checkInMutation = useCheckInAppointment();
   const printMutation = usePrintAppointment();
   const [printPayload, setPrintPayload] = useState(null);
+  const [completeOpen, setCompleteOpen] = useState(false);
   const specialtiesQuery = useSpecialties(undefined, false);
   const specialties = specialtiesQuery.data?.data?.specialties || [];
   const error = resolveMutation.error || checkInMutation.error;
@@ -193,11 +195,33 @@ const StaffScannerPage = () => {
                   </Callout.Text>
                 </Callout.Root>
               ))}
+            {appointment.status === "checked_in" && (
+              <Button type="button" onClick={() => setCompleteOpen(true)}>
+                {t("scanner.complete")}
+              </Button>
+            )}
             <Button type="button" variant="soft" onClick={printTicket}>
               {t("scanner.print")}
             </Button>
           </Flex>
         </Card>
+      )}
+      {completeOpen && appointment && (
+        <CompleteDialog
+          appointment={{
+            id: appointment.appointmentId,
+            patientName: appointment.patient?.name,
+            doctorId: appointment.doctor?.id ? String(appointment.doctor.id) : "",
+            specialtyId: appointment.doctor?.specialty ? String(appointment.doctor.specialty) : "",
+          }}
+          onCompleted={() =>
+            setAppointment((current) => (current ? { ...current, status: "completed" } : current))
+          }
+          onClose={() => {
+            setCompleteOpen(false);
+            readyForNextScan();
+          }}
+        />
       )}
       {printPayload && (
         <section className="thermal-ticket" aria-label={t("scanner.printableTicket")}>
