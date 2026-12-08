@@ -18,10 +18,10 @@ const doctorSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    // Optional directory contact. Uniqueness is enforced by ContactRegistry and
+    // by the partial unique indexes below (only when the value is present).
     email: {
       type: String,
-      required: true,
-      unique: true,
       lowercase: true,
       trim: true,
     },
@@ -32,9 +32,7 @@ const doctorSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: true,
       trim: true,
-      unique: true,
     },
     phoneNormalized: {
       type: String,
@@ -52,17 +50,28 @@ const doctorSchema = new mongoose.Schema(
     status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
     suspendedAt: { type: Date, default: null },
     suspensionReason: { type: String, trim: true, default: null },
-    patients: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-      },
-    ],
   },
   {
     timestamps: true,
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
+  }
+);
+
+doctorSchema.index(
+  { email: 1 },
+  {
+    name: "doctor_email_unique_when_present",
+    unique: true,
+    partialFilterExpression: { email: { $type: "string" } },
+  }
+);
+doctorSchema.index(
+  { phone: 1 },
+  {
+    name: "doctor_phone_unique_when_present",
+    unique: true,
+    partialFilterExpression: { phone: { $type: "string" } },
   }
 );
 

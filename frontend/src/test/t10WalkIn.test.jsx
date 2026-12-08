@@ -40,7 +40,7 @@ vi.mock("../hooks/useSpecialties", () => ({
   }),
 }));
 vi.mock("../hooks/useDoctors", () => ({
-  useDoctorsBySpecialty: () => ({ data: { data: { doctors: [{ _id: "d1", fullName: "Dr Amal" }] } } }),
+  useDoctorsBySpecialty: () => ({ data: { data: { doctors: [{ id: "d1", fullName: "Dr Amal" }] } } }),
 }));
 
 const { default: WalkInPage } = await import("../pages/WalkInPage");

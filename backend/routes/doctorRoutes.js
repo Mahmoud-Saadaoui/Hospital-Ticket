@@ -37,10 +37,6 @@ router
     }),
     asyncHandler(doctorController.getDoctorPatients)
   );
-router.route("/getSpecialties").get(asyncHandler(doctorController.getSpecialties));
-router
-  .route("/specialty/:specialty")
-  .get(asyncHandler(doctorController.getDoctorsBySpecialty));
 router
   .route("/doctors/:id/")
   .put(
@@ -81,5 +77,10 @@ router
     validateImageFile,
     asyncHandler(doctorController.profilePhotoUpload)
   );
+
+// Public directory (safe projection). Declared last so "/:id" never shadows
+// the static admin paths above.
+router.get("/", asyncHandler(doctorController.listPublicDoctors));
+router.get("/:id", validateObjectId, asyncHandler(doctorController.getPublicDoctor));
 
 module.exports = router;

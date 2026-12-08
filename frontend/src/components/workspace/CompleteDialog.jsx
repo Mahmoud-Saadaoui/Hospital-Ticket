@@ -98,7 +98,7 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
   };
 
   const followUpDoctorName =
-    doctors.find((doctor) => String(doctor._id) === String(followUp?.doctorId))?.fullName || "—";
+    doctors.find((doctor) => String(doctor.id) === String(followUp?.doctorId))?.fullName || "—";
   const followUpIncomplete = withFollowUp && (!selectedDoctorId || !slot);
 
   return (
@@ -161,7 +161,7 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
                   >
                     <option value="">{t("walkIn.chooseDoctor")}</option>
                     {doctors.map((doctor) => (
-                      <option key={doctor._id} value={doctor._id}>
+                      <option key={doctor.id} value={doctor.id}>
                         {doctor.fullName}
                       </option>
                     ))}

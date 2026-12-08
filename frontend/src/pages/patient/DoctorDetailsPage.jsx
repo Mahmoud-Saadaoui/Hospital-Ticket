@@ -1,13 +1,24 @@
 import { Avatar, Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AppointmentBookingForm from "../../components/appointments/AppointmentBookingForm";
+import LoadingState from "../../components/common/LoadingState";
+import { usePublicDoctor } from "../../hooks/useDoctors";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 
 const DoctorDetailsPage = () => {
   const { t, i18n } = useTranslation();
+  const { id } = useParams();
   const location = useLocation();
-  const doctor = location.state?.doctor;
+  const stateDoctor = location.state?.doctor;
+  const doctorQuery = usePublicDoctor(id, {
+    initialDoctor: stateDoctor?.id === id ? stateDoctor : undefined,
+  });
+  const doctor = doctorQuery.data?.data?.doctor;
+
+  if (doctorQuery.isLoading) {
+    return <LoadingState />;
+  }
 
   if (!doctor) {
     return (
@@ -56,7 +67,7 @@ const DoctorDetailsPage = () => {
                   {doctor.fullName}
                 </Heading>
                 <Text color="gray">
-                  {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
+                  {getSpecialtyDisplayName(doctor.specialty, i18n.language)}
                 </Text>
               </Flex>
             </Flex>
@@ -64,7 +75,7 @@ const DoctorDetailsPage = () => {
           </Flex>
         </Card>
 
-        <AppointmentBookingForm doctorId={doctor._id} />
+        <AppointmentBookingForm doctorId={doctor.id} />
       </Flex>
     </Container>
   );

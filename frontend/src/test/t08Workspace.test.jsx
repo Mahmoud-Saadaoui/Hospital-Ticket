@@ -24,7 +24,7 @@ vi.mock("../hooks/useAuth", () => ({
 vi.mock("../hooks/useSpecialties", () => ({ useSpecialties: () => mocks.specialties }));
 vi.mock("../hooks/useDoctors", () => ({
   useDoctorsBySpecialty: (id) => ({
-    data: id ? { data: { doctors: [{ _id: "d1", fullName: "Dr Amal" }] } } : undefined,
+    data: id ? { data: { doctors: [{ id: "d1", fullName: "Dr Amal" }] } } : undefined,
   }),
 }));
 vi.mock("../hooks/useScan", () => ({

@@ -213,7 +213,7 @@ const WalkInPage = () => {
               <select value={booking.doctorId} onChange={(e) => updateBooking("doctorId", e.target.value)} required>
                 <option value="">{t("walkIn.chooseDoctor")}</option>
                 {(doctorsQuery.data?.data?.doctors || []).map((doctor) => (
-                  <option key={doctor._id} value={doctor._id}>{doctor.fullName}</option>
+                  <option key={doctor.id} value={doctor.id}>{doctor.fullName}</option>
                 ))}
               </select>
             </label>

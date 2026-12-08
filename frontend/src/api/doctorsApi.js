@@ -1,23 +1,19 @@
 import axiosInstance from "./axiosInstance";
 
-export const getSpecialties = async () => {
-  const response = await axiosInstance.get("/doctor/getSpecialties", {
+// Public directory: active doctors only, safe projection
+// ({ id, fullName, specialty: { id, name }, bio, profilePhoto: { url }, status }).
+export const getPublicDoctors = async ({ specialtyId, page = 1, limit = 10 } = {}) => {
+  const response = await axiosInstance.get("/doctor", {
     skipAuth: true,
+    params: { specialtyId: specialtyId || undefined, page, limit },
   });
   return response.data;
 };
 
-export const getDoctorsBySpecialty = async (
-  specialtyId,
-  { page = 1, limit = 10 } = {}
-) => {
-  const response = await axiosInstance.get(
-    `/doctor/specialty/${encodeURIComponent(specialtyId)}`,
-    {
-      skipAuth: true,
-      params: { page, limit },
-    }
-  );
+export const getPublicDoctor = async (doctorId) => {
+  const response = await axiosInstance.get(`/doctor/${encodeURIComponent(doctorId)}`, {
+    skipAuth: true,
+  });
   return response.data;
 };
 

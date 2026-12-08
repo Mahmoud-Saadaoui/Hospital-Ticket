@@ -62,7 +62,7 @@ vi.mock("../hooks/useDoctors", () => ({
     mocks.doctorsFor(id);
     return {
       data: id
-        ? { data: { doctors: [{ _id: "d1", fullName: "Dr Amal" }, { _id: "d2", fullName: "Dr Sami" }] } }
+        ? { data: { doctors: [{ id: "d1", fullName: "Dr Amal" }, { id: "d2", fullName: "Dr Sami" }] } }
         : undefined,
     };
   },

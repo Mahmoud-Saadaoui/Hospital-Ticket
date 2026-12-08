@@ -25,7 +25,6 @@ describe("TASK-20 derived doctor patients", () => {
       specialty: specialty.name.en,
       email: `doctor-${new mongoose.Types.ObjectId()}@example.com`,
       phone: `+216${String(Date.now()).slice(-8)}`,
-      patients: [],
     });
     assignedStaff = {
       roles: ["staff"],
@@ -78,7 +77,7 @@ describe("TASK-20 derived doctor patients", () => {
       actor: { roles: ["admin"] },
     });
     expect(patients.map(({ _id }) => String(_id))).toEqual([String(first._id)]);
-    expect((await Doctor.findById(doctor._id)).patients).toHaveLength(0);
+    expect((await Doctor.findById(doctor._id).lean()).patients).toBeUndefined();
   });
 
   it("allows assigned staff and rejects staff outside the doctor's specialty", async () => {

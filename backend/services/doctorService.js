@@ -1,5 +1,7 @@
 const Doctor = require("../models/Doctor");
 const Appointment = require("../models/Appointment");
+const Specialty = require("../models/Specialty");
+const mongoose = require("mongoose");
 const { notificationService } = require("./notifications/notificationService");
 
 const doctorNotFound = () => {
@@ -80,4 +82,107 @@ const deleteDoctor = async (doctorId, { DoctorModel = Doctor, AppointmentModel =
   return doctor;
 };
 
-module.exports = { suspendDoctor, reactivateDoctor, deleteDoctor };
+const PUBLIC_PAGE_LIMIT_DEFAULT = 10;
+const PUBLIC_PAGE_LIMIT_MAX = 50;
+
+/**
+ * Safe public projection: an allowlist. Contacts, suspension details and any
+ * internal field never leave the server through a public endpoint.
+ */
+const toPublicDoctor = (doctor, specialty) => ({
+  id: String(doctor._id),
+  fullName: doctor.fullName,
+  specialty: specialty
+    ? { id: String(specialty._id), name: specialty.name }
+    : null,
+  bio: doctor.bio || "",
+  profilePhoto: { url: doctor.profilePhoto?.url || "" },
+  status: doctor.status,
+});
+
+const invalidRequest = (message) => {
+  const error = new Error(message);
+  error.code = "VALIDATION_ERROR";
+  return error;
+};
+
+const parsePositiveInt = (value, fallback) => {
+  if (value === undefined || value === "") return fallback;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const activeSpecialtiesById = async (filter = {}) => {
+  const specialties = await Specialty.find({ ...filter, active: { $ne: false } })
+    .select("_id name")
+    .lean();
+  return new Map(specialties.map((specialty) => [String(specialty._id), specialty]));
+};
+
+// Active doctors of active specialties only, optionally filtered by specialty.
+const listPublicDoctors = async ({ specialtyId, page, limit } = {}) => {
+  const specialtyFilter = {};
+  if (specialtyId !== undefined && specialtyId !== "") {
+    if (typeof specialtyId !== "string" || !mongoose.Types.ObjectId.isValid(specialtyId)) {
+      throw invalidRequest("Invalid specialtyId");
+    }
+    specialtyFilter._id = specialtyId;
+  }
+
+  const currentPage = parsePositiveInt(page, 1);
+  const pageLimit = Math.min(
+    parsePositiveInt(limit, PUBLIC_PAGE_LIMIT_DEFAULT),
+    PUBLIC_PAGE_LIMIT_MAX
+  );
+
+  const specialties = await activeSpecialtiesById(specialtyFilter);
+  const filter = {
+    status: "active",
+    specialtyId: { $in: [...specialties.keys()] },
+  };
+
+  const [doctors, total] = await Promise.all([
+    Doctor.find(filter)
+      .select("fullName specialtyId bio profilePhoto status")
+      .sort({ fullName: 1, _id: 1 })
+      .skip((currentPage - 1) * pageLimit)
+      .limit(pageLimit)
+      .lean(),
+    Doctor.countDocuments(filter),
+  ]);
+
+  return {
+    doctors: doctors.map((doctor) =>
+      toPublicDoctor(doctor, specialties.get(String(doctor.specialtyId)))
+    ),
+    pagination: {
+      page: currentPage,
+      limit: pageLimit,
+      total,
+      pages: Math.ceil(total / pageLimit),
+      hasNextPage: currentPage * pageLimit < total,
+      hasPreviousPage: currentPage > 1,
+    },
+  };
+};
+
+// A suspended doctor, or one whose specialty is inactive, is not public.
+const getPublicDoctor = async (doctorId) => {
+  const doctor = await Doctor.findOne({ _id: doctorId, status: "active" })
+    .select("fullName specialtyId bio profilePhoto status")
+    .lean();
+  if (!doctor) throw doctorNotFound();
+  const specialties = await activeSpecialtiesById({ _id: doctor.specialtyId });
+  const specialty = specialties.get(String(doctor.specialtyId));
+  if (!specialty) throw doctorNotFound();
+  return toPublicDoctor(doctor, specialty);
+};
+
+module.exports = {
+  suspendDoctor,
+  reactivateDoctor,
+  deleteDoctor,
+  toPublicDoctor,
+  listPublicDoctors,
+  getPublicDoctor,
+};

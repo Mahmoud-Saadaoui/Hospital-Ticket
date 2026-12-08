@@ -7,21 +7,30 @@ import {
 import {
   createDoctor,
   deleteDoctor,
-    getDoctorPatients,
-    getDoctors,
-    getDoctorsBySpecialty,
-    reactivateDoctor,
-    suspendDoctor,
-    uploadDoctorImage,
+  getDoctorPatients,
+  getDoctors,
+  getPublicDoctor,
+  getPublicDoctors,
+  reactivateDoctor,
+  suspendDoctor,
+  uploadDoctorImage,
   updateDoctor,
 } from "../api/doctorsApi";
 
 export const useDoctorsBySpecialty = (specialtyId, page = 1, limit = 10) =>
   useQuery({
-    queryKey: ["doctors", "by-specialty", specialtyId, { page, limit }],
-    queryFn: () => getDoctorsBySpecialty(specialtyId, { page, limit }),
+    queryKey: ["doctors", "public", specialtyId, { page, limit }],
+    queryFn: () => getPublicDoctors({ specialtyId, page, limit }),
     enabled: Boolean(specialtyId),
     placeholderData: keepPreviousData,
+  });
+
+export const usePublicDoctor = (doctorId, { initialDoctor } = {}) =>
+  useQuery({
+    queryKey: ["doctors", "public", "detail", doctorId],
+    queryFn: () => getPublicDoctor(doctorId),
+    enabled: Boolean(doctorId),
+    initialData: initialDoctor ? { data: { doctor: initialDoctor } } : undefined,
   });
 
 export const useDoctors = (page = 1, limit = 10) =>

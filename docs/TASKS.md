@@ -34,7 +34,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T09 | Complete and follow-up UI | done | T05, T08 |
 | T10 | Walk-in reuses existing patients | done | T02, T06 |
 | T11 | Remove the in-person link workflow | done | T10 |
-| T12 | Safe public doctor projection | partial | T01 |
+| T12 | Safe public doctor projection | done | T01 |
 | T13 | Own-profile endpoint fix and photo removal | partial | T01 |
 | T14 | Single source of truth for Appointment fields; barcode images on demand | todo | T02, T05, T07, T10 |
 | T15 | Remove legacy user, doctor, and utility code | todo | T12, T13 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T12: Safe public doctor projection
-- **Status:** partial · **Depends:** T01
-- **Goal:** Public endpoints must not expose doctor contacts or patient lists. Remove `Doctor.patients`.
-- **Files:** `backend/models/Doctor.js`, `backend/controller/doctorController.js`, `backend/routes/doctorRoutes.js`, `backend/services/doctorService.js`, tests, `frontend/src/api/doctorsApi.js`, `hooks/useDoctors.js`, doctor pages.
-- **Acceptance:** New public `GET /doctor?specialtyId=&page=` and `GET /doctor/:id` return only `id, fullName, specialty {id,name}, bio, profilePhoto.url, status`. `/doctor/getSpecialties` and `/doctor/specialty/:specialty` are removed and the frontend is migrated. The `patients` field is removed. Doctor `email` and `phone` become optional (unique when present, through ContactRegistry). A test asserts no `email`, `phone`, or `patients` in public responses.
 
 ### T13: Own-profile endpoint fix and photo removal
 - **Status:** partial · **Depends:** T01

@@ -46,12 +46,23 @@ const buildPagination = (page, limit, total) => ({
   hasPreviousPage: page > 1,
 });
 
-// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
-const fail = (res, status, title, code) =>
-  res.status(status).json({
-    status: httpStatusText.FAIL,
-    data: { title, code },
-  });
+const { fail } = require("../utils/apiError");
+
+const isBlank = (value) =>
+  value === undefined || value === null || (typeof value === "string" && !value.trim());
+
+// Optional contacts: blank means "none". Returns { value } or { error }.
+const readOptionalEmail = (raw) => {
+  if (isBlank(raw)) return { value: null };
+  if (typeof raw !== "string") return { error: "VALIDATION_ERROR" };
+  return { value: raw.trim().toLowerCase() };
+};
+
+const readOptionalPhone = (raw, country) => {
+  if (isBlank(raw)) return { value: null };
+  const phone = normalizePhone(raw, country || DEFAULT_PHONE_COUNTRY);
+  return phone ? { value: phone } : { error: "INVALID_PHONE" };
+};
 
 const sendDoctorConflict = (res, field) =>
   field === "email"
@@ -130,30 +141,34 @@ const createDoctor = async (req, res, next) => {
     }
 
     const { fullName, specialty, specialtyId, bio } = req.body;
-    const email =
-      typeof req.body.email === "string"
-        ? req.body.email.trim().toLowerCase()
-        : "";
 
-    if (!fullName || !email || !req.body.phone || (!specialty && !specialtyId)) {
+    if (!fullName || (!specialty && !specialtyId)) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
     }
 
-    const phone = normalizePhone(
-      req.body.phone,
-      req.body.country || DEFAULT_PHONE_COUNTRY
-    );
-    if (!phone) {
-      return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
+    const emailInput = readOptionalEmail(req.body.email);
+    if (emailInput.error) {
+      return fail(res, 400, "Invalid email", emailInput.error);
     }
+    const phoneInput = readOptionalPhone(req.body.phone, req.body.country);
+    if (phoneInput.error) {
+      return fail(res, 400, "Invalid phone format", phoneInput.error);
+    }
+    const email = emailInput.value;
+    const phone = phoneInput.value;
 
     const selectedSpecialty = await resolveActiveSpecialty(specialtyId || specialty);
 
-    const existingDoctor = await Doctor.findOne({ $or: [{ email }, { phone }] });
+    const contactFilters = [];
+    if (email) contactFilters.push({ email });
+    if (phone) contactFilters.push({ phone });
+    const existingDoctor = contactFilters.length
+      ? await Doctor.findOne({ $or: contactFilters })
+      : null;
     if (existingDoctor) {
       return sendDoctorConflict(
         res,
-        existingDoctor.email === email ? "email" : "phone"
+        email && existingDoctor.email === email ? "email" : "phone"
       );
     }
 
@@ -165,8 +180,8 @@ const createDoctor = async (req, res, next) => {
         [
           {
             fullName,
-            email,
-            phone,
+            ...(email ? { email } : {}),
+            ...(phone ? { phone } : {}),
             bio,
             specialtyId: selectedSpecialty._id,
             specialty: selectedSpecialty.name.en,
@@ -280,67 +295,41 @@ const getDoctorPatients = async (req, res) => {
 };
 
 /**
- *
- * @desc Get Doctors specialties
- * @rout /doctor/doctors/specialty/:specialty
- * @method Get
- * @access public
+ * @desc Public doctor directory (active doctors of active specialties)
+ * @route GET /doctor?specialtyId=&page=&limit=
+ * @access public, safe projection only
  */
-
-const getDoctorsBySpecialty = async (req, res) => {
+const listPublicDoctors = async (req, res) => {
   try {
-    const { specialty } = req.params;
-    const selectedSpecialty = await resolveActiveSpecialty(decodeURIComponent(specialty));
-    const specialtyFilter = { specialtyId: selectedSpecialty._id };
-    const { page, limit, skip } = getPagination(req);
-    const [doctors, total] = await Promise.all([
-      Doctor.find({ ...specialtyFilter, status: { $ne: "suspended" } })
-        .populate("specialtyId")
-        .sort({ fullName: 1 })
-        .skip(skip)
-        .limit(limit),
-      Doctor.countDocuments({ ...specialtyFilter, status: { $ne: "suspended" } }),
-    ]);
-
-    res.status(200).json({
-      status: httpStatusText.SUCCESS,
-      data: {
-        doctors,
-        pagination: buildPagination(page, limit, total),
-      },
+    const data = await doctorService.listPublicDoctors({
+      specialtyId: req.query.specialtyId,
+      page: req.query.page,
+      limit: req.query.limit,
     });
-  } catch (err) {
-    if (err.code === "SPECIALTY_NOT_FOUND") {
-      return fail(res, 404, err.message, err.code);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+  } catch (error) {
+    if (error.code === "VALIDATION_ERROR") {
+      return fail(res, 400, error.message, error.code);
     }
-    if (err.code === "SPECIALTY_INACTIVE") {
-      return fail(res, 400, err.message, err.code);
-    }
-    return fail(res, 500, "Unable to fetch doctors", "INTERNAL_SERVER_ERROR");
+    throw error;
   }
 };
+
 /**
- *
- * @desc Get Doctors By Specialty
- * @rout /doctor/doctors?specialty="specialty-Name"
- * @method Get
- * @access public
+ * @desc Public doctor detail
+ * @route GET /doctor/:id
+ * @access public, safe projection only
  */
-
-const getSpecialties = async (req, res) => {
-    const specialties = await Doctor.find({ specialtyId: { $exists: true } })
-      .populate("specialtyId")
-      .distinct("specialtyId");
-  if (!specialties.length) {
-    return fail(res, 404, "Add specialty first", "NO_SPECIALTIES");
+const getPublicDoctor = async (req, res) => {
+  try {
+    const doctor = await doctorService.getPublicDoctor(req.params.id);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { doctor } });
+  } catch (error) {
+    if (error.code === "DOCTOR_NOT_FOUND") {
+      return fail(res, 404, error.message, error.code);
+    }
+    throw error;
   }
-
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-        specialties: specialties.map(String),
-    },
-  });
 };
 
 /**
@@ -379,26 +368,21 @@ const updateDoctor = async (req, res, next) => {
       updates.specialty = selectedSpecialty.name.en;
     }
 
+    // Contacts are optional: an empty value removes them.
     if (req.body.email !== undefined) {
-      const email =
-        typeof req.body.email === "string"
-          ? req.body.email.trim().toLowerCase()
-          : "";
-      if (!email) {
-        return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+      const emailInput = readOptionalEmail(req.body.email);
+      if (emailInput.error) {
+        return fail(res, 400, "Invalid email", emailInput.error);
       }
-      updates.email = email;
+      updates.email = emailInput.value;
     }
 
     if (req.body.phone !== undefined) {
-      const phone = normalizePhone(
-        req.body.phone,
-        req.body.country || DEFAULT_PHONE_COUNTRY
-      );
-      if (!phone) {
-        return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
+      const phoneInput = readOptionalPhone(req.body.phone, req.body.country);
+      if (phoneInput.error) {
+        return fail(res, 400, "Invalid phone format", phoneInput.error);
       }
-      updates.phone = phone;
+      updates.phone = phoneInput.value;
     }
 
     // Doublons : on exclut le médecin qu'on est en train de modifier
@@ -578,8 +562,8 @@ module.exports = {
   getAllDoctor,
   getDoctorById,
   getDoctorPatients,
-  getDoctorsBySpecialty,
-  getSpecialties,
+  listPublicDoctors,
+  getPublicDoctor,
   updateDoctor,
   deleteDoctor,
   suspendDoctor,
