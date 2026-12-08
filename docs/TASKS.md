@@ -30,7 +30,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T05 | Completion and follow-up API | done | T02, T03 |
 | T06 | Workspace API (staff and admin lists) | done | T02 |
 | T07 | Patient "my appointments" | done | T02 |
-| T08 | Staff dashboard | partial | T03, T06 |
+| T08 | Staff dashboard | done | T03, T06 |
 | T09 | Complete and follow-up UI | partial | T05, T08 |
 | T10 | Walk-in reuses existing patients | partial | T02, T06 |
 | T11 | Remove the in-person link workflow | todo | T10 |
@@ -81,12 +81,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase A: Finish partial work (first)
-
-### T08: Staff dashboard
-- **Status:** partial · **Depends:** T03, T06
-- **Goal:** A real working dashboard for staff and admin.
-- **Files:** `frontend/src/pages/StaffDashboardPage.jsx`, new `components/workspace/*`, `api/`, `hooks/useWorkspace.js`, `pages/admin/AdminAppointmentsPage.jsx` (reuse the same components), locales.
-- **Acceptance:** A date picker (default today) shows counts by status and a list filtered by status, doctor, and specialty, with search. Row actions: check-in, cancel (with reason), print, resend ticket. Links lead to the scanner and walk-in pages. The specialty filter is hidden in `single` mode. The page works in RTL.
 
 ### T09: Complete and follow-up UI
 - **Status:** partial · **Depends:** T05, T08

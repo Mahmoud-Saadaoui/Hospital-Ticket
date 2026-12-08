@@ -1,0 +1,230 @@
+import i18next from "i18next";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import ar from "../locales/ar.json";
+import en from "../locales/en.json";
+import fr from "../locales/fr.json";
+import { getClinicDateKey } from "../utils/date";
+
+const mocks = vi.hoisted(() => ({
+  workspace: vi.fn(),
+  specialties: null,
+  checkIn: vi.fn(),
+  cancel: vi.fn(),
+  print: vi.fn(),
+  resend: vi.fn(),
+}));
+
+vi.mock("../hooks/useWorkspace", () => ({ useWorkspace: (params) => mocks.workspace(params) }));
+vi.mock("../hooks/useAuth", () => ({
+  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, isAdmin: false, isStaff: true }),
+}));
+vi.mock("../hooks/useSpecialties", () => ({ useSpecialties: () => mocks.specialties }));
+vi.mock("../hooks/useDoctors", () => ({
+  useDoctorsBySpecialty: (id) => ({
+    data: id ? { data: { doctors: [{ _id: "d1", fullName: "Dr Amal" }] } } : undefined,
+  }),
+}));
+vi.mock("../hooks/useScan", () => ({
+  useCheckInAppointment: () => ({ mutateAsync: mocks.checkIn }),
+}));
+vi.mock("../hooks/useAppointments", () => ({
+  useCancelAppointment: () => ({ mutateAsync: mocks.cancel, isPending: false }),
+}));
+vi.mock("../hooks/usePrint", () => ({ usePrintAppointment: () => ({ mutateAsync: mocks.print }) }));
+vi.mock("../hooks/useTicket", () => ({ useResendTicket: () => ({ mutateAsync: mocks.resend }) }));
+
+const { default: StaffDashboardPage } = await import("../pages/StaffDashboardPage");
+
+const specialty = { _id: "s1", key: "cardio", name: { fr: "Cardiologie", en: "Cardiology", ar: "أمراض القلب" } };
+const specialtiesWith = (mode) => ({
+  data: {
+    data: {
+      specialties: [specialty, { _id: "s2", key: "derma", name: { en: "Dermatology" } }],
+      config: { specialtyMode: mode, defaultSpecialtyId: "s1" },
+    },
+  },
+});
+
+const todayAt = () => new Date().toISOString();
+const rows = [
+  {
+    _id: "a1",
+    appointmentDate: todayAt(),
+    status: "booked",
+    barcode: "HOSP-1",
+    patient: { name: "Karim Ben Ali", phone: "*****678" },
+    doctor: { _id: "d1", fullName: "Dr Amal" },
+    specialty,
+  },
+  {
+    _id: "a2",
+    appointmentDate: "2099-01-02T08:00:00.000Z",
+    status: "booked",
+    barcode: "HOSP-2",
+    patient: { name: "Leila Trabelsi", phone: null },
+    doctor: { _id: "d1", fullName: "Dr Amal" },
+    specialty,
+  },
+  {
+    _id: "a3",
+    appointmentDate: todayAt(),
+    status: "cancelled",
+    barcode: "HOSP-3",
+    patient: { name: "Nour Haddad" },
+    doctor: { _id: "d1", fullName: "Dr Amal" },
+    specialty,
+  },
+];
+const counts = { booked: 2, checked_in: 0, completed: 0, cancelled: 1, no_show: 0, total: 3 };
+
+const renderPage = async (language = "en") => {
+  const i18n = i18next.createInstance();
+  await i18n.init({
+    lng: language,
+    fallbackLng: "en",
+    resources: { en: { translation: en }, fr: { translation: fr }, ar: { translation: ar } },
+    interpolation: { escapeValue: false },
+  });
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter>
+        <StaffDashboardPage />
+      </MemoryRouter>
+    </I18nextProvider>
+  );
+};
+
+const lastParams = () => mocks.workspace.mock.calls.at(-1)[0];
+const rowOf = (name) => within(screen.getByRole("table")).getByText(name).closest("tr");
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.specialties = specialtiesWith("multi");
+  mocks.workspace.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    isSuccess: true,
+    data: { data: { items: rows, counts, pagination: { page: 1, limit: 50, total: 3, totalPages: 1 } } },
+  });
+});
+
+describe("T08 staff dashboard", () => {
+  it("defaults to today, shows counts by status, rows and links to scanner and walk-in", async () => {
+    await renderPage();
+    expect(lastParams()).toMatchObject({ date: getClinicDateKey(new Date()), status: "", page: 1 });
+    const tabs = screen.getByRole("group", { name: en.workspace.statusFilter });
+    expect(within(tabs).getByRole("button", { name: `${en.workspace.allStatuses} 3` })).toBeInTheDocument();
+    expect(within(tabs).getByRole("button", { name: `${en.appointment.status.booked} 2` })).toBeInTheDocument();
+    expect(screen.getByText("Karim Ben Ali")).toBeInTheDocument();
+    expect(screen.getByText("*****678")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: en.scanner.open })).toHaveAttribute("href", "/staff/scanner");
+    expect(screen.getByRole("link", { name: en.walkIn.open })).toHaveAttribute("href", "/staff/walk-ins");
+  });
+
+  it("filters by status, specialty, doctor, date and search", async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: `${en.appointment.status.cancelled} 1` }));
+    expect(lastParams()).toMatchObject({ status: "cancelled" });
+
+    fireEvent.change(screen.getByLabelText(en.workspace.specialty), { target: { value: "s1" } });
+    expect(lastParams()).toMatchObject({ specialtyId: "s1", doctorId: "" });
+    fireEvent.change(screen.getByLabelText(en.workspace.doctor), { target: { value: "d1" } });
+    expect(lastParams()).toMatchObject({ doctorId: "d1" });
+
+    fireEvent.change(screen.getByLabelText(en.workspace.date), { target: { value: "2026-12-01" } });
+    expect(lastParams()).toMatchObject({ date: "2026-12-01" });
+
+    fireEvent.change(screen.getByPlaceholderText(en.workspace.searchPlaceholder), {
+      target: { value: " Karim " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.searchSubmit }));
+    expect(lastParams()).toMatchObject({ q: "Karim", page: 1 });
+  });
+
+  it("lists only the staff member's specialties and hides the filter in single mode", async () => {
+    const { unmount } = await renderPage();
+    const select = screen.getByLabelText(en.workspace.specialty);
+    expect(within(select).queryByText("Dermatology")).toBeNull();
+    expect(within(select).getByText("Cardiology")).toBeInTheDocument();
+    unmount();
+
+    mocks.specialties = specialtiesWith("single");
+    await renderPage();
+    expect(screen.queryByLabelText(en.workspace.specialty)).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: en.doctor.specialty })).toBeNull();
+    expect(screen.getByLabelText(en.workspace.doctor)).not.toBeDisabled();
+  });
+
+  it("offers check-in only for today's booked rows and no actions on cancelled rows", async () => {
+    mocks.checkIn.mockResolvedValue({});
+    await renderPage();
+    const today = rowOf("Karim Ben Ali");
+    expect(within(rowOf("Leila Trabelsi")).queryByRole("button", { name: en.workspace.checkIn })).toBeNull();
+    expect(within(rowOf("Leila Trabelsi")).getByRole("button", { name: en.workspace.resend })).toBeInTheDocument();
+    expect(within(rowOf("Nour Haddad")).queryAllByRole("button")).toHaveLength(0);
+
+    fireEvent.click(within(today).getByRole("button", { name: en.workspace.checkIn }));
+    await waitFor(() => expect(mocks.checkIn).toHaveBeenCalledWith({ appointmentId: "a1" }));
+    expect(await screen.findByText(en.workspace.checkedIn)).toBeInTheDocument();
+  });
+
+  it("cancels with a required reason and shows API errors in the dialog", async () => {
+    mocks.cancel.mockRejectedValueOnce({
+      response: { status: 409, data: { data: { code: "ALREADY_CANCELLED" } } },
+    });
+    mocks.cancel.mockResolvedValueOnce({});
+    await renderPage();
+    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.cancel }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: en.workspace.confirmCancel });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(within(dialog).getByLabelText(en.workspace.cancelReason), {
+      target: { value: "Doctor absent" },
+    });
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByText(en.errors.alreadyCancelled)).toBeInTheDocument();
+
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(mocks.cancel).toHaveBeenLastCalledWith({ appointmentId: "a1", reason: "Doctor absent" })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText(en.workspace.cancelled)).toBeInTheDocument();
+  });
+
+  it("prints a ticket and resends it by email", async () => {
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
+    mocks.print.mockResolvedValue({
+      data: { print: { patient: { name: "Karim Ben Ali" }, doctor: { name: "Dr Amal" }, barcodeToken: "HOSP-1" } },
+    });
+    mocks.resend.mockResolvedValue({});
+    await renderPage();
+    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.print }));
+    await waitFor(() => expect(mocks.print).toHaveBeenCalledWith(expect.objectContaining({ appointmentId: "a1" })));
+    expect(await screen.findByLabelText(en.scanner.printableTicket)).toBeInTheDocument();
+    await waitFor(() => expect(printSpy).toHaveBeenCalled());
+
+    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.resend }));
+    await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith("a1"));
+    expect(await screen.findByText(en.workspace.resent)).toBeInTheDocument();
+    printSpy.mockRestore();
+  });
+
+  it("shows the empty state and renders in Arabic", async () => {
+    mocks.workspace.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: { data: { items: [], counts: { total: 0 }, pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } } },
+    });
+    await renderPage("ar");
+    expect(screen.getByText(ar.workspace.empty)).toBeInTheDocument();
+    expect(screen.getByLabelText(ar.workspace.date)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `${ar.workspace.allStatuses} 0` })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+});

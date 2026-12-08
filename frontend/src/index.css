@@ -802,3 +802,36 @@ select:focus-visible {
   margin-inline-start: 0;
   font-weight: 500;
 }
+
+.workspace {
+  display: grid;
+  gap: 1rem;
+}
+
+.workspace-filters .form-field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.workspace-filters input[type="date"],
+.workspace-filters select {
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.45rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.workspace-filters__search {
+  flex: 1 1 16rem;
+}
+
+.workspace-count {
+  margin-inline-start: 0.35rem;
+  font-weight: 700;
+}
+
+.workspace-phone {
+  color: var(--color-text-muted);
+}

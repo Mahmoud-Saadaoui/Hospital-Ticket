@@ -1,6 +1,7 @@
 import i18next from "i18next";
 import { render, screen, within } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import ar from "../locales/ar.json";
 import en from "../locales/en.json";
@@ -8,9 +9,19 @@ import fr from "../locales/fr.json";
 
 const mocks = vi.hoisted(() => ({ query: null }));
 
-vi.mock("../hooks/useAppointments", () => ({
-  useAllAppointments: () => mocks.query,
+// T08: the admin page renders the shared workspace.
+vi.mock("../hooks/useWorkspace", () => ({ useWorkspace: () => mocks.query }));
+vi.mock("../hooks/useAuth", () => ({ default: () => ({ user: { name: "Admin" }, isAdmin: true }) }));
+vi.mock("../hooks/useSpecialties", () => ({
+  useSpecialties: () => ({ data: { data: { specialties: [], config: { specialtyMode: "multi" } } } }),
 }));
+vi.mock("../hooks/useDoctors", () => ({ useDoctorsBySpecialty: () => ({}) }));
+vi.mock("../hooks/useScan", () => ({ useCheckInAppointment: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("../hooks/useAppointments", () => ({
+  useCancelAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock("../hooks/usePrint", () => ({ usePrintAppointment: () => ({ mutateAsync: vi.fn() }) }));
+vi.mock("../hooks/useTicket", () => ({ useResendTicket: () => ({ mutateAsync: vi.fn() }) }));
 
 const { default: AdminAppointmentsPage } = await import("../pages/admin/AdminAppointmentsPage");
 
@@ -34,7 +45,9 @@ const renderIn = async (language = "en") => {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <AdminAppointmentsPage />
+      <MemoryRouter>
+        <AdminAppointmentsPage />
+      </MemoryRouter>
     </I18nextProvider>
   );
 };
@@ -45,18 +58,19 @@ describe("L04 admin appointment list", () => {
     ["fr", "Pédiatrie"],
     ["ar", "طب الأطفال"],
   ])("shows patient, doctor, localized specialty, status and code in %s", async (language, specialty) => {
-    mocks.query = { isLoading: false, isError: false, data: { data: { appointments: [appointment] } } };
+    mocks.query = { isLoading: false, isError: false, isSuccess: true, data: { data: { items: [appointment], counts: {} } } };
     await renderIn(language);
     const dict = { en, fr, ar }[language];
 
     const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
     expect(headers).toEqual([
-      dict.admin.appointmentDateTime,
+      dict.workspace.time,
       dict.admin.appointmentPatient,
       dict.admin.appointmentDoctor,
       dict.doctor.specialty,
       dict.appointment.status.label,
       dict.admin.appointmentCode,
+      dict.workspace.actions,
     ]);
     const row = screen.getAllByRole("row")[1];
     expect(within(row).getByText("Karim Ben Ali")).toBeInTheDocument();
@@ -67,9 +81,9 @@ describe("L04 admin appointment list", () => {
   });
 
   it("shows the empty state, not an error, for an empty list", async () => {
-    mocks.query = { isLoading: false, isError: false, data: { data: { appointments: [] } } };
+    mocks.query = { isLoading: false, isError: false, isSuccess: true, data: { data: { items: [], counts: {} } } };
     await renderIn("en");
-    expect(screen.getByText(en.admin.noAppointments)).toBeInTheDocument();
+    expect(screen.getByText(en.workspace.empty)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
   });
