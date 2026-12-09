@@ -199,7 +199,7 @@
     "invalidPhone": "Invalid phone number. Use the international format (e.g. +216 22 123 456).",
     "invalidAppointmentDate": "Invalid appointment date.",
     "appointmentDateInPast": "The appointment must be set for a future date.",
-    "invalidAppointmentSlot": "Appointments are available every 30 minutes, from 8am to 4pm.",
+    "slotNotAvailable": "This slot is no longer available. Choose another one.",
     "noAppointments": "No appointments found.",
     "appointmentNotFound": "Appointment not found.",
     "cannotCancelAppointment": "You cannot cancel this appointment.",
@@ -294,7 +294,6 @@
     "noAppointments": "You have no appointments.",
     "invalidTime": "Choose a slot between 08:00 and 15:30.",
     "alreadyBooked": "You already have a ticket for this doctor.",
-    "fullyBooked": "All tickets for today are booked.",
     "booked": "This slot is already booked.",
     "resendTicket": "Resend ticket",
     "status": {

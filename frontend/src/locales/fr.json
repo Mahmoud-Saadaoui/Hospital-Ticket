@@ -199,7 +199,7 @@
     "invalidPhone": "Numéro de téléphone invalide. Utilisez le format international (ex : +216 22 123 456).",
     "invalidAppointmentDate": "Date de rendez-vous invalide.",
     "appointmentDateInPast": "Le rendez-vous doit être fixé à une date future.",
-    "invalidAppointmentSlot": "Les rendez-vous sont disponibles toutes les 30 minutes, de 8h à 16h.",
+    "slotNotAvailable": "Ce créneau n'est plus disponible. Choisissez-en un autre.",
     "noAppointments": "Aucun rendez-vous trouvé.",
     "appointmentNotFound": "Rendez-vous introuvable.",
     "cannotCancelAppointment": "Vous ne pouvez pas annuler ce rendez-vous.",
@@ -294,7 +294,6 @@
     "noAppointments": "Vous n'avez aucun rendez-vous.",
     "invalidTime": "Choisissez un créneau entre 08:00 et 15:30.",
     "alreadyBooked": "Vous avez déjà un ticket pour ce médecin.",
-    "fullyBooked": "Tous les tickets du jour sont réservés.",
     "booked": "Ce créneau est déjà réservé.",
     "resendTicket": "Renvoyer le ticket",
     "status": {

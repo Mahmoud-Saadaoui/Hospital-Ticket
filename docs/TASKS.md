@@ -55,7 +55,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T30 | Doctor weekly schedule and absences | done | T28 |
 | T31 | Admin UI for doctor schedule and absences | done | T30 |
 | T32 | Availability service and endpoint | done | T30 |
-| T33 | Every booking path enforces availability without double booking | todo | T14, T32 |
+| T33 | Every booking path enforces availability without double booking | done | T14, T32 |
 | T34 | Availability-driven booking UI | todo | T33 |
 | T35 | Email verification | todo | T17, T27 |
 | T36 | Forgot and reset password (patients and admins) | todo | T35 |
@@ -93,11 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T33: Every booking path enforces availability without double booking
-- **Status:** todo · **Depends:** T14, T32
-- **Files:** `backend/services/bookingService.js` (used by online, walk-in, and follow-up bookings), new `models/DoctorDayLock.js`, `Appointment.durationMinutes`, `utils/timezone.js` (`isValidClinicSlot` removed), tests.
-- **Acceptance:** A slot not returned by availability is rejected (`SLOT_NOT_AVAILABLE`). The transaction uses `withTransaction` and bumps `DoctorDayLock` first. Concurrency tests: 20 parallel bookings for the same slot give exactly one 201. Parallel bookings with different durations produce no overlapping occupying appointments. The fixed cap of 16 is gone.
 
 ### T34: Availability-driven booking UI
 - **Status:** todo · **Depends:** T33

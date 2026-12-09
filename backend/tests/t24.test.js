@@ -9,7 +9,6 @@ const {
   clinicLocalToUtc,
   getClinicDateKey,
   getClinicDayBounds,
-  isValidClinicSlot,
 } = require("../utils/timezone");
 const {
   getClinicTimezone,
@@ -42,9 +41,6 @@ describe("T24 timezone helpers take the timezone as an argument", () => {
     expect(winter.toISOString()).toBe("2030-03-09T14:00:00.000Z");
     expect(summer.toISOString()).toBe("2030-03-11T13:00:00.000Z");
     expect(fallBack.toISOString()).toBe("2030-11-03T14:00:00.000Z");
-    expect(isValidClinicSlot(summer, NY)).toBe(true);
-    // 07:30Z is 03:30 in New York: outside clinic hours.
-    expect(isValidClinicSlot(new Date("2030-03-11T07:30:00.000Z"), NY)).toBe(false);
   });
 
   it("refuses to run without a timezone", () => {
@@ -59,17 +55,17 @@ describe("T24 ClinicConfig timezone", () => {
     expect(await getClinicTimezone()).toBe(NY);
   });
 
-  it("derives clinicLocalDateKey and validates slots in the configured zone", async () => {
+  it("derives clinicLocalDateKey in the configured zone", async () => {
     await ClinicConfig.create({ timezone: NY });
-    // 2099-01-02 23:00 in New York is 2099-01-03T04:00Z: a Tunis-invalid hour.
-    const late = new Date("2099-01-03T04:00:00.000Z");
-    const bad = new Appointment({
-      barcodeToken: "t24-bad",
+    // 2099-01-02 23:00 in New York is 2099-01-03T04:00Z.
+    const late = new Appointment({
+      barcodeToken: "t24-late",
       doctorId: new mongoose.Types.ObjectId(),
       patientProfileId: new mongoose.Types.ObjectId(),
-      appointmentDateUtc: late,
+      appointmentDateUtc: new Date("2099-01-03T04:00:00.000Z"),
     });
-    await expect(bad.validate()).rejects.toThrow();
+    await late.validate();
+    expect(late.clinicLocalDateKey).toBe("2099-01-02");
 
     // 09:00 New York (EST) on 2099-01-02 is 14:00Z.
     const ok = new Appointment({

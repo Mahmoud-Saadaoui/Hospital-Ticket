@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
-const { isValidClinicSlot, getClinicDateKey } = require("../utils/timezone");
+const { getClinicDateKey } = require("../utils/timezone");
 const { getClinicTimezone } = require("../services/clinicConfigService");
+const { CLINIC_SLOT_DURATION_MINUTES } = require("../config/clinic");
 
 const { ObjectId } = mongoose.Schema.Types;
 const actorRef = { type: ObjectId, ref: "User", default: null };
@@ -13,14 +14,10 @@ const appointmentSchema = new mongoose.Schema({
   specialtyId: { type: ObjectId, ref: "Specialty", default: null },
   patientProfileId: { type: ObjectId, ref: "PatientProfile", required: true },
   bookedByUserId: actorRef,
-  appointmentDateUtc: {
-    type: Date,
-    required: true,
-    validate: {
-      validator: async (date) => isValidClinicSlot(date, await getClinicTimezone()),
-      message: "Appointments are only available every half hour from 8am",
-    },
-  },
+  // Slot validity is checked against availability by services/bookingService.js (T33).
+  appointmentDateUtc: { type: Date, required: true },
+  // Length of the slot when booked; the appointment occupies [start, start + duration).
+  durationMinutes: { type: Number, min: 1, default: CLINIC_SLOT_DURATION_MINUTES },
   clinicLocalDateKey: { type: String, required: true },
   status: {
     type: String,

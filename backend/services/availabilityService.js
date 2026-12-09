@@ -18,7 +18,7 @@ const { ClinicConfigError } = require("./clinicConfigService");
 const { isValidDateKey } = require("./clinicScheduleService");
 
 // T32 (PLAN §5): the one place that computes a doctor's free slots. The
-// availability API uses it, and every booking path will (T33).
+// availability API and every booking path (services/bookingService.js) use it.
 
 const MAX_RANGE_DAYS = 31;
 const MINUTE_MS = 60 * 1000;
@@ -146,9 +146,10 @@ const parseRange = ({ from, to }) => {
   return dateKeysBetween(from, to);
 };
 
-// GET /doctor/:id/availability?from=&to= (clinic-local date keys, inclusive).
-// A suspended doctor or an inactive specialty has no slots.
-const getDoctorAvailability = async ({ doctorId, from, to, now = new Date(), session = null }) => {
+// Free slots of a doctor over clinic-local date keys (inclusive), plus the slot
+// length they were sliced with. A suspended doctor or an inactive specialty
+// has no slots. Pass `session` to read inside a booking transaction.
+const computeDoctorAvailability = async ({ doctorId, from, to, now = new Date(), session = null }) => {
   const dateKeys = parseRange({ from, to });
 
   const doctor = await Doctor.findById(doctorId)
@@ -157,7 +158,7 @@ const getDoctorAvailability = async ({ doctorId, from, to, now = new Date(), ses
     .lean();
   if (!doctor) throw new ClinicConfigError(404, "DOCTOR_NOT_FOUND", "Doctor not found");
 
-  const empty = { days: dateKeys.map((date) => ({ date, slots: [] })) };
+  const empty = { durationMinutes: null, days: dateKeys.map((date) => ({ date, slots: [] })) };
   if (doctor.status !== "active") return empty;
   if (!(await Specialty.exists({ _id: doctor.specialtyId, active: true }).session(session))) {
     return empty;
@@ -202,6 +203,7 @@ const getDoctorAvailability = async ({ doctorId, from, to, now = new Date(), ses
     .lean();
 
   return {
+    durationMinutes,
     days: computeSlots({
       dateKeys,
       timeZone,
@@ -219,8 +221,15 @@ const getDoctorAvailability = async ({ doctorId, from, to, now = new Date(), ses
   };
 };
 
+// GET /doctor/:id/availability?from=&to= returns {days}.
+const getDoctorAvailability = async (args) => {
+  const { days } = await computeDoctorAvailability(args);
+  return { days };
+};
+
 module.exports = {
   MAX_RANGE_DAYS,
   computeSlots,
+  computeDoctorAvailability,
   getDoctorAvailability,
 };

@@ -8,6 +8,9 @@ const ClinicConfig = require("../models/ClinicConfig");
 const { bookAppointment } = require("../services/bookingService");
 const { createAppointment } = require("../controller/appointmentController");
 
+// T33: booking needs a free slot, so the doctor works 08:00-16:00 every day.
+const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: "08:00", end: "16:00" }));
+
 // Africa/Tunis is UTC+1: local slots 08:00..15:30 are 07:00Z..14:30Z.
 const DAY = "2099-01-02";
 const slot = (index) => {
@@ -75,12 +78,14 @@ describe("T02 booking for any patient profile", () => {
     });
     doctor = await Doctor.create({
       fullName: "Dr In Scope",
+      weeklySchedule: ALL_WEEK,
       specialtyId: specialty._id,
       email: `d-${uid()}@example.com`,
       phone: `+2165${Math.floor(Math.random() * 1e7)}`,
     });
     otherDoctor = await Doctor.create({
       fullName: "Dr Out Of Scope",
+      weeklySchedule: ALL_WEEK,
       specialtyId: otherSpecialty._id,
       email: `d-${uid()}@example.com`,
       phone: `+2169${Math.floor(Math.random() * 1e7)}`,
@@ -191,9 +196,9 @@ describe("T02 booking for any patient profile", () => {
     expect(appointment.status).toBe("booked");
   });
 
-  it("refuses when the doctor already has 16 occupying appointments that day", async () => {
+  it("has no daily cap: every free slot of the day can be booked (T33)", async () => {
     const docs = [];
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < 15; i += 1) {
       docs.push({
         barcodeToken: `T02F${i}${uid()}`,
         doctorId: doctor._id,
@@ -203,10 +208,15 @@ describe("T02 booking for any patient profile", () => {
       });
     }
     await Appointment.create(docs);
-    const profile = await PatientProfile.create({ firstName: "Late" });
+    const profile = await PatientProfile.create({ firstName: "Last" });
+    const appointment = await book(actorOf(staff), {
+      patientProfileId: profile._id.toString(),
+      appointmentDate: slot(15),
+    });
+    expect(appointment.status).toBe("booked");
     await expect(
-      book(actorOf(staff), { patientProfileId: profile._id.toString(), appointmentDate: slot(3) })
-    ).rejects.toMatchObject({ code: "TICKETS_FULLY_BOOKED" });
+      book(actorOf(staff), { patientProfileId: (await PatientProfile.create({ firstName: "X" }))._id.toString(), appointmentDate: slot(3) })
+    ).rejects.toMatchObject({ status: 409, code: "SLOT_NOT_AVAILABLE" });
   });
 
   it("refuses patientProfileId from a patient", async () => {

@@ -10,6 +10,9 @@ const { completeAppointment } = require("../services/completionService");
 const { complete } = require("../controller/completionController");
 const appointmentRoutes = require("../routes/appointmentRoutes");
 
+// T33: booking needs a free slot, so the doctor works 08:00-16:00 every day.
+const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: "08:00", end: "16:00" }));
+
 const uid = () => new mongoose.Types.ObjectId().toString();
 // Africa/Tunis is UTC+1: 08:00Z is 09:00 local, a valid slot.
 const VISIT = new Date("2099-01-02T08:00:00.000Z");
@@ -65,12 +68,14 @@ describe("T05 completion and follow-up", () => {
     });
     doctor = await Doctor.create({
       fullName: "Consulting doctor",
+      weeklySchedule: ALL_WEEK,
       specialtyId: specialty._id,
       email: `doctor-${uid()}@example.com`,
       phone: `+2165${Math.floor(Math.random() * 1e7)}`,
     });
     otherDoctor = await Doctor.create({
       fullName: "Other doctor",
+      weeklySchedule: ALL_WEEK,
       specialtyId: otherSpecialty._id,
       email: `other-${uid()}@example.com`,
       phone: `+2169${Math.floor(Math.random() * 1e7)}`,
@@ -196,7 +201,7 @@ describe("T05 completion and follow-up", () => {
     });
   });
 
-  it("a taken follow-up slot returns FOLLOW_UP_SLOT_BOOKED and keeps the visit checked_in", async () => {
+  it("a taken follow-up slot returns SLOT_NOT_AVAILABLE and keeps the visit checked_in (T33)", async () => {
     const appointment = await createAppointment();
     const otherPatient = await PatientProfile.create({ firstName: "Other", phone: "+21622000111" });
     await createAppointment({
@@ -208,7 +213,7 @@ describe("T05 completion and follow-up", () => {
       followUp: { doctorId: String(doctor._id), date: FOLLOW_UP_DATE },
     });
     expect(res.statusCode).toBe(409);
-    expect(res.body.data.code).toBe("FOLLOW_UP_SLOT_BOOKED");
+    expect(res.body.data.code).toBe("SLOT_NOT_AVAILABLE");
     await expect(Appointment.findById(appointment._id)).resolves.toMatchObject({
       status: "checked_in",
     });

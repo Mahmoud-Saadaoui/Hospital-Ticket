@@ -1,8 +1,3 @@
-const {
-  CLINIC_OPENING_HOUR,
-  CLINIC_CLOSING_HOUR,
-} = require("../config/clinic");
-
 // Every helper takes the clinic timezone explicitly (D8). Callers get it from
 // services/clinicConfigService.getClinicTimezone().
 const formatters = new Map();
@@ -135,25 +130,10 @@ const getClinicDayBounds = (value, timeZone) => {
   };
 };
 
-const isValidClinicSlot = (value, timeZone) => {
-  const date = value instanceof Date ? value : new Date(value);
-  const parts = getClinicParts(date, timeZone);
-  if (!parts) return false;
-
-  return (
-    parts.second === 0 &&
-    date.getMilliseconds() === 0 &&
-    parts.hour >= CLINIC_OPENING_HOUR &&
-    parts.hour < CLINIC_CLOSING_HOUR &&
-    (parts.minute === 0 || parts.minute === 30)
-  );
-};
-
 module.exports = {
   isValidTimeZone,
   getClinicParts,
   getClinicDateKey,
   getClinicDayBounds,
   clinicLocalToUtc,
-  isValidClinicSlot,
 };

@@ -199,7 +199,7 @@
     "invalidPhone": "رقم الهاتف غير صالح. استخدم الصيغة الدولية (مثال: ‎+216 22 123 456).",
     "invalidAppointmentDate": "تاريخ الموعد غير صالح.",
     "appointmentDateInPast": "يجب أن يكون الموعد في تاريخ مستقبلي.",
-    "invalidAppointmentSlot": "المواعيد متاحة كل 30 دقيقة من الساعة 8 صباحًا إلى 4 مساءً.",
+    "slotNotAvailable": "هذا الموعد لم يعد متاحاً. اختر موعداً آخر.",
     "noAppointments": "لا توجد مواعيد.",
     "appointmentNotFound": "الموعد غير موجود.",
     "cannotCancelAppointment": "لا يمكنك إلغاء هذا الموعد.",
@@ -294,7 +294,6 @@
     "noAppointments": "لا توجد لديك مواعيد.",
     "invalidTime": "اختر موعداً بين 08:00 و15:30.",
     "alreadyBooked": "لديك تذكرة لهذا الطبيب بالفعل.",
-    "fullyBooked": "تم حجز جميع تذاكر اليوم.",
     "booked": "هذا الموعد محجوز بالفعل.",
     "resendTicket": "إعادة إرسال التذكرة",
     "status": {

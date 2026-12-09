@@ -13,6 +13,9 @@ const errorHandler = require("../middleware/errorHandler");
 const { bookAppointment } = require("../services/bookingService");
 const { createNotificationService } = require("../services/notifications/notificationService");
 
+// T33: booking needs a free slot, so the doctor works 08:00-16:00 every day.
+const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: "08:00", end: "16:00" }));
+
 const uid = () => new mongoose.Types.ObjectId().toString();
 const PNG_MAGIC = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 // 2099-01-02 09:00 in Africa/Tunis.
@@ -56,6 +59,7 @@ describe("T14 single source of truth for Appointment fields", () => {
       "completedAt",
       "completedBy",
       "doctorId",
+      "durationMinutes",
       "followUpOf",
       "noShowAt",
       "noShowBy",
@@ -87,7 +91,7 @@ describe("T14 single source of truth for Appointment fields", () => {
     ]));
   });
 
-  it("derives clinicLocalDateKey from appointmentDateUtc and rejects off-slot times", async () => {
+  it("derives clinicLocalDateKey from appointmentDateUtc; slot rules live in booking (T33)", async () => {
     const base = {
       barcodeToken: `T14-${uid()}`,
       doctorId: new mongoose.Types.ObjectId(),
@@ -95,13 +99,7 @@ describe("T14 single source of truth for Appointment fields", () => {
     };
     const appointment = await Appointment.create({ ...base, appointmentDateUtc: SLOT });
     expect(appointment.clinicLocalDateKey).toBe("2099-01-02");
-    await expect(
-      Appointment.create({
-        ...base,
-        barcodeToken: `T14-${uid()}`,
-        appointmentDateUtc: new Date("2099-01-02T08:10:00.000Z"),
-      })
-    ).rejects.toMatchObject({ name: "ValidationError" });
+    expect(appointment.durationMinutes).toBe(30);
   });
 });
 
@@ -147,6 +145,7 @@ describe("T14 ticket images on demand", () => {
     });
     doctor = await Doctor.create({
       fullName: "Dr Heart",
+      weeklySchedule: ALL_WEEK,
       specialtyId: cardio._id,
       email: `heart-${uid()}@example.com`,
       phone: "+21655000111",

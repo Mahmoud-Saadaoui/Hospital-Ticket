@@ -10,6 +10,7 @@ const STATUSES = {
   FOLLOW_UP_REQUIRED_DATA: 400,
   APPOINTMENT_DATE_IN_PAST: 400,
   FOLLOW_UP_SLOT_BOOKED: 409,
+  SLOT_NOT_AVAILABLE: 409,
 };
 
 const complete = async (req, res, next) => {

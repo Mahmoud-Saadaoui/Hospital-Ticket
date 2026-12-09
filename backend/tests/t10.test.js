@@ -12,6 +12,9 @@ const {
 } = require("../controller/userController");
 const userRoutes = require("../routes/userRoutes");
 
+// T33: booking needs a free slot, so the doctor works 08:00-16:00 every day.
+const ALL_WEEK = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: "08:00", end: "16:00" }));
+
 // Africa/Tunis is UTC+1: local 09:00 on 2099-01-02 is 08:00Z.
 const DAY = "2099-01-02";
 const at = (hour) => new Date(`${DAY}T${String(hour).padStart(2, "0")}:00:00.000Z`);
@@ -68,6 +71,7 @@ describe("T10 walk-in reuses existing patients", () => {
     });
     cardioDoctor = await Doctor.create({
       fullName: "Dr Heart",
+      weeklySchedule: ALL_WEEK,
       specialtyId: cardio._id,
       email: `heart-${uid()}@example.com`,
       phone: "+21655000111",
@@ -217,6 +221,7 @@ describe("T10 walk-in reuses existing patients", () => {
     it("applies booking rules: scope, duplicate ticket, unknown profile", async () => {
       const dermaDoctor = await Doctor.create({
         fullName: "Dr Skin",
+        weeklySchedule: ALL_WEEK,
         specialtyId: derma._id,
         email: `skin-${uid()}@example.com`,
         phone: "+21655000222",

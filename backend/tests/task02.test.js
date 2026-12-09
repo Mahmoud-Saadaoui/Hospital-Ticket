@@ -3,7 +3,6 @@ const {
   getClinicDateKey,
   getClinicDayBounds,
   getClinicParts,
-  isValidClinicSlot,
 } = require("../utils/timezone");
 
 const TZ = "Africa/Tunis";
@@ -39,46 +38,6 @@ describe("TASK-02 clinic timezone utilities", () => {
       hour: 15,
       minute: 30,
     });
-  });
-
-  it("validates clinic-local slots and rejects 16:00, quarter-hours, and seconds", () => {
-    expect(
-      isValidClinicSlot(
-        clinicLocalToUtc({
-          year: 2030,
-          month: 1,
-          day: 2,
-          hour: 8,
-          minute: 0,
-        }, TZ),
-        TZ
-      )
-    ).toBe(true);
-    expect(
-      isValidClinicSlot(
-        clinicLocalToUtc({
-          year: 2030,
-          month: 1,
-          day: 2,
-          hour: 16,
-          minute: 0,
-        }, TZ),
-        TZ
-      )
-    ).toBe(false);
-    expect(
-      isValidClinicSlot(
-        clinicLocalToUtc({
-          year: 2030,
-          month: 1,
-          day: 2,
-          hour: 8,
-          minute: 15,
-        }, TZ),
-        TZ
-      )
-    ).toBe(false);
-    expect(isValidClinicSlot(new Date("2030-01-02T08:00:01.000Z"), TZ)).toBe(false);
   });
 
   it("uses Africa/Tunis for clinic-day boundaries and date keys", () => {
