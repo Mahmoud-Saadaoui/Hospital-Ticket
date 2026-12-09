@@ -84,9 +84,6 @@ const deactivateUser = async (userId) => {
   await revokeUserSessions(user._id, "account_deactivated");
   const safeUser = user.toObject();
   delete safeUser.password;
-  delete safeUser.passwordResetCode;
-  delete safeUser.passwordResetExpires;
-  delete safeUser.passwordResetVerified;
   return safeUser;
 };
 

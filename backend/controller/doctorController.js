@@ -1,4 +1,3 @@
-const User = require("../models/User");
 const Doctor = require("../models/Doctor");
 const path = require("path");
 const {
@@ -131,18 +130,10 @@ const handleDoctorWriteError = (error, res) => {
  */
 const createDoctor = async (req, res, next) => {
   try {
-    // Idéalement à factoriser dans un middleware isAdmin réutilisable
-    const creator = await User.findById(req.userId);
-    if (
-      !creator ||
-      (creator.isAdmin !== true && !creator.roles?.includes("admin"))
-    ) {
-      return fail(res, 403, "Only admin can create Doctor", "FORBIDDEN");
-    }
+    // Admin only: enforced by requireAdmin on the route.
+    const { fullName, specialtyId, bio } = req.body;
 
-    const { fullName, specialty, specialtyId, bio } = req.body;
-
-    if (!fullName || (!specialty && !specialtyId)) {
+    if (!fullName || !specialtyId) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
     }
 
@@ -157,7 +148,7 @@ const createDoctor = async (req, res, next) => {
     const email = emailInput.value;
     const phone = phoneInput.value;
 
-    const selectedSpecialty = await resolveActiveSpecialty(specialtyId || specialty);
+    const selectedSpecialty = await resolveActiveSpecialty(specialtyId);
 
     const contactFilters = [];
     if (email) contactFilters.push({ email });
@@ -184,7 +175,6 @@ const createDoctor = async (req, res, next) => {
             ...(phone ? { phone } : {}),
             bio,
             specialtyId: selectedSpecialty._id,
-            specialty: selectedSpecialty.name.en,
           },
         ],
         { session }
@@ -342,11 +332,6 @@ const getPublicDoctor = async (req, res) => {
 
 const updateDoctor = async (req, res, next) => {
   try {
-    // Droits d'abord, pour ne rien révéler à un non-admin
-    if (req.isAdmin !== true) {
-      return fail(res, 403, "you are not authorized", "FORBIDDEN");
-    }
-
     const doctorId = req.params.id;
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
@@ -359,13 +344,9 @@ const updateDoctor = async (req, res, next) => {
     if (req.body.fullName !== undefined) updates.fullName = req.body.fullName;
     if (req.body.bio !== undefined) updates.bio = req.body.bio;
 
-    if (req.body.specialtyId !== undefined || req.body.specialty !== undefined) {
-      const selectedSpecialty = await resolveActiveSpecialty(
-        req.body.specialtyId || req.body.specialty
-      );
+    if (req.body.specialtyId !== undefined) {
+      const selectedSpecialty = await resolveActiveSpecialty(req.body.specialtyId);
       updates.specialtyId = selectedSpecialty._id;
-      // Compatibility read for clients that still consume the legacy string.
-      updates.specialty = selectedSpecialty.name.en;
     }
 
     // Contacts are optional: an empty value removes them.
@@ -455,10 +436,6 @@ const updateDoctor = async (req, res, next) => {
  */
 const deleteDoctor = async (req, res, next) => {
   try {
-    if (req.isAdmin !== true) {
-      return fail(res, 403, "you are not authorized", "FORBIDDEN");
-    }
-
     await doctorService.deleteDoctor(req.params.id);
 
     res.status(200).json({
@@ -475,7 +452,6 @@ const deleteDoctor = async (req, res, next) => {
 
 const suspendDoctor = async (req, res, next) => {
   try {
-    if (req.isAdmin !== true) return fail(res, 403, "you are not authorized", "FORBIDDEN");
     const result = await doctorService.suspendDoctor(
       req.params.id,
       typeof req.body.reason === "string" ? req.body.reason.trim() : ""
@@ -492,7 +468,6 @@ const suspendDoctor = async (req, res, next) => {
 
 const reactivateDoctor = async (req, res, next) => {
   try {
-    if (req.isAdmin !== true) return fail(res, 403, "you are not authorized", "FORBIDDEN");
     const doctor = await doctorService.reactivateDoctor(req.params.id);
     return res.status(200).json({
       status: httpStatusText.SUCCESS,

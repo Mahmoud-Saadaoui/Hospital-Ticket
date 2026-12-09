@@ -37,7 +37,8 @@ export const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { t, i18n } = useTranslation();
-  const { user, isAuthenticated, isAdmin, isStaff, logout } = useAuth();
+  const { user, isAuthenticated, hasRole, isStaff, logout } = useAuth();
+  const hasAdminRole = hasRole("admin");
   const navigate = useNavigate();
 
   // "fr-FR" ou "en-US" (détection du navigateur) deviennent "fr" / "en"
@@ -82,7 +83,7 @@ export const Header = () => {
       { to: '/', label: t('header.home'), end: true },
       { to: '/doctors', label: t('header.doctors') },
     ];
-  } else if (isAdmin) {
+  } else if (hasAdminRole) {
     navLinks = [
       { to: '/admin', label: t('header.dashboard'), end: true },
       { to: '/admin/doctors', label: t('header.doctors') },
@@ -103,7 +104,7 @@ export const Header = () => {
     ];
   }
 
-  const logoTarget = isAuthenticated && isAdmin ? '/admin' : '/';
+  const logoTarget = isAuthenticated && hasAdminRole ? '/admin' : '/';
 
   // Thème + langue, partagés entre le menu desktop et le menu mobile
   const renderSettingsItems = (iconSize = 14) => (
@@ -214,7 +215,6 @@ export const Header = () => {
                     >
                       <Avatar
                         size="2"
-                        src={user?.profilePhoto?.url}
                         fallback={userInitials}
                         radius="full"
                       />

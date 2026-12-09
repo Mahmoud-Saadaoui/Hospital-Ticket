@@ -187,7 +187,6 @@ describe("T12 safe public doctor projection", () => {
     expect(await ContactRegistry.countDocuments({ ownerType: "Doctor", ownerId: id })).toBe(2);
 
     const cleared = await run(updateDoctor, {
-      isAdmin: true,
       params: { id: String(id) },
       body: { email: "", phone: "" },
     });

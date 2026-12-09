@@ -37,11 +37,11 @@ const ProfileRow = ({ profile, actionLabel, onAction }) => {
 
 const WalkInPage = () => {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, hasRole } = useAuth();
   const specialtiesQuery = useSpecialties();
   const specialties = specialtiesQuery.data?.data?.specialties || [];
   const config = specialtiesQuery.data?.data?.config;
-  const allowedSpecialties = isAdmin || config?.specialtyMode === "single"
+  const allowedSpecialties = hasRole("admin") || config?.specialtyMode === "single"
     ? specialties
     : specialties.filter((specialty) =>
         user?.specialtyIds?.includes(specialty._id)

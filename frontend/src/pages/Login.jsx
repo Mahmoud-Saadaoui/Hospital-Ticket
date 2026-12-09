@@ -35,7 +35,7 @@ const Login = () => {
         location.state?.from?.pathname ||
         (response?.data?.roles?.includes("staff")
           ? "/staff"
-          : response?.data?.roles?.includes("admin") || response?.data?.isAdmin
+          : response?.data?.roles?.includes("admin")
             ? "/admin"
             : "/");
       navigate(destination, { replace: true });

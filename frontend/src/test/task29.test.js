@@ -6,7 +6,7 @@ import {
 
 describe("TASK-29 scanner input", () => {
   it("normalizes focused/manual scanner typing and rejects malformed empty input", () => {
-    expect(normalizeScannerInput("  HOSP-LEGACY-123  ")).toBe("HOSP-LEGACY-123");
+    expect(normalizeScannerInput("  TOKEN-ABC-123  ")).toBe("TOKEN-ABC-123");
     expect(normalizeScannerInput("")).toBeNull();
     expect(normalizeScannerInput("   ")).toBeNull();
     expect(normalizeScannerInput(null)).toBeNull();

@@ -14,7 +14,6 @@ import useAuth from "../hooks/useAuth";
 import { useMe, useUpdateMe } from "../hooks/useUsers";
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
-import { getRoleLabel } from "../utils/roles";
 import { useChangePassword } from "../hooks/usePassword";
 
 const ProfileDetailsForm = ({ profile, onSaved }) => {
@@ -157,7 +156,7 @@ const Profile = () => {
                   {displayName}
                 </Text>
                 <Text color="gray">
-                  {getRoleLabel(user?.roles?.[0] || (user?.isAdmin ? "admin" : "patient"), t)}
+                  {t(`roles.${user?.roles?.[0] || "patient"}`)}
                 </Text>
               </Flex>
             </Flex>

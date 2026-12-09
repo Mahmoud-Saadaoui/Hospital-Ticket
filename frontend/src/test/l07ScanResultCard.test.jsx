@@ -88,7 +88,7 @@ describe("L07 scan result card", () => {
     const value = appointment();
     mocks.resolve = vi.fn().mockResolvedValue({ data: { appointment: value } });
     await renderPage();
-    scan("HOSP-1");
+    scan("TOKEN-1");
 
     expect(await screen.findByText("Sami Ben Ali")).toBeInTheDocument();
     expect(screen.getByText(formatDateTime(value.appointmentDate, "en"))).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe("L07 scan result card", () => {
       data: { appointment: appointment({ status: "checked_in" }) },
     });
     await renderPage();
-    const input = scan("  HOSP-2  ");
+    const input = scan("  TOKEN-2  ");
 
     await screen.findByText("Sami Ben Ali");
     expect(input).toHaveValue("");
@@ -114,7 +114,7 @@ describe("L07 scan result card", () => {
 
     fireEvent.click(screen.getByRole("button", { name: en.scanner.checkIn }));
     await waitFor(() =>
-      expect(mocks.checkIn).toHaveBeenCalledWith({ appointmentId: "a1", barcode: "HOSP-2" })
+      expect(mocks.checkIn).toHaveBeenCalledWith({ appointmentId: "a1", barcode: "TOKEN-2" })
     );
     const badge = await screen.findByText(en.appointment.status.checked_in);
     expect(badge).toHaveAttribute("data-accent-color", "amber");
@@ -125,7 +125,7 @@ describe("L07 scan result card", () => {
     mocks.resolve = vi.fn().mockResolvedValue({ data: { appointment: value } });
     await renderPage("fr");
     const input = screen.getByLabelText(fr.scanner.barcode);
-    fireEvent.change(input, { target: { value: "HOSP-3" } });
+    fireEvent.change(input, { target: { value: "TOKEN-3" } });
     fireEvent.click(screen.getByRole("button", { name: fr.scanner.resolve }));
 
     const date = formatDate(value.appointmentDate, "fr", { dateStyle: "full" });
@@ -147,7 +147,7 @@ describe("L07 scan result card", () => {
     mocks.resolve = vi.fn().mockResolvedValue({ data: { appointment: appointment() } });
     await renderPage("ar");
     const input = screen.getByLabelText(ar.scanner.barcode);
-    fireEvent.change(input, { target: { value: "HOSP-4" } });
+    fireEvent.change(input, { target: { value: "TOKEN-4" } });
     fireEvent.click(screen.getByRole("button", { name: ar.scanner.resolve }));
 
     expect(await screen.findByText(ar.scanner.dateTime)).toBeInTheDocument();

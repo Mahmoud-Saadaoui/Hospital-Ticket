@@ -7,20 +7,15 @@ const loadCurrentUser = async (userId) => {
   return user;
 };
 
-const resolveUserRoles = (user) => {
-  const roles = Array.isArray(user?.roles) ? [...user.roles] : [];
-  if (user?.isAdmin === true && !roles.includes("admin")) {
-    roles.push("admin");
-  }
-  return roles.length ? roles : ["patient"];
-};
+// Roles come only from `user.roles`. A user without roles is a patient.
+const resolveUserRoles = (user) =>
+  Array.isArray(user?.roles) && user.roles.length ? [...user.roles] : ["patient"];
 
 const resolveUserScope = async (user) => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" }).lean();
   const roles = resolveUserRoles(user);
   const specialtyIds = (user?.specialtyIds || []).map(String);
-  const isAdmin = roles.includes("admin");
-  const allSpecialties = isAdmin || config?.specialtyMode === "single";
+  const allSpecialties = roles.includes("admin") || config?.specialtyMode === "single";
 
   return {
     roles,

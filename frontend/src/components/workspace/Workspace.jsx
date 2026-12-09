@@ -31,7 +31,7 @@ const today = () => getClinicDateKey(new Date());
  */
 function Workspace() {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, hasRole } = useAuth();
   const [filters, setFilters] = useState({
     date: today(),
     status: "",
@@ -51,7 +51,7 @@ function Workspace() {
   const config = specialtiesQuery.data?.data?.config;
   const isSingle = config?.specialtyMode === "single";
   const allowedSpecialties =
-    isAdmin || isSingle
+    hasRole("admin") || isSingle
       ? specialties
       : specialties.filter((specialty) => user?.specialtyIds?.includes(specialty._id));
   const doctorSpecialtyId =

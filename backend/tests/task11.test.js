@@ -8,7 +8,6 @@ const {
   deleteSpecialty,
   syncSpecialtyMode,
 } = require("../services/specialtyService");
-const { seedSpecialties } = require("../scripts/seedSpecialties");
 
 describe("TASK-11 specialties and clinic mode", () => {
   const names = { fr: "Cardiologie", en: "Cardiology", ar: "أمراض القلب" };
@@ -73,11 +72,6 @@ describe("TASK-11 specialties and clinic mode", () => {
     ]);
     await ClinicConfig.create({ specialtyMode: "single" });
     await expect(syncSpecialtyMode()).resolves.toMatchObject({ specialtyMode: "multi" });
-  });
-
-  it("provides a dry-run seed and refuses an apply", async () => {
-    await expect(seedSpecialties({ dryRun: false })).rejects.toThrow("dry-run only");
-    await expect(seedSpecialties()).resolves.toMatchObject({ dryRun: true, existingSpecialties: 0 });
   });
 
   it("rejects incomplete translations", async () => {

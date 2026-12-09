@@ -8,12 +8,7 @@ const {
   listMyAppointments,
 } = require("../services/appointmentService");
 
-// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
-const fail = (res, status, title, code) =>
-  res.status(status).json({
-    status: httpStatusText.FAIL,
-    data: { title, code },
-  });
+const { fail } = require("../utils/apiError");
 
 /**
  *

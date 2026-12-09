@@ -1,11 +1,9 @@
-const mongoose = require("mongoose");
 const Specialty = require("../models/Specialty");
 const {
   resolveActiveSpecialty,
 } = require("../services/specialtyService");
-const { buildDoctorSpecialtyReport } = require("../scripts/migrateDoctorsSpecialty");
 
-describe("TASK-12 doctor specialty migration", () => {
+describe("TASK-12 doctor specialty resolution", () => {
   it("resolves one active specialty and rejects inactive specialties", async () => {
     const specialty = await Specialty.create({
       key: "cardiology",
@@ -23,26 +21,4 @@ describe("TASK-12 doctor specialty migration", () => {
     });
   });
 
-  it("reports unmapped and orphan legacy doctor values without writing", () => {
-    const specialtyId = new mongoose.Types.ObjectId();
-    const report = buildDoctorSpecialtyReport({
-      doctors: [
-        { _id: new mongoose.Types.ObjectId(), specialty: "Cardiology" },
-        { _id: new mongoose.Types.ObjectId() },
-        { _id: new mongoose.Types.ObjectId(), specialty: "Unknown" },
-      ],
-      specialties: [
-        {
-          _id: specialtyId,
-          key: "cardiology",
-          name: { en: "Cardiology" },
-          active: true,
-        },
-      ],
-    });
-
-    expect(report.mapped).toEqual([{ doctorId: expect.any(String), specialtyId: specialtyId.toString() }]);
-    expect(report.orphans).toHaveLength(1);
-    expect(report.unmapped).toHaveLength(1);
-  });
 });

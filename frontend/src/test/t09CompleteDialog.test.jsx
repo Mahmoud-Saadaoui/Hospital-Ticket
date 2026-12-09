@@ -28,7 +28,7 @@ vi.mock("../hooks/useWorkspace", () => ({
             _id: "a1",
             appointmentDate: new Date().toISOString(),
             status: "checked_in",
-            barcodeToken: "HOSP-1",
+            barcodeToken: "TOKEN-1",
             patient: { name: "Karim Ben Ali" },
             doctor: { _id: "d1", fullName: "Dr Amal" },
             specialty: { _id: "s1", key: "cardio", name: { en: "Cardiology" } },
@@ -37,7 +37,7 @@ vi.mock("../hooks/useWorkspace", () => ({
             _id: "a2",
             appointmentDate: new Date().toISOString(),
             status: "booked",
-            barcodeToken: "HOSP-2",
+            barcodeToken: "TOKEN-2",
             patient: { name: "Leila Trabelsi" },
             doctor: { _id: "d1", fullName: "Dr Amal" },
             specialty: { _id: "s1", key: "cardio", name: { en: "Cardiology" } },
@@ -50,7 +50,7 @@ vi.mock("../hooks/useWorkspace", () => ({
   }),
 }));
 vi.mock("../hooks/useAuth", () => ({
-  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, isAdmin: false, isStaff: true }),
+  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, hasRole: (role) => role === "staff", isStaff: true }),
 }));
 vi.mock("../hooks/useSpecialties", () => ({
   useSpecialties: () => ({
@@ -138,7 +138,7 @@ describe("T09 complete and follow-up dialog", () => {
         followUp: { id: "f1", status: "booked", doctorId: "d2", appointmentDate: "2099-01-02T08:00:00.000Z" },
       },
     });
-    mocks.print.mockResolvedValue({ data: { print: { barcodeToken: "HOSP-F1", patient: { name: "Karim" } } } });
+    mocks.print.mockResolvedValue({ data: { print: { barcodeToken: "TOKEN-F1", patient: { name: "Karim" } } } });
     mocks.resend.mockResolvedValue({});
     const dialog = await openDialog();
 
@@ -200,7 +200,7 @@ describe("T09 complete and follow-up dialog", () => {
     });
     mocks.complete.mockResolvedValue({ data: { appointment: { id: "a1", status: "completed" }, followUp: null } });
     await renderWith(<StaffScannerPage />);
-    fireEvent.change(screen.getByLabelText(en.scanner.barcode), { target: { value: "HOSP-1" } });
+    fireEvent.change(screen.getByLabelText(en.scanner.barcode), { target: { value: "TOKEN-1" } });
     fireEvent.click(screen.getByRole("button", { name: en.scanner.resolve }));
     fireEvent.click(await screen.findByRole("button", { name: en.scanner.complete }));
     const dialog = screen.getByRole("dialog");

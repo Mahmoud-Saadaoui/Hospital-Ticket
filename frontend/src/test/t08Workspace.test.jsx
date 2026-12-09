@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../hooks/useWorkspace", () => ({ useWorkspace: (params) => mocks.workspace(params) }));
 vi.mock("../hooks/useAuth", () => ({
-  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, isAdmin: false, isStaff: true }),
+  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, hasRole: (role) => role === "staff", isStaff: true }),
 }));
 vi.mock("../hooks/useSpecialties", () => ({ useSpecialties: () => mocks.specialties }));
 vi.mock("../hooks/useDoctors", () => ({
@@ -54,7 +54,7 @@ const rows = [
     _id: "a1",
     appointmentDate: todayAt(),
     status: "booked",
-    barcodeToken: "HOSP-1",
+    barcodeToken: "TOKEN-1",
     patient: { name: "Karim Ben Ali", phone: "*****678" },
     doctor: { _id: "d1", fullName: "Dr Amal" },
     specialty,
@@ -63,7 +63,7 @@ const rows = [
     _id: "a2",
     appointmentDate: "2099-01-02T08:00:00.000Z",
     status: "booked",
-    barcodeToken: "HOSP-2",
+    barcodeToken: "TOKEN-2",
     patient: { name: "Leila Trabelsi", phone: null },
     doctor: { _id: "d1", fullName: "Dr Amal" },
     specialty,
@@ -72,7 +72,7 @@ const rows = [
     _id: "a3",
     appointmentDate: todayAt(),
     status: "cancelled",
-    barcodeToken: "HOSP-3",
+    barcodeToken: "TOKEN-3",
     patient: { name: "Nour Haddad" },
     doctor: { _id: "d1", fullName: "Dr Amal" },
     specialty,
@@ -199,7 +199,7 @@ describe("T08 staff dashboard", () => {
   it("prints a ticket and resends it by email", async () => {
     const printSpy = vi.spyOn(window, "print").mockImplementation(() => {});
     mocks.print.mockResolvedValue({
-      data: { print: { patient: { name: "Karim Ben Ali" }, doctor: { name: "Dr Amal" }, barcodeToken: "HOSP-1" } },
+      data: { print: { patient: { name: "Karim Ben Ali" }, doctor: { name: "Dr Amal" }, barcodeToken: "TOKEN-1" } },
     });
     mocks.resend.mockResolvedValue({});
     await renderPage();

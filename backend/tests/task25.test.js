@@ -26,7 +26,7 @@ describe("TASK-25 equality partial appointment indexes", () => {
   });
 
   const appointment = (overrides = {}) => ({
-    barcodeToken: `HOSP-${new mongoose.Types.ObjectId()}`,
+    barcodeToken: `TKN-${new mongoose.Types.ObjectId()}`,
     doctorId,
     patientProfileId: patientProfile._id,
     appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),

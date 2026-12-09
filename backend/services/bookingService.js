@@ -98,9 +98,9 @@ const bookAppointment = async ({
   notificationService = { sendAppointmentConfirmation },
 }) => {
   const roles = actor.roles || [];
-  const isAdmin = roles.includes("admin");
+  const hasAdminRole = roles.includes("admin");
   const isStaff = roles.includes("staff");
-  const isPatientActor = !isAdmin && !isStaff;
+  const isPatientActor = !hasAdminRole && !isStaff;
 
   const hasProfileId = patientProfileId !== undefined && patientProfileId !== null;
   if (isPatientActor && (hasProfileId || newPatient)) {
@@ -126,7 +126,7 @@ const bookAppointment = async ({
       throw new BookingError(400, "DOCTOR_SUSPENDED", "Doctor is suspended");
     }
 
-    if (isStaff && !isAdmin) {
+    if (isStaff && !hasAdminRole) {
       const scope = await resolveUserScope(actor.user);
       if (!scope.canAccessSpecialty(doctor.specialtyId)) {
         throw new BookingError(403, "DOCTOR_OUT_OF_SCOPE", "Doctor is outside your scope");

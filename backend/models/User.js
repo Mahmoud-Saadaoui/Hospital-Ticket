@@ -40,24 +40,6 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
-    passwordResetCode: String,
-    passwordResetExpires: Date,
-    passwordResetVerified: Boolean,
-    profilePhoto: {
-      type: Object,
-      default: {
-        url: "",
-        publicId: null,
-      },
-    },
-    isAdmin: {
-      type: Boolean,
-      default: false,
-    },
-    legacyIsAdmin: {
-      type: Boolean,
-      default: false,
-    },
     roles: {
       type: [{ type: String, enum: ["admin", "staff", "patient"] }],
       default: undefined,
@@ -90,9 +72,8 @@ const userSchema = new mongoose.Schema(
 
 userSchema.pre("validate", function normalizeContacts(next) {
   applyNormalizedContactFields(this);
-  this.legacyIsAdmin = this.isAdmin === true;
   if (!Array.isArray(this.roles) || this.roles.length === 0) {
-    this.roles = this.isAdmin === true ? ["admin"] : ["patient"];
+    this.roles = ["patient"];
   }
   next();
 });

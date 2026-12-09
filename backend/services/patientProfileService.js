@@ -28,7 +28,6 @@ const profileFromUser = (user) => {
     phoneVerified: user.phoneVerified === true,
     email: user.email || null,
     emailVerified: user.emailVerified === true,
-    profilePhoto: user.profilePhoto,
     source: "online",
   };
 };

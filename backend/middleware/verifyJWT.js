@@ -25,16 +25,15 @@ const verifyJWT = (req, res, next) => {
     ) {
       return fail(res, 403, "Forbidden", "FORBIDDEN");
     }
-     loadCurrentUser(decoded.userInfo.id)
-       .then((user) => {
-         if (!user) return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
-         req.user = user;
-         req.userId = user._id; //to access id from any next middleware
-          req.roles = resolveUserRoles(user);
-         req.isAdmin = req.roles.includes("admin");
-         next();
-       })
-       .catch(next);
+    loadCurrentUser(decoded.userInfo.id)
+      .then((user) => {
+        if (!user) return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
+        req.user = user;
+        req.userId = user._id; //to access id from any next middleware
+        req.roles = resolveUserRoles(user);
+        next();
+      })
+      .catch(next);
   });
 };
 

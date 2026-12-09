@@ -16,6 +16,7 @@ const {
   revokeRefreshSession,
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
+const { fail } = require("../utils/apiError");
 
 const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
@@ -25,34 +26,26 @@ const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
-// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
-const fail = (res, status, title, code) =>
-  res.status(status).json({
-    status: httpStatusText.FAIL,
-    data: { title, code },
-  });
-
 const userAuthData = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
   roles: resolveUserRoles(user),
   specialtyIds: (user.specialtyIds || []).map(String),
-  isAdmin: user.isAdmin === true || user.roles?.includes("admin"),
   isActive: user.isActive !== false,
   emailVerified: user.emailVerified !== false,
-  legacyIsAdmin: user.legacyIsAdmin === true,
   patientProfileId: user.patientProfileId ? String(user.patientProfileId) : null,
 });
 
+// Only the id is trusted server-side (verifyJWT reloads the user); roles and
+// specialties are informational claims for the client.
 const signAccessToken = (user) =>
   jwt.sign(
     {
       userInfo: {
         id: user._id,
-        roles: userAuthData(user).roles,
-        specialtyIds: userAuthData(user).specialtyIds,
-        isAdmin: userAuthData(user).isAdmin,
+        roles: resolveUserRoles(user),
+        specialtyIds: (user.specialtyIds || []).map(String),
       },
     },
     process.env.ACCESS_TOKEN_SECRET,
@@ -87,10 +80,8 @@ const register = async (req, res, next) => {
           email,
           phone,
           password: hashedPassword,
-          isAdmin: false,
           // T35: keep true until email verification exists.
           emailVerified: true,
-          legacyIsAdmin: false,
           roles: ["patient"],
           specialtyIds: [],
         },

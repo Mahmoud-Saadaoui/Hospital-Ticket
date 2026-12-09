@@ -14,9 +14,6 @@ const { revokeUserSessions } = require("./refreshSessionService");
 const safeStaff = (staff) => {
   const value = staff.toObject ? staff.toObject() : { ...staff };
   delete value.password;
-  delete value.passwordResetCode;
-  delete value.passwordResetExpires;
-  delete value.passwordResetVerified;
   return value;
 };
 
@@ -79,8 +76,6 @@ const createStaff = async ({
       isActive: true,
       emailVerified: true,
       createdByUserId,
-      isAdmin: false,
-      legacyIsAdmin: false,
     }], { session });
     await syncOwnerContacts({
       ownerType: "User",
@@ -104,7 +99,7 @@ const createStaff = async ({
 
 const listStaff = async () => {
   const staff = await User.find({ roles: "staff" })
-    .select("-password -passwordResetCode -passwordResetExpires -passwordResetVerified")
+    .select("-password")
     .populate("specialtyIds", "name key active")
     .sort({ name: 1 });
   return staff.map(safeStaff);

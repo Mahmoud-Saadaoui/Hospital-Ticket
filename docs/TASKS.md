@@ -37,7 +37,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T12 | Safe public doctor projection | done | T01 |
 | T13 | Own-profile endpoint fix and photo removal | done | T01 |
 | T14 | Single source of truth for Appointment fields; barcode images on demand | done | T02, T05, T07, T10 |
-| T15 | Remove legacy user, doctor, and utility code | todo | T12, T13 |
+| T15 | Remove legacy user, doctor, and utility code | done | T12, T13 |
 | T16 | Validated configuration and production defaults | todo | T01 |
 | T17 | Login and registration hardening | todo | T16 |
 | T18 | Staff and admin log in with a username | todo | T15, T17 |
@@ -85,12 +85,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase B: Cleanup before the first sale
-
-### T15: Remove legacy user, doctor, and utility code
-- **Status:** todo · **Depends:** T12, T13
-- **Goal:** Delete compatibility code that no longer has a purpose.
-- **Files:** `User` (`isAdmin`, `legacyIsAdmin`, `passwordResetCode/Expires/Verified`, `profilePhoto`), `scopeService.resolveUserRoles` (roles only), `authcontroller.userAuthData`, `frontend/src/utils/roles.js`, `backend/scripts/*` (all), `utils/specialties.js`, `utils/sendEmail.js`, `Doctor.specialty` string, `frontend/src/context/AuthContext.js` vs `.jsx` duplicate, every local `const fail =` (import from `utils/apiError`), `backend/README.md` (rewrite in UTF-8).
-- **Acceptance:** `grep -rn "isAdmin\|legacyIsAdmin\|HOSP-\|passwordResetCode" backend/{models,services,controller,middleware} frontend/src` is empty. Tests and seeds rely only on `roles`.
 
 ### T16: Validated configuration and production defaults
 - **Status:** todo · **Depends:** T01

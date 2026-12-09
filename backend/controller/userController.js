@@ -38,9 +38,7 @@ const handleStaffError = (error, res, next) => {
  * @access private (only admin)
  */
 const getAllUsers = async (req, res) => {
-  const user = await User.find().select(
-    "-password -passwordResetCode -passwordResetExpires -passwordResetVerified"
-  );
+  const user = await User.find().select("-password");
   if (!user.length) {
     return fail(res, 404, "No users found", "NO_USERS");
   }
@@ -60,9 +58,7 @@ const getAllUsers = async (req, res) => {
  * @access private (only admin)
  */
 const getUser = async (req, res) => {
-  const user = await User.findById(req.params.id).select(
-    "-password -passwordResetCode -passwordResetExpires -passwordResetVerified"
-  );
+  const user = await User.findById(req.params.id).select("-password");
   if (!user) {
     return fail(res, 404, "User not found", "USER_NOT_FOUND");
   }

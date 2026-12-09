@@ -32,7 +32,7 @@ vi.mock("../hooks/useWalkIn", () => ({
   }),
 }));
 vi.mock("../hooks/useAuth", () => ({
-  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, isAdmin: false, isStaff: true }),
+  default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, hasRole: (role) => role === "staff", isStaff: true }),
 }));
 vi.mock("../hooks/useSpecialties", () => ({
   useSpecialties: () => ({

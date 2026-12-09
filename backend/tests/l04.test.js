@@ -56,7 +56,7 @@ describe("L04 admin appointment list", () => {
       email: "karim@example.com",
     });
     await Appointment.create({
-      barcodeToken: `HOSP-${new mongoose.Types.ObjectId()}`,
+      barcodeToken: `TKN-${new mongoose.Types.ObjectId()}`,
       doctorId: doctor._id,
       specialtyId: specialty._id,
       patientProfileId: profile._id,

@@ -82,7 +82,7 @@ describe("T13 own-profile endpoint", () => {
     [{ email: "new@example.com" }],
     [{ password: "NewSecret123!" }],
     [{ name: "Amal", roles: ["admin"] }],
-    [{ isAdmin: true }],
+    [{ specialtyIds: ["x"] }],
     [{ profilePhoto: { url: "x" } }],
     [{}],
     [{ name: "   " }],

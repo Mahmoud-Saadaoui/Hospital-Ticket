@@ -21,7 +21,6 @@ describe("TASK-17 direct staff creation", () => {
       name: "Admin",
       email: `admin-${new mongoose.Types.ObjectId()}@example.com`,
       password: "hashed",
-      isAdmin: true,
       roles: ["admin"],
     });
     specialty = await Specialty.create({

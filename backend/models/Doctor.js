@@ -10,8 +10,6 @@ const doctorSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    // Kept temporarily for compatibility reads and the read-only migration report.
-    specialty: { type: String, trim: true },
     specialtyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Specialty",

@@ -77,8 +77,8 @@ describe("L06 camera scanner", () => {
       expect.objectContaining({ video: expect.objectContaining({ facingMode: "environment" }) })
     );
 
-    detected = [{ rawValue: " HOSP-L06-TOKEN ", format: "qr_code" }];
-    await waitFor(() => expect(mocks.resolve).toHaveBeenCalledWith("HOSP-L06-TOKEN"));
+    detected = [{ rawValue: " TOKEN-L06-TOKEN ", format: "qr_code" }];
+    await waitFor(() => expect(mocks.resolve).toHaveBeenCalledWith("TOKEN-L06-TOKEN"));
     expect(await screen.findByText("Sami")).toBeInTheDocument();
     // L07: the input is cleared after a successful scan, ready for the next patient.
     expect(screen.getByLabelText(en.scanner.barcode)).toHaveValue("");

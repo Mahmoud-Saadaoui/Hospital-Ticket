@@ -26,7 +26,7 @@ const getDoctorPatients = async (doctorId, { actor } = {}) => {
   });
   const profiles = profileIds.length
     ? await PatientProfile.find({ _id: { $in: profileIds } })
-        .select("firstName lastName email phone profilePhoto")
+        .select("firstName lastName email phone")
         .lean()
     : [];
   return profiles
@@ -35,7 +35,6 @@ const getDoctorPatients = async (doctorId, { actor } = {}) => {
       name: `${profile.firstName} ${profile.lastName || ""}`.trim(),
       email: profile.email,
       phone: profile.phone,
-      profilePhoto: profile.profilePhoto,
     }))
     .sort((first, second) => first.name.localeCompare(second.name));
 };

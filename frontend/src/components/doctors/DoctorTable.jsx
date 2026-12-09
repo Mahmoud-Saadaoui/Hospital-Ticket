@@ -38,7 +38,7 @@ function DoctorTable({ doctors, onEdit, onDelete, onSuspend, onReactivate, isDel
                 </td>
                 <td data-label={t("doctor.fullName")}>{doctor.fullName}</td>
                 <td data-label={t("doctor.specialty")}>
-                  {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
+                  {getSpecialtyDisplayName(doctor.specialtyId, i18n.language)}
                 </td>
                 <td data-label={t("doctor.email")}>
                   {doctor.email && <bdi dir="ltr">{doctor.email}</bdi>}

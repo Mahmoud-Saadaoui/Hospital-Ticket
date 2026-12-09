@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ query: null }));
 
 // T08: the admin page renders the shared workspace.
 vi.mock("../hooks/useWorkspace", () => ({ useWorkspace: () => mocks.query }));
-vi.mock("../hooks/useAuth", () => ({ default: () => ({ user: { name: "Admin" }, isAdmin: true }) }));
+vi.mock("../hooks/useAuth", () => ({ default: () => ({ user: { name: "Admin" }, hasRole: (role) => role === "admin" }) }));
 vi.mock("../hooks/useSpecialties", () => ({
   useSpecialties: () => ({ data: { data: { specialties: [], config: { specialtyMode: "multi" } } } }),
 }));
