@@ -42,7 +42,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T17 | Login and registration hardening | done | T16 |
 | T18 | Staff and admin log in with a username | done | T15, T17 |
 | T19 | Staff cannot change their own password | done | T18 |
-| T20 | Multiple admins and last-admin guard | todo | T18 |
+| T20 | Multiple admins and last-admin guard | done | T18 |
 | T21 | "All specialties" staff (reception) | todo | T18 |
 | T22 | Refresh-token rotation and reuse detection | todo | T16 |
 | T23 | Admin audit log | todo | T20 |
@@ -89,12 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T20: Multiple admins and last-admin guard
-- **Status:** todo · **Depends:** T18
-- **Goal:** Decision D3.
-- **Files:** `backend/routes/userRoutes.js` (`/users/admins` CRUD, reset password, activate and deactivate), `services/adminService.js`, tests, `frontend/src/pages/admin/AdminAdminsPage.jsx`, admin nav, locales.
-- **Acceptance:** Only admins manage admins. Deactivating or demoting the last active admin returns 409 `LAST_ADMIN`. An admin cannot deactivate themselves. A reset revokes sessions.
 
 ### T21: "All specialties" staff (reception)
 - **Status:** todo · **Depends:** T18

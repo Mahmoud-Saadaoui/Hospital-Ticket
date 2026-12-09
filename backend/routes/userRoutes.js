@@ -30,6 +30,25 @@ router
   .route("/staff/:id/password")
   .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffPassword));
 router
+  .route("/admins")
+  .get(requireAdmin, asyncHandler(userController.getAdmins))
+  .post(requireAdmin, asyncHandler(userController.createAdmin));
+router
+  .route("/admins/:id")
+  .patch(validateObjectId, requireAdmin, asyncHandler(userController.updateAdmin));
+router
+  .route("/admins/:id/activate")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminActive(true)));
+router
+  .route("/admins/:id/deactivate")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminActive(false)));
+router
+  .route("/admins/:id/demote")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.demoteAdmin));
+router
+  .route("/admins/:id/password")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminPassword));
+router
   .route("/patient-profiles")
   .get(
     requireRole("admin", "staff"),

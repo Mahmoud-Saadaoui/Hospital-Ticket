@@ -2,6 +2,7 @@ const User = require("../models/User");
 const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
 const staffService = require("../services/staffService");
+const adminService = require("../services/adminService");
 const {
   deactivateUser,
   getOwnProfile,
@@ -25,6 +26,10 @@ const handleStaffError = (error, res, next) => {
     STAFF_INACTIVE: 403,
     ROLE_INVALID: 400,
     VALIDATION_ERROR: 400,
+    ADMIN_NOT_FOUND: 404,
+    USER_NOT_FOUND: 404,
+    CANNOT_TARGET_SELF: 403,
+    LAST_ADMIN: 409,
   };
   if (statusByCode[error.code]) {
     return fail(res, statusByCode[error.code], error.message, error.code);
@@ -115,15 +120,19 @@ const updateMe = async (req, res, next) => {
  * @method Delete
  * @access private (only adsmin)
  */
-const deleteUser = async (req, res) => {
-  const user = await deactivateUser(req.params.id);
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      user,
-      deactivated: true,
-    },
-  });
+const deleteUser = async (req, res, next) => {
+  try {
+    const user = await deactivateUser(req.params.id, { actorId: req.userId });
+    return res.status(200).json({
+      status: httpStatusText.SUCCESS,
+      data: {
+        user,
+        deactivated: true,
+      },
+    });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
 };
 
 const createStaff = async (req, res, next) => {
@@ -207,6 +216,60 @@ const setStaffPassword = async (req, res, next) => {
   }
 };
 
+// Admin accounts (D3). Routes are already behind requireAdmin.
+const adminAction = (status, run) => async (req, res, next) => {
+  try {
+    const admin = await run(req);
+    return res.status(status).json({ status: httpStatusText.SUCCESS, data: { admin } });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const getAdmins = async (req, res, next) => {
+  try {
+    const admins = await adminService.listAdmins();
+    return res.json({ status: httpStatusText.SUCCESS, data: { admins } });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const createAdmin = adminAction(201, (req) => {
+  const { name, username, email, password } = req.body || {};
+  return adminService.createAdmin({
+    name,
+    username,
+    email,
+    password,
+    createdByUserId: req.userId,
+  });
+});
+
+const updateAdmin = adminAction(200, (req) =>
+  adminService.updateAdmin(req.params.id, { name: req.body?.name })
+);
+
+const setAdminActive = (isActive) =>
+  adminAction(200, (req) =>
+    isActive
+      ? adminService.activateAdmin(req.params.id)
+      : adminService.deactivateAdmin(req.params.id, { actorId: req.userId })
+  );
+
+const demoteAdmin = adminAction(200, (req) =>
+  adminService.demoteAdmin(req.params.id, {
+    actorId: req.userId,
+    specialtyIds: req.body?.specialtyIds,
+  })
+);
+
+const setAdminPassword = adminAction(200, (req) =>
+  adminService.setAdminPassword(req.params.id, req.body?.newPassword, {
+    actorId: req.userId,
+  })
+);
+
 const createPatientProfileController = async (req, res, next) => {
   try {
     if (!req.roles?.includes("admin") && !req.roles?.includes("staff")) {
@@ -268,5 +331,11 @@ module.exports = {
   updateStaff,
   setStaffActive,
   setStaffPassword,
+  getAdmins,
+  createAdmin,
+  updateAdmin,
+  setAdminActive,
+  demoteAdmin,
+  setAdminPassword,
   createPatientProfileController,
 };

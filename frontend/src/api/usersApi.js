@@ -64,3 +64,46 @@ export const setStaffPassword = async (staffId, newPassword) => {
   });
   return response.data;
 };
+
+export const getAdmins = async () => {
+  const response = await axiosInstance.get("/users/admins");
+  return response.data;
+};
+
+export const createAdmin = async (payload) => {
+  const response = await axiosInstance.post("/users/admins", {
+    name: payload.name,
+    username: payload.username,
+    email: payload.email,
+    password: payload.password,
+  });
+  return response.data;
+};
+
+export const updateAdmin = async (adminId, payload) => {
+  const response = await axiosInstance.patch(`/users/admins/${adminId}`, {
+    name: payload.name,
+  });
+  return response.data;
+};
+
+export const setAdminActive = async (adminId, isActive) => {
+  const response = await axiosInstance.post(
+    `/users/admins/${adminId}/${isActive ? "activate" : "deactivate"}`
+  );
+  return response.data;
+};
+
+export const demoteAdmin = async (adminId, specialtyIds) => {
+  const response = await axiosInstance.post(`/users/admins/${adminId}/demote`, {
+    specialtyIds,
+  });
+  return response.data;
+};
+
+export const setAdminPassword = async (adminId, newPassword) => {
+  const response = await axiosInstance.post(`/users/admins/${adminId}/password`, {
+    newPassword,
+  });
+  return response.data;
+};

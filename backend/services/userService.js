@@ -3,6 +3,7 @@ const { revokeUserSessions } = require("./refreshSessionService");
 const { resolveUserRoles } = require("./scopeService");
 const { normalizePhone } = require("../utils/normalizePhone");
 const { DEFAULT_PHONE_COUNTRY } = require("./identityService");
+const { assertNotSelf, withLastAdminGuard } = require("./adminService");
 
 const OWN_PROFILE_FIELDS = ["name", "phone"];
 
@@ -71,19 +72,29 @@ const updateOwnProfile = async (userId, body) => {
   return toOwnProfile(user);
 };
 
-const deactivateUser = async (userId) => {
-  const user = await User.findByIdAndUpdate(
-    userId,
-    { $set: { isActive: false } },
-    { new: true, runValidators: true }
+// Generic deactivation (DELETE /users/:id). Admin targets go through the
+// last-admin guard so this route cannot bypass it (D3).
+const deactivateUser = async (userId, { actorId } = {}) => {
+  assertNotSelf(actorId, userId);
+  const deactivate = () => User.findOneAndUpdate(
+    { _id: userId },
+    { $set: { isActive: false } }
   );
-  if (!user) {
+  const target = await User.findById(userId).select("roles");
+  if (!target) {
     const error = new Error("User not found");
     error.code = "USER_NOT_FOUND";
     throw error;
   }
-  await revokeUserSessions(user._id, "account_deactivated");
-  const safeUser = user.toObject();
+  if (resolveUserRoles(target).includes("admin")) {
+    await withLastAdminGuard(deactivate, (previous) =>
+      User.updateOne({ _id: userId }, { $set: { isActive: previous.isActive } })
+    );
+  } else {
+    await deactivate();
+  }
+  await revokeUserSessions(userId, "account_deactivated");
+  const safeUser = (await User.findById(userId)).toObject();
   delete safeUser.password;
   return safeUser;
 };

@@ -141,7 +141,7 @@ describe("L03 admin forms", () => {
 
     await waitFor(() =>
       expect(mocks.password.mutateAsync).toHaveBeenCalledWith({
-        staffId: "s1",
+        id: "s1",
         newPassword: "N3w!Password",
       })
     );

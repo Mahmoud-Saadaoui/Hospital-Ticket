@@ -21,6 +21,7 @@ import DoctorPatientsPage from "./pages/admin/DoctorPatientsPage";
 import AdminAppointmentsPage from "./pages/admin/AdminAppointmentsPage";
 import AdminSpecialtiesPage from "./pages/admin/AdminSpecialtiesPage";
 import AdminStaffPage from "./pages/admin/AdminStaffPage";
+import AdminAdminsPage from "./pages/admin/AdminAdminsPage";
 import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffRoute from "./components/auth/StaffRoute";
 import StaffScannerPage from "./pages/StaffScannerPage";
@@ -126,6 +127,7 @@ function Router() {
             { path: "doctors", element: <AdminDoctorsPage /> },
             { path: "specialties", element: <AdminSpecialtiesPage /> },
             { path: "staff", element: <AdminStaffPage /> },
+            { path: "admins", element: <AdminAdminsPage /> },
             { path: "doctors/:id/patients", element: <DoctorPatientsPage /> },
             { path: "users", element: <AdminUsersPage /> },
             { path: "appointments", element: <AdminAppointmentsPage /> },

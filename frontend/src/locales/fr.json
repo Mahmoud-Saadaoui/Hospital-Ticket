@@ -236,7 +236,10 @@
     "noEmailOnFile": "Aucune adresse email n'est disponible.",
     "emailSendFailed": "L'envoi de l'email a échoué.",
     "usernameExists": "Ce nom d'utilisateur est déjà utilisé.",
-    "invalidUsername": "Nom d'utilisateur invalide : 3 à 32 caractères (a-z, 0-9, . _ -)."
+    "invalidUsername": "Nom d'utilisateur invalide : 3 à 32 caractères (a-z, 0-9, . _ -).",
+    "lastAdmin": "Au moins un administrateur actif est requis.",
+    "cannotTargetSelf": "Vous ne pouvez pas effectuer cette action sur votre propre compte.",
+    "adminNotFound": "Administrateur introuvable."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -352,7 +355,8 @@
     "userSubtitle": "Consultez et gérez les comptes utilisateurs.",
     "deleteUserConfirm": "Voulez-vous vraiment supprimer cet utilisateur ?",
     "deactivateUser": "Désactiver",
-    "deactivateUserConfirm": "Voulez-vous vraiment désactiver ce compte ?"
+    "deactivateUserConfirm": "Voulez-vous vraiment désactiver ce compte ?",
+    "admins": "Administrateurs"
   },
   "specialties": {
     "Dental": "Dentisterie",
@@ -396,5 +400,12 @@
     "followUpBookedTitle": "Consultation terminée, suivi programmé",
     "followUpTicket": "Ticket de suivi",
     "done": "Fermer"
+  },
+  "admins": {
+    "description": "Plusieurs administrateurs peuvent gérer la clinique. Au moins un doit rester actif.",
+    "create": "Créer un administrateur",
+    "demote": "Rétrograder en personnel",
+    "demoteConfirm": "{{name}} perdra l'accès administrateur et deviendra membre du personnel.",
+    "you": "Vous"
   }
 }

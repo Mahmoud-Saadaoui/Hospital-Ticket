@@ -89,6 +89,7 @@ export const Header = () => {
       { to: '/admin/doctors', label: t('header.doctors') },
       { to: '/admin/users', label: t('header.users') },
       { to: '/admin/staff', label: t('admin.staff') },
+      { to: '/admin/admins', label: t('admin.admins') },
       { to: '/admin/appointments', label: t('header.appointments') },
     ];
   } else if (isStaff) {

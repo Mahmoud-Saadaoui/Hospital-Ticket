@@ -236,7 +236,10 @@
     "noEmailOnFile": "No email address is available.",
     "emailSendFailed": "Email delivery failed.",
     "usernameExists": "This username is already taken.",
-    "invalidUsername": "Invalid username: 3–32 characters (a-z, 0-9, . _ -)."
+    "invalidUsername": "Invalid username: 3–32 characters (a-z, 0-9, . _ -).",
+    "lastAdmin": "At least one active administrator is required.",
+    "cannotTargetSelf": "You cannot do this to your own account.",
+    "adminNotFound": "Administrator not found."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -352,7 +355,8 @@
     "userSubtitle": "Review and manage user accounts.",
     "deleteUserConfirm": "Are you sure you want to delete this user?",
     "deactivateUser": "Deactivate",
-    "deactivateUserConfirm": "Are you sure you want to deactivate this account?"
+    "deactivateUserConfirm": "Are you sure you want to deactivate this account?",
+    "admins": "Administrators"
   },
   "specialties": {
     "Dental": "Dental",
@@ -396,5 +400,12 @@
     "followUpBookedTitle": "Visit completed, follow-up booked",
     "followUpTicket": "Follow-up ticket",
     "done": "Done"
+  },
+  "admins": {
+    "description": "Several administrators can manage the clinic. At least one must stay active.",
+    "create": "Create administrator",
+    "demote": "Demote to staff",
+    "demoteConfirm": "{{name}} will lose administrator access and become a staff member.",
+    "you": "You"
   }
 }

@@ -79,12 +79,15 @@ const duplicateError = (error) =>
     ? staffError("USERNAME_EXISTS", "Username already exists")
     : staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
 
-const createStaff = async ({
+// Shared by staff and admin creation (D1, D3). `resolveSpecialties` runs after
+// the identity checks, so validation errors keep their original order.
+const createPrivilegedUser = async ({
+  role,
   name,
   username,
   email,
   password,
-  specialtyIds,
+  resolveSpecialties = async () => [],
   createdByUserId,
 }) => {
   if (typeof name !== "string" || !name.trim()) {
@@ -98,30 +101,30 @@ const createStaff = async ({
   }
   await assertEmailFree(normalizedEmail);
 
-  const resolvedSpecialtyIds = await resolveStaffSpecialties(specialtyIds);
+  const specialtyIds = await resolveSpecialties();
   const session = await mongoose.startSession();
   try {
     session.startTransaction();
-    const [staff] = await User.create([{
+    const [user] = await User.create([{
       name: name.trim(),
       username: normalizedUsername,
       email: normalizedEmail,
       password: await hashPassword(password),
-      roles: ["staff"],
-      specialtyIds: resolvedSpecialtyIds,
+      roles: [role],
+      specialtyIds,
       isActive: true,
       emailVerified: true,
       createdByUserId,
     }], { session });
     await syncOwnerContacts({
       ownerType: "User",
-      ownerId: staff._id,
-      email: staff.email,
+      ownerId: user._id,
+      email: user.email,
       includePhone: false,
       session,
     });
     await session.commitTransaction();
-    return safeStaff(staff);
+    return safeStaff(user);
   } catch (error) {
     if (session.inTransaction()) await session.abortTransaction();
     if (error instanceof ContactConflictError) {
@@ -133,6 +136,13 @@ const createStaff = async ({
     await session.endSession();
   }
 };
+
+const createStaff = ({ specialtyIds, ...input }) =>
+  createPrivilegedUser({
+    ...input,
+    role: "staff",
+    resolveSpecialties: () => resolveStaffSpecialties(specialtyIds),
+  });
 
 const listStaff = async () => {
   const staff = await User.find({ roles: "staff" })
@@ -174,7 +184,9 @@ const setStaffPassword = async (staffId, newPassword) => {
 };
 
 module.exports = {
+  createPrivilegedUser,
   createStaff,
+  staffError,
   listStaff,
   updateStaff,
   setStaffActive,

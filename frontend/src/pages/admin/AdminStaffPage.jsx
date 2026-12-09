@@ -3,7 +3,6 @@ import {
   Button,
   Card,
   CheckboxGroup,
-  Dialog,
   Flex,
   Heading,
   Text,
@@ -19,69 +18,9 @@ import {
   useUpdateStaff,
 } from "../../hooks/useUsers";
 import { getApiErrorMessage } from "../../utils/apiError";
+import ResetPasswordDialog from "../../components/admin/ResetPasswordDialog";
 
 const emptyForm = { name: "", username: "", email: "", password: "", specialtyIds: [] };
-
-const ResetPasswordDialog = ({ staffMember, mutation, onClose }) => {
-  const { t } = useTranslation();
-  const [newPassword, setNewPassword] = useState("");
-
-  const close = () => {
-    if (mutation.isPending) return;
-    setNewPassword("");
-    mutation.reset();
-    onClose();
-  };
-
-  const submit = async (event) => {
-    event.preventDefault();
-    try {
-      await mutation.mutateAsync({ staffId: staffMember._id, newPassword });
-      setNewPassword("");
-      onClose();
-    } catch {
-      // The error is shown inside the dialog.
-    }
-  };
-
-  return (
-    <Dialog.Root open={Boolean(staffMember)} onOpenChange={(open) => !open && close()}>
-      <Dialog.Content maxWidth="420px">
-        <Dialog.Title>{t("staff.resetPassword")}</Dialog.Title>
-        <Dialog.Description size="2" mb="4">
-          {staffMember?.name}
-        </Dialog.Description>
-        <form className="form-stack" onSubmit={submit}>
-          <Text as="label" className="form-field" size="2" weight="medium">
-            {t("staff.newPassword")}
-            <TextField.Root
-              type="password"
-              autoComplete="new-password"
-              dir="ltr"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              required
-              autoFocus
-            />
-          </Text>
-          {mutation.error && (
-            <Text color="red" size="2" role="alert">
-              {getApiErrorMessage(mutation.error, t("common.error"), t)}
-            </Text>
-          )}
-          <Flex gap="3" justify="end" wrap="wrap">
-            <Button type="button" variant="soft" color="gray" onClick={close}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" loading={mutation.isPending}>
-              {t("common.save")}
-            </Button>
-          </Flex>
-        </form>
-      </Dialog.Content>
-    </Dialog.Root>
-  );
-};
 
 const AdminStaffPage = () => {
   const { t, i18n } = useTranslation();
@@ -300,7 +239,7 @@ const AdminStaffPage = () => {
         ))}
       </Flex>
       <ResetPasswordDialog
-        staffMember={passwordTarget}
+        target={passwordTarget}
         mutation={passwordMutation}
         onClose={() => setPasswordTarget(null)}
       />
