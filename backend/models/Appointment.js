@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { isValidClinicSlot, getClinicDateKey } = require("../utils/timezone");
+const { getClinicTimezone } = require("../services/clinicConfigService");
 
 const { ObjectId } = mongoose.Schema.Types;
 const actorRef = { type: ObjectId, ref: "User", default: null };
@@ -16,7 +17,7 @@ const appointmentSchema = new mongoose.Schema({
     type: Date,
     required: true,
     validate: {
-      validator: (date) => isValidClinicSlot(date),
+      validator: async (date) => isValidClinicSlot(date, await getClinicTimezone()),
       message: "Appointments are only available every half hour from 8am",
     },
   },
@@ -44,12 +45,11 @@ const appointmentSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-appointmentSchema.pre("validate", function deriveAppointmentFields(next) {
+appointmentSchema.pre("validate", async function deriveAppointmentFields() {
   if (this.appointmentDateUtc) {
-    this.clinicLocalDateKey = getClinicDateKey(this.appointmentDateUtc);
+    this.clinicLocalDateKey = getClinicDateKey(this.appointmentDateUtc, await getClinicTimezone());
   }
   this.occupiesSlot = ["booked", "checked_in"].includes(this.status);
-  next();
 });
 
 appointmentSchema.index({ barcodeToken: 1 }, { unique: true });

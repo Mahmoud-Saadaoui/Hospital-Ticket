@@ -67,6 +67,7 @@ const createApp = ({ trustProxy = 1, checkDatabase = pingDatabase } = {}) => {
   app.use("/doctor", require("./routes/doctorRoutes"));
   app.use("/appointment", require("./routes/appointmentRoutes"));
   app.use("/specialties", require("./routes/specialtyRoutes"));
+  app.use("/clinic", require("./routes/clinicRoutes"));
 
   app.use((req, res) => {
     fail(res, 404, "Route not found", "NOT_FOUND");

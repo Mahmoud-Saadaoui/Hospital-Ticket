@@ -1,10 +1,11 @@
 const mongoose = require("mongoose");
 const {
-  CLINIC_TIMEZONE,
+  DEFAULT_TIMEZONE,
   CLINIC_OPENING_HOUR,
   CLINIC_CLOSING_HOUR,
   CLINIC_SLOT_DURATION_MINUTES,
 } = require("../config/clinic");
+const { isValidTimeZone } = require("../utils/timezone");
 
 const clinicConfigSchema = new mongoose.Schema(
   {
@@ -14,7 +15,13 @@ const clinicConfigSchema = new mongoose.Schema(
       unique: true,
       immutable: true,
     },
-    timezone: { type: String, default: CLINIC_TIMEZONE, immutable: true },
+    // Set at install (D8). Changed only through clinicConfigService.setClinicTimezone,
+    // which refuses once any appointment exists (TIMEZONE_LOCKED).
+    timezone: {
+      type: String,
+      default: DEFAULT_TIMEZONE,
+      validate: { validator: isValidTimeZone, message: "Invalid timezone" },
+    },
     specialtyMode: {
       type: String,
       enum: ["single", "multi"],
@@ -38,5 +45,12 @@ const clinicConfigSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Any write drops the cached config (services/clinicConfigService.js).
+const invalidate = () => require("../services/clinicConfigService").invalidateClinicConfigCache();
+clinicConfigSchema.post("save", invalidate);
+for (const op of ["updateOne", "updateMany", "findOneAndUpdate", "deleteOne", "deleteMany", "findOneAndDelete", "replaceOne"]) {
+  clinicConfigSchema.post(op, invalidate);
+}
 
 module.exports = mongoose.model("ClinicConfig", clinicConfigSchema);

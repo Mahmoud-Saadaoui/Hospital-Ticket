@@ -240,6 +240,8 @@
     "usernameExists": "اسم المستخدم هذا مستخدم بالفعل.",
     "invalidUsername": "اسم مستخدم غير صالح: من 3 إلى 32 حرفًا (a-z، 0-9، . _ -).",
     "lastAdmin": "يجب أن يبقى مسؤول نشط واحد على الأقل.",
+    "invalidTimezone": "المنطقة الزمنية غير صالحة.",
+    "timezoneLocked": "لا يمكن تغيير المنطقة الزمنية بعد وجود موعد.",
     "cannotTargetSelf": "لا يمكنك تنفيذ هذا الإجراء على حسابك الخاص.",
     "adminNotFound": "المسؤول غير موجود."
   },
@@ -451,7 +453,8 @@
       "specialty_create": "إنشاء تخصص",
       "specialty_update": "تعديل تخصص",
       "specialty_delete": "حذف تخصص",
-      "clinic_specialty_mode": "تغيير وضع التخصصات"
+      "clinic_specialty_mode": "تغيير وضع التخصصات",
+      "clinic_timezone": "تغيير المنطقة الزمنية للعيادة"
     },
     "targets": {
       "User": "حساب",

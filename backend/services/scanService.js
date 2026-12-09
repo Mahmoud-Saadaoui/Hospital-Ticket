@@ -3,6 +3,7 @@ const { transitionAppointmentStatus } = require("./appointmentService");
 const { resolveBarcodeLookup } = require("./barcodeService");
 const { resolveUserScope } = require("./scopeService");
 const { getClinicDateKey } = require("../utils/timezone");
+const { getClinicTimezone } = require("./clinicConfigService");
 
 const maskPhone = (phone) => {
   if (typeof phone !== "string" || phone.length < 3) return null;
@@ -85,7 +86,7 @@ const checkInAppointment = async (
   if (appointment.status === "no_show") {
     throw errorWithCode("ALREADY_NO_SHOW", "Appointment is already marked no-show");
   }
-  if (appointment.clinicLocalDateKey !== getClinicDateKey(now)) {
+  if (appointment.clinicLocalDateKey !== getClinicDateKey(now, await getClinicTimezone())) {
     throw errorWithCode("CHECK_IN_NOT_ALLOWED", "Check-in is only allowed on the appointment date");
   }
 

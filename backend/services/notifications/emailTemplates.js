@@ -1,4 +1,3 @@
-const { CLINIC_TIMEZONE } = require("../../config/clinic");
 
 const labels = {
   fr: {
@@ -59,6 +58,7 @@ const renderAppointmentConfirmation = ({
   barcodeText,
   imageSources = {},
   appointmentDate,
+  timeZone,
 }) => {
   const copy = labels[locale] || labels.fr;
   const formattedDate = new Intl.DateTimeFormat(
@@ -66,7 +66,7 @@ const renderAppointmentConfirmation = ({
     {
       dateStyle: "full",
       timeStyle: "short",
-      timeZone: CLINIC_TIMEZONE,
+      timeZone,
     }
   ).format(new Date(appointmentDate));
 
@@ -92,11 +92,11 @@ const renderAppointmentConfirmation = ({
 module.exports = {
   escapeHtml,
   renderAppointmentConfirmation,
-  renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate }) => {
+  renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate, timeZone }) => {
     const copy = suspensionLabels[locale] || suspensionLabels.fr;
     const formattedDate = new Intl.DateTimeFormat(
       locale === "ar" ? "ar-TN" : `${locale}-TN`,
-      { dateStyle: "full", timeStyle: "short", timeZone: CLINIC_TIMEZONE }
+      { dateStyle: "full", timeStyle: "short", timeZone }
     ).format(new Date(appointmentDate));
     return {
       subject: copy.subject,

@@ -27,7 +27,12 @@ const start = async () => {
   require("./services/specialtyService")
     .syncSpecialtyMode()
     .catch((err) => console.error("Specialty mode sync failed", safeErrorMetadata(err)));
-  require("./jobs").startJobs();
+  try {
+    const timezone = await require("./services/clinicConfigService").getClinicTimezone();
+    require("./jobs").startJobs({ timezone });
+  } catch (err) {
+    console.error("Background jobs not started", safeErrorMetadata(err));
+  }
   app.listen(config.port, () => {
     console.log(`server is running on port ${config.port}`);
   });

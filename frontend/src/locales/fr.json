@@ -240,6 +240,8 @@
     "usernameExists": "Ce nom d'utilisateur est déjà utilisé.",
     "invalidUsername": "Nom d'utilisateur invalide : 3 à 32 caractères (a-z, 0-9, . _ -).",
     "lastAdmin": "Au moins un administrateur actif est requis.",
+    "invalidTimezone": "Le fuseau horaire n'est pas valide.",
+    "timezoneLocked": "Le fuseau horaire ne peut plus changer dès qu'un rendez-vous existe.",
     "cannotTargetSelf": "Vous ne pouvez pas effectuer cette action sur votre propre compte.",
     "adminNotFound": "Administrateur introuvable."
   },
@@ -451,7 +453,8 @@
       "specialty_create": "Création d'une spécialité",
       "specialty_update": "Modification d'une spécialité",
       "specialty_delete": "Suppression d'une spécialité",
-      "clinic_specialty_mode": "Mode des spécialités modifié"
+      "clinic_specialty_mode": "Mode des spécialités modifié",
+      "clinic_timezone": "Fuseau horaire de la clinique modifié"
     },
     "targets": {
       "User": "Compte",

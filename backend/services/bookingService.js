@@ -11,6 +11,7 @@ const {
   sendAppointmentConfirmation,
 } = require("./notifications/notificationService");
 const { getClinicDateKey, isValidClinicSlot } = require("../utils/timezone");
+const { getClinicTimezone } = require("./clinicConfigService");
 const { generateBarcodeToken } = require("./barcodeService");
 
 const DAILY_CAPACITY_PER_DOCTOR = 16;
@@ -23,7 +24,7 @@ class BookingError extends Error {
   }
 }
 
-const validateBookingInput = ({ doctorId, appointmentDate, now }) => {
+const validateBookingInput = ({ doctorId, appointmentDate, now, timeZone }) => {
   if (!mongoose.Types.ObjectId.isValid(doctorId)) {
     throw new BookingError(400, "INVALID_DOCTOR_ID", "Invalid doctor id");
   }
@@ -38,7 +39,7 @@ const validateBookingInput = ({ doctorId, appointmentDate, now }) => {
       "Appointment date must be in the future"
     );
   }
-  if (!isValidClinicSlot(appointmentTime)) {
+  if (!isValidClinicSlot(appointmentTime, timeZone)) {
     throw new BookingError(
       400,
       "INVALID_APPOINTMENT_SLOT",
@@ -111,8 +112,9 @@ const bookAppointment = async ({
     );
   }
 
-  const appointmentTime = validateBookingInput({ doctorId, appointmentDate, now });
-  const clinicLocalDateKey = getClinicDateKey(appointmentTime);
+  const timeZone = await getClinicTimezone();
+  const appointmentTime = validateBookingInput({ doctorId, appointmentDate, now, timeZone });
+  const clinicLocalDateKey = getClinicDateKey(appointmentTime, timeZone);
 
   const session = await mongoose.startSession();
   let appointment;

@@ -240,6 +240,8 @@
     "usernameExists": "This username is already taken.",
     "invalidUsername": "Invalid username: 3–32 characters (a-z, 0-9, . _ -).",
     "lastAdmin": "At least one active administrator is required.",
+    "invalidTimezone": "The timezone is not valid.",
+    "timezoneLocked": "The timezone cannot change once an appointment exists.",
     "cannotTargetSelf": "You cannot do this to your own account.",
     "adminNotFound": "Administrator not found."
   },
@@ -451,7 +453,8 @@
       "specialty_create": "Specialty created",
       "specialty_update": "Specialty updated",
       "specialty_delete": "Specialty deleted",
-      "clinic_specialty_mode": "Specialty mode changed"
+      "clinic_specialty_mode": "Specialty mode changed",
+      "clinic_timezone": "Clinic timezone changed"
     },
     "targets": {
       "User": "Account",

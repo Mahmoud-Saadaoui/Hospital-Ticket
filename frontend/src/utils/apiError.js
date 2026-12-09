@@ -61,6 +61,8 @@ const ERROR_CODE_KEYS = {
   CURRENT_PASSWORD_INVALID: "errors.currentPasswordInvalid",
   PASSWORD_MANAGED_BY_ADMIN: "errors.passwordManagedByAdmin",
   LAST_ADMIN: "errors.lastAdmin",
+  INVALID_TIMEZONE: "errors.invalidTimezone",
+  TIMEZONE_LOCKED: "errors.timezoneLocked",
   CANNOT_TARGET_SELF: "errors.cannotTargetSelf",
   ADMIN_NOT_FOUND: "errors.adminNotFound",
   INVALID_STATUS_TRANSITION: "errors.invalidStatusTransition",

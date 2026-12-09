@@ -5,7 +5,7 @@ const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const ClinicConfig = require("../models/ClinicConfig");
 const { markEligibleNoShow } = require("../jobs/noShowJob");
 const { startJobs, NO_SHOW_SCHEDULE } = require("../jobs");
-const { CLINIC_TIMEZONE } = require("../config/clinic");
+const { DEFAULT_TIMEZONE } = require("../config/clinic");
 
 const createAppointment = async (appointmentDateUtc, status = "booked") => {
   const profile = await PatientProfile.create({ firstName: "No-show", lastName: "Owner" });
@@ -70,12 +70,12 @@ describe("T04 job scheduling", () => {
 
   it("schedules the no-show job every 15 minutes in the clinic timezone", () => {
     const cron = fakeCron();
-    expect(startJobs({ env: { RUN_JOBS: "true" }, cron })).toHaveLength(1);
+    expect(startJobs({ env: { RUN_JOBS: "true" }, cron, timezone: DEFAULT_TIMEZONE })).toHaveLength(1);
     expect(NO_SHOW_SCHEDULE).toBe("*/15 * * * *");
     expect(cron.schedule).toHaveBeenCalledWith(
       NO_SHOW_SCHEDULE,
       expect.any(Function),
-      { timezone: CLINIC_TIMEZONE }
+      { timezone: DEFAULT_TIMEZONE }
     );
   });
 });

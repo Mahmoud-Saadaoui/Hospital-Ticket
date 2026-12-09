@@ -34,6 +34,8 @@ afterEach(async () => {
   await Promise.all(
     collections.map((collection) => collection.deleteMany({}))
   );
+  // Raw collection deletes skip model hooks, so drop the cached ClinicConfig (T24).
+  require("../services/clinicConfigService").invalidateClinicConfigCache();
 });
 
 afterAll(async () => {

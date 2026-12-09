@@ -4,6 +4,7 @@ const {
   renderAppointmentConfirmation,
   renderDoctorSuspension,
 } = require("./emailTemplates");
+const { getClinicTimezone } = require("../clinicConfigService");
 const { BARCODE_FORMATS, generateBarcodePng } = require("../barcodeService");
 
 // Ticket images are generated at send time and embedded as inline (cid) attachments.
@@ -40,6 +41,7 @@ const createNotificationService = ({
         BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`])
       ),
       appointmentDate,
+      timeZone: await getClinicTimezone(),
     });
 
     let delivery;
@@ -104,7 +106,12 @@ const createNotificationService = ({
     appointmentDate,
     locale = "fr",
   }) {
-    const template = renderDoctorSuspension({ locale, doctorName, appointmentDate });
+    const template = renderDoctorSuspension({
+      locale,
+      doctorName,
+      appointmentDate,
+      timeZone: await getClinicTimezone(),
+    });
     let delivery;
     try {
       delivery = await DeliveryModel.create({

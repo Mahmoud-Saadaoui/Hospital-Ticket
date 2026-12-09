@@ -6,6 +6,7 @@ const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const { resolveUserScope } = require("./scopeService");
 const { generateBarcodeToken } = require("./barcodeService");
 const { getClinicDateKey, isValidClinicSlot } = require("../utils/timezone");
+const { getClinicTimezone } = require("./clinicConfigService");
 const { sendAppointmentConfirmation } = require("./notifications/notificationService");
 const { resolveTicketRecipient } = require("./bookingService");
 
@@ -40,7 +41,8 @@ const completeAppointment = async (
         throw errorWithCode("FOLLOW_UP_REQUIRED_DATA", "Follow-up data is incomplete");
       }
       const followUpDate = new Date(followUp.date);
-      if (Number.isNaN(followUpDate.getTime()) || !isValidClinicSlot(followUpDate)) {
+      const timeZone = await getClinicTimezone();
+      if (Number.isNaN(followUpDate.getTime()) || !isValidClinicSlot(followUpDate, timeZone)) {
         throw errorWithCode("FOLLOW_UP_REQUIRED_DATA", "Follow-up slot is invalid");
       }
       if (followUpDate.getTime() <= now.getTime()) {
@@ -58,7 +60,7 @@ const completeAppointment = async (
         doctorId: followDoctor._id,
         patientProfileId: appointment.patientProfileId,
         appointmentDateUtc: followUpDate,
-        clinicLocalDateKey: getClinicDateKey(followUpDate),
+        clinicLocalDateKey: getClinicDateKey(followUpDate, timeZone),
         specialtyId: followDoctor.specialtyId,
         bookedByUserId: actorUserId,
         status: "booked",

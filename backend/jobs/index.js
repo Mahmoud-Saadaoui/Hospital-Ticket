@@ -1,5 +1,4 @@
 const nodeCron = require("node-cron");
-const { CLINIC_TIMEZONE } = require("../config/clinic");
 const { safeErrorMetadata } = require("../utils/apiError");
 const { markEligibleNoShow } = require("./noShowJob");
 
@@ -7,7 +6,8 @@ const NO_SHOW_SCHEDULE = "*/15 * * * *";
 
 // Background jobs run only on the instance started with RUN_JOBS=true,
 // so a multi-instance deployment does not run them twice.
-const startJobs = ({ env = process.env, cron = nodeCron, logger = console } = {}) => {
+// `timezone` comes from ClinicConfig (server.js reads it before starting jobs).
+const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timezone } = {}) => {
   if (env.RUN_JOBS !== "true") return [];
 
   const noShowTask = cron.schedule(
@@ -20,7 +20,7 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console } = {}
         logger.error("no-show job failed", safeErrorMetadata(error));
       }
     },
-    { timezone: CLINIC_TIMEZONE }
+    { timezone }
   );
   return [noShowTask];
 };

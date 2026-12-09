@@ -1,28 +1,52 @@
 const {
-  CLINIC_TIMEZONE,
   CLINIC_OPENING_HOUR,
   CLINIC_CLOSING_HOUR,
 } = require("../config/clinic");
 
-const partsFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: CLINIC_TIMEZONE,
-  calendar: "gregory",
-  numberingSystem: "latn",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
+// Every helper takes the clinic timezone explicitly (D8). Callers get it from
+// services/clinicConfigService.getClinicTimezone().
+const formatters = new Map();
 
-const getClinicParts = (value) => {
+const isValidTimeZone = (timeZone) => {
+  if (typeof timeZone !== "string" || !timeZone.trim()) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const getPartsFormatter = (timeZone) => {
+  if (typeof timeZone !== "string" || !timeZone) {
+    throw new TypeError("A clinic timezone is required");
+  }
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter;
+};
+
+const getClinicParts = (value, timeZone) => {
+  const formatter = getPartsFormatter(timeZone);
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return null;
 
   const parts = Object.fromEntries(
-    partsFormatter
+    formatter
       .formatToParts(date)
       .filter(({ type }) => type !== "literal")
       .map(({ type, value: partValue }) => [type, Number(partValue)])
@@ -38,8 +62,8 @@ const getClinicParts = (value) => {
   };
 };
 
-const getTimeZoneOffsetMs = (date) => {
-  const parts = getClinicParts(date);
+const getTimeZoneOffsetMs = (date, timeZone) => {
+  const parts = getClinicParts(date, timeZone);
   if (!parts) return null;
 
   const asUtc = Date.UTC(
@@ -54,13 +78,12 @@ const getTimeZoneOffsetMs = (date) => {
   return asUtc - date.getTime();
 };
 
-const clinicLocalToUtc = ({ year, month, day, hour = 0, minute = 0 }) => {
-  let utcTimestamp = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+const clinicLocalToUtc = ({ year, month, day, hour = 0, minute = 0 }, timeZone) => {
+  const local = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
+  let utcTimestamp = local;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const offset = getTimeZoneOffsetMs(new Date(utcTimestamp));
-    utcTimestamp =
-      Date.UTC(year, month - 1, day, hour, minute, 0, 0) - offset;
+    utcTimestamp = local - getTimeZoneOffsetMs(new Date(utcTimestamp), timeZone);
   }
 
   return new Date(utcTimestamp);
@@ -78,8 +101,8 @@ const parseClinicDateKey = (dateKey) => {
   };
 };
 
-const getClinicDateKey = (value) => {
-  const parts = getClinicParts(value);
+const getClinicDateKey = (value, timeZone) => {
+  const parts = getClinicParts(value, timeZone);
   if (!parts) return null;
 
   return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(
@@ -88,18 +111,17 @@ const getClinicDateKey = (value) => {
   )}-${String(parts.day).padStart(2, "0")}`;
 };
 
-const getClinicDayBounds = (value) => {
+const getClinicDayBounds = (value, timeZone) => {
   const parts =
     typeof value === "string"
       ? parseClinicDateKey(value)
-      : getClinicParts(value);
+      : getClinicParts(value, timeZone);
   if (!parts) return null;
 
-  const start = clinicLocalToUtc({
-    year: parts.year,
-    month: parts.month,
-    day: parts.day,
-  });
+  const start = clinicLocalToUtc(
+    { year: parts.year, month: parts.month, day: parts.day },
+    timeZone
+  );
   const nextDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
   const nextParts = {
     year: nextDay.getUTCFullYear(),
@@ -109,13 +131,13 @@ const getClinicDayBounds = (value) => {
 
   return {
     start,
-    end: clinicLocalToUtc(nextParts),
+    end: clinicLocalToUtc(nextParts, timeZone),
   };
 };
 
-const isValidClinicSlot = (value) => {
+const isValidClinicSlot = (value, timeZone) => {
   const date = value instanceof Date ? value : new Date(value);
-  const parts = getClinicParts(date);
+  const parts = getClinicParts(date, timeZone);
   if (!parts) return false;
 
   return (
@@ -128,7 +150,7 @@ const isValidClinicSlot = (value) => {
 };
 
 module.exports = {
-  CLINIC_TIMEZONE,
+  isValidTimeZone,
   getClinicParts,
   getClinicDateKey,
   getClinicDayBounds,

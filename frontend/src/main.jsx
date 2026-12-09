@@ -8,6 +8,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import Router from './routes.jsx'
 import queryClient from './config/queryClient.js'
 import { AuthProvider } from './context/AuthContext.jsx'
+import ClinicGate from './components/common/ClinicGate.jsx'
 
 export const Main = () => {
   const { i18n } = useTranslation();
@@ -22,9 +23,11 @@ export const Main = () => {
   return (
     <Theme dir={direction}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <Router/>
-        </AuthProvider>
+        <ClinicGate>
+          <AuthProvider>
+            <Router/>
+          </AuthProvider>
+        </ClinicGate>
       </QueryClientProvider>
     </Theme>
   );

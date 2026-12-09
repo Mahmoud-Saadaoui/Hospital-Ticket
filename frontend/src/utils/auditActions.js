@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   "specialty.update",
   "specialty.delete",
   "clinic.specialty_mode",
+  "clinic.timezone",
 ];
 
 // i18n keys cannot contain dots, so "staff.create" becomes "staff_create".

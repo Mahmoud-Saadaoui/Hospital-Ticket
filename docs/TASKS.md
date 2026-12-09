@@ -46,7 +46,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T21 | "All specialties" staff (reception) | done | T18 |
 | T22 | Refresh-token rotation and reuse detection | done | T16 |
 | T23 | Admin audit log | done | T20 |
-| T24 | Install-time timezone and public clinic endpoint | todo | T16 |
+| T24 | Install-time timezone and public clinic endpoint | done | T16 |
 | T25 | Setup command | todo | T20, T24 |
 | T26 | Clinic settings API | todo | T24 |
 | T27 | Admin settings UI and branding | todo | T26 |
@@ -91,12 +91,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase C: Accounts and roles
 
 ## Phase D: Clinic configuration
-
-### T24: Install-time timezone and public clinic endpoint
-- **Status:** todo · **Depends:** T16
-- **Goal:** Decision D8. Remove the hard-coded `Africa/Tunis`.
-- **Files:** `backend/config/clinic.js` (constants → defaults only), new `backend/services/clinicConfigService.js` (cached getter), `utils/timezone.js` (takes a timezone argument), `models/ClinicConfig.js`, new `routes/clinicRoutes.js` with `GET /clinic/public`, `frontend/src/config/clinic.js`, `utils/date.js`, `utils/appointmentSlots.js`, new `hooks/useClinic.js`, tests.
-- **Acceptance:** All date logic reads the timezone from ClinicConfig. A test with `America/New_York` (DST) passes for the day key and slot conversion. A timezone change is refused (`TIMEZONE_LOCKED`) once an appointment exists. The frontend formats every date in the clinic timezone, with a test using a browser timezone different from the clinic's.
 
 ### T25: Setup command
 - **Status:** todo · **Depends:** T20, T24
