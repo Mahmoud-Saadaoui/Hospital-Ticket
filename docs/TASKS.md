@@ -43,7 +43,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T18 | Staff and admin log in with a username | done | T15, T17 |
 | T19 | Staff cannot change their own password | done | T18 |
 | T20 | Multiple admins and last-admin guard | done | T18 |
-| T21 | "All specialties" staff (reception) | todo | T18 |
+| T21 | "All specialties" staff (reception) | done | T18 |
 | T22 | Refresh-token rotation and reuse detection | todo | T16 |
 | T23 | Admin audit log | todo | T20 |
 | T24 | Install-time timezone and public clinic endpoint | todo | T16 |
@@ -89,12 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T21: "All specialties" staff (reception)
-- **Status:** todo · **Depends:** T18
-- **Goal:** Decision D4.
-- **Files:** `backend/models/User.js` (`allSpecialties`), `services/scopeService.js`, `services/staffService.js`, tests, `AdminStaffPage.jsx`, locales.
-- **Acceptance:** In `multi` mode, staff with `allSpecialties:true` pass every scope check. `specialtyIds` is not required when the flag is set. The admin UI has a toggle. Scope tests cover both cases.
 
 ### T22: Refresh-token rotation and reuse detection
 - **Status:** todo · **Depends:** T16

@@ -80,6 +80,8 @@
     "deactivate": "إلغاء التفعيل",
     "specialtiesHint": "اختر تخصصاً واحداً على الأقل.",
     "noSpecialty": "بدون تخصص",
+    "allSpecialties": "جميع التخصصات (الاستقبال)",
+    "allSpecialtiesHint": "يمكن لهذا الحساب رؤية وإدارة المواعيد في جميع التخصصات.",
     "resetPassword": "إعادة تعيين كلمة المرور",
     "newPassword": "كلمة المرور الجديدة",
     "username": "اسم المستخدم",

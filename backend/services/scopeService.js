@@ -15,7 +15,10 @@ const resolveUserScope = async (user) => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" }).lean();
   const roles = resolveUserRoles(user);
   const specialtyIds = (user?.specialtyIds || []).map(String);
-  const allSpecialties = roles.includes("admin") || config?.specialtyMode === "single";
+  const allSpecialties =
+    roles.includes("admin") ||
+    config?.specialtyMode === "single" ||
+    (roles.includes("staff") && user?.allSpecialties === true);
 
   return {
     roles,

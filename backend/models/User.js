@@ -66,6 +66,11 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Specialty",
     }],
+    // Reception staff (D4): pass every specialty scope check in multi mode.
+    allSpecialties: {
+      type: Boolean,
+      default: false,
+    },
     isActive: {
       type: Boolean,
       default: true,

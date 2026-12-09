@@ -36,6 +36,7 @@ const userAuthData = (user) => ({
   email: user.email || null,
   roles: resolveUserRoles(user),
   specialtyIds: (user.specialtyIds || []).map(String),
+  allSpecialties: user.allSpecialties === true,
   isActive: user.isActive !== false,
   emailVerified: user.emailVerified !== false,
   patientProfileId: user.patientProfileId ? String(user.patientProfileId) : null,

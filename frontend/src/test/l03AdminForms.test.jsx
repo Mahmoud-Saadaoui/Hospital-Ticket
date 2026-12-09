@@ -117,6 +117,7 @@ describe("L03 admin forms", () => {
         email: "ali@clinic.tn",
         password: "Str0ng!Pass",
         specialtyIds: ["sp2"],
+        allSpecialties: false,
       })
     );
   });

@@ -80,6 +80,8 @@
     "deactivate": "Désactiver",
     "specialtiesHint": "Choisissez au moins une spécialité.",
     "noSpecialty": "Aucune spécialité",
+    "allSpecialties": "Toutes les spécialités (accueil)",
+    "allSpecialtiesHint": "Ce compte voit et gère les rendez-vous de toutes les spécialités.",
     "resetPassword": "Réinitialiser le mot de passe",
     "newPassword": "Nouveau mot de passe",
     "username": "Nom d'utilisateur",

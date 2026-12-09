@@ -5,6 +5,7 @@ import {
   CheckboxGroup,
   Flex,
   Heading,
+  Switch,
   Text,
   TextField,
 } from "@radix-ui/themes";
@@ -20,7 +21,7 @@ import {
 import { getApiErrorMessage } from "../../utils/apiError";
 import ResetPasswordDialog from "../../components/admin/ResetPasswordDialog";
 
-const emptyForm = { name: "", username: "", email: "", password: "", specialtyIds: [] };
+const emptyForm = { name: "", username: "", email: "", password: "", specialtyIds: [], allSpecialties: false };
 
 const AdminStaffPage = () => {
   const { t, i18n } = useTranslation();
@@ -48,11 +49,14 @@ const AdminStaffPage = () => {
 
   const submit = async (event) => {
     event.preventDefault();
-    const specialtyIds = mode === "multi" ? form.specialtyIds : [];
+    const multi = mode === "multi";
+    const specialtyIds = multi && !form.allSpecialties ? form.specialtyIds : [];
+    // The flag only matters in multi mode; omit it elsewhere so it is kept.
+    const scope = multi ? { specialtyIds, allSpecialties: form.allSpecialties } : { specialtyIds };
     if (editingId) {
       await updateMutation.mutateAsync({
         staffId: editingId,
-        payload: { name: form.name, specialtyIds },
+        payload: { name: form.name, ...scope },
       });
     } else {
       const email = form.email.trim();
@@ -61,7 +65,7 @@ const AdminStaffPage = () => {
         username: form.username.trim().toLowerCase(),
         ...(email ? { email } : {}),
         password: form.password,
-        specialtyIds,
+        ...scope,
       });
     }
     reset();
@@ -77,6 +81,7 @@ const AdminStaffPage = () => {
       specialtyIds: (staffMember.specialtyIds || []).map((item) =>
         typeof item === "string" ? item : item._id
       ),
+      allSpecialties: staffMember.allSpecialties === true,
     });
   };
 
@@ -148,20 +153,31 @@ const AdminStaffPage = () => {
             {mode === "multi" && (
               <fieldset className="form-reset form-field form-field--full">
                 <legend className="form-legend">{t("staff.specialties")}</legend>
-                <Text as="p" size="2" color="gray">
-                  {t("staff.specialtiesHint")}
+                <Text as="label" size="2">
+                  <Flex gap="2" align="center">
+                    <Switch
+                      checked={form.allSpecialties}
+                      onCheckedChange={(allSpecialties) => setForm({ ...form, allSpecialties })}
+                    />
+                    {t("staff.allSpecialties")}
+                  </Flex>
                 </Text>
-                <CheckboxGroup.Root
-                  className="checkbox-grid"
-                  value={form.specialtyIds}
-                  onValueChange={(specialtyIds) => setForm({ ...form, specialtyIds })}
-                >
-                  {specialties.map((specialty) => (
-                    <CheckboxGroup.Item key={specialty._id} value={specialty._id}>
-                      {specialty.localizedName || specialty.name?.en}
-                    </CheckboxGroup.Item>
-                  ))}
-                </CheckboxGroup.Root>
+                <Text as="p" size="2" color="gray">
+                  {form.allSpecialties ? t("staff.allSpecialtiesHint") : t("staff.specialtiesHint")}
+                </Text>
+                {!form.allSpecialties && (
+                  <CheckboxGroup.Root
+                    className="checkbox-grid"
+                    value={form.specialtyIds}
+                    onValueChange={(specialtyIds) => setForm({ ...form, specialtyIds })}
+                  >
+                    {specialties.map((specialty) => (
+                      <CheckboxGroup.Item key={specialty._id} value={specialty._id}>
+                        {specialty.localizedName || specialty.name?.en}
+                      </CheckboxGroup.Item>
+                    ))}
+                  </CheckboxGroup.Root>
+                )}
               </fieldset>
             )}
             <Flex gap="3" wrap="wrap" className="form-field--full">
@@ -200,10 +216,12 @@ const AdminStaffPage = () => {
                 )}
                 {mode === "multi" && (
                   <Text as="p" size="2" color="gray">
-                    {(staffMember.specialtyIds || [])
-                      .map((item) => item?.name?.[i18n.language] || item?.name?.en)
-                      .filter(Boolean)
-                      .join(i18n.language === "ar" ? "، " : ", ") || t("staff.noSpecialty")}
+                    {staffMember.allSpecialties
+                      ? t("staff.allSpecialties")
+                      : (staffMember.specialtyIds || [])
+                          .map((item) => item?.name?.[i18n.language] || item?.name?.en)
+                          .filter(Boolean)
+                          .join(i18n.language === "ar" ? "، " : ", ") || t("staff.noSpecialty")}
                   </Text>
                 )}
                 <Text as="p" size="2">

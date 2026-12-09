@@ -23,7 +23,17 @@ const staffError = (code, message) => {
   return error;
 };
 
-const resolveStaffSpecialties = async (specialtyIds) => {
+const normalizeAllSpecialties = (value) => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "boolean") {
+    throw staffError("VALIDATION_ERROR", "allSpecialties must be a boolean");
+  }
+  return value;
+};
+
+// Reception staff (D4) keep no specialty list: the flag grants every specialty.
+const resolveStaffSpecialties = async (specialtyIds, { allSpecialties = false } = {}) => {
+  if (allSpecialties) return [];
   const config = await ClinicConfig.findOne({ singletonKey: "default" });
   const ids = Array.isArray(specialtyIds) ? specialtyIds : [];
   if (config?.specialtyMode === "multi" && ids.length === 0) {
@@ -88,6 +98,7 @@ const createPrivilegedUser = async ({
   email,
   password,
   resolveSpecialties = async () => [],
+  allSpecialties = false,
   createdByUserId,
 }) => {
   if (typeof name !== "string" || !name.trim()) {
@@ -112,6 +123,7 @@ const createPrivilegedUser = async ({
       password: await hashPassword(password),
       roles: [role],
       specialtyIds,
+      allSpecialties,
       isActive: true,
       emailVerified: true,
       createdByUserId,
@@ -137,12 +149,16 @@ const createPrivilegedUser = async ({
   }
 };
 
-const createStaff = ({ specialtyIds, ...input }) =>
-  createPrivilegedUser({
+const createStaff = ({ specialtyIds, allSpecialties, ...input }) => {
+  const flag = normalizeAllSpecialties(allSpecialties) ?? false;
+  return createPrivilegedUser({
     ...input,
     role: "staff",
-    resolveSpecialties: () => resolveStaffSpecialties(specialtyIds),
+    allSpecialties: flag,
+    resolveSpecialties: () =>
+      resolveStaffSpecialties(specialtyIds, { allSpecialties: flag }),
   });
+};
 
 const listStaff = async () => {
   const staff = await User.find({ roles: "staff" })
@@ -152,11 +168,16 @@ const listStaff = async () => {
   return staff.map(safeStaff);
 };
 
-const updateStaff = async (staffId, { name, specialtyIds }) => {
+const updateStaff = async (staffId, { name, specialtyIds, allSpecialties } = {}) => {
+  const requestedFlag = normalizeAllSpecialties(allSpecialties);
   const staff = await User.findOne({ _id: staffId, roles: "staff" });
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
-  const resolvedSpecialtyIds = await resolveStaffSpecialties(specialtyIds);
+  const flag = requestedFlag ?? staff.allSpecialties === true;
+  const resolvedSpecialtyIds = await resolveStaffSpecialties(specialtyIds, {
+    allSpecialties: flag,
+  });
   if (typeof name === "string" && name.trim()) staff.name = name.trim();
+  staff.allSpecialties = flag;
   staff.specialtyIds = resolvedSpecialtyIds;
   await staff.save();
   return safeStaff(staff);

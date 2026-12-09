@@ -80,6 +80,8 @@
     "deactivate": "Deactivate",
     "specialtiesHint": "Choose at least one specialty.",
     "noSpecialty": "No specialty",
+    "allSpecialties": "All specialties (reception)",
+    "allSpecialtiesHint": "This account can see and manage appointments in every specialty.",
     "resetPassword": "Reset password",
     "newPassword": "New password",
     "username": "Username",

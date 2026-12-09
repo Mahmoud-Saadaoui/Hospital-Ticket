@@ -91,11 +91,17 @@ const demoteAdmin = async (adminId, { actorId, specialtyIds } = {}) => {
   await withLastAdminGuard(
     () => User.findOneAndUpdate(
       { _id: adminId, roles: "admin" },
-      { $set: { roles: ["staff"], specialtyIds: resolvedSpecialtyIds } }
+      { $set: { roles: ["staff"], specialtyIds: resolvedSpecialtyIds, allSpecialties: false } }
     ),
     (previous) => User.updateOne(
       { _id: adminId },
-      { $set: { roles: previous.roles, specialtyIds: previous.specialtyIds } }
+      {
+        $set: {
+          roles: previous.roles,
+          specialtyIds: previous.specialtyIds,
+          allSpecialties: previous.allSpecialties === true,
+        },
+      }
     )
   );
   await revokeUserSessions(adminId, "admin_demoted");
