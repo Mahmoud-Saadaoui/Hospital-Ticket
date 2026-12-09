@@ -28,7 +28,7 @@ const invalidateClinicConfigCache = () => {
 
 const loadConfig = async () => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" })
-    .select("timezone specialtyMode defaultSpecialtyId name logo.url contact defaultLanguage")
+    .select("timezone specialtyMode defaultSpecialtyId name logo.url contact defaultLanguage emailSenderName")
     .lean();
   return {
     timezone: config?.timezone || DEFAULT_TIMEZONE,
@@ -42,6 +42,8 @@ const loadConfig = async () => {
       address: config?.contact?.address || "",
     },
     defaultLanguage: config?.defaultLanguage || "fr",
+    // Admin-only; never part of getPublicClinic.
+    emailSenderName: config?.emailSenderName || "",
   };
 };
 
@@ -66,6 +68,15 @@ const getPublicClinic = async () => {
   const { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage } =
     await getCachedClinicConfig();
   return { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage };
+};
+
+// T27: what outgoing emails show. The name is in the requested locale, falling
+// back to the default language and then to any filled name.
+const getClinicBranding = async (locale) => {
+  const { name, logo, defaultLanguage, emailSenderName } = await getCachedClinicConfig();
+  const order = [locale, defaultLanguage, ...LOCALES];
+  const localizedName = order.map((key) => name[key]).find(Boolean) || "";
+  return { name: localizedName, logoUrl: logo.url, senderName: emailSenderName };
 };
 
 // ---------------------------------------------------------------------------
@@ -314,6 +325,7 @@ module.exports = {
   CACHE_TTL_MS,
   getClinicTimezone,
   getPublicClinic,
+  getClinicBranding,
   getClinicSettings,
   updateClinicSettings,
   updateClinicLogo,

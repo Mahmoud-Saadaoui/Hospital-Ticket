@@ -466,5 +466,32 @@
       "Specialty": "Spécialité",
       "ClinicConfig": "Paramètres de la clinique"
     }
+  },
+  "clinicSettings": {
+    "title": "Paramètres de la clinique",
+    "description": "Nom, logo, contact et règles affichés aux patients et dans les e-mails.",
+    "nameFr": "Nom de la clinique (français)",
+    "nameEn": "Nom de la clinique (anglais)",
+    "nameAr": "Nom de la clinique (arabe)",
+    "phone": "Téléphone",
+    "email": "E-mail de contact",
+    "address": "Adresse",
+    "defaultLanguage": "Langue par défaut des nouveaux visiteurs",
+    "emailSenderName": "Nom de l'expéditeur des e-mails",
+    "emailSenderNameHint": "Affiché comme expéditeur des e-mails. Sans guillemets, @, < ni >.",
+    "cancellationCutoffHours": "Délai d'annulation patient (heures, 0–720)",
+    "noShowGraceMinutes": "Délai avant absence (minutes, 0–1440)",
+    "remindersEnabled": "Envoyer des e-mails de rappel",
+    "timezone": "Fuseau horaire (fixé à l'installation)",
+    "saved": "Paramètres enregistrés.",
+    "invalidField": "Valeur invalide.",
+    "logo": "Logo",
+    "logoPreview": "Aperçu du logo de la clinique",
+    "noLogo": "Aucun logo pour l'instant.",
+    "chooseLogo": "Choisir une image",
+    "logoHint": "PNG, JPEG, GIF ou WebP, 1 Mo maximum.",
+    "uploadLogo": "Envoyer le logo",
+    "logoSaved": "Logo mis à jour.",
+    "logoTooLarge": "L'image dépasse 1 Mo."
   }
 }

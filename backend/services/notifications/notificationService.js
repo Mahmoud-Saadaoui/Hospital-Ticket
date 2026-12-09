@@ -4,7 +4,7 @@ const {
   renderAppointmentConfirmation,
   renderDoctorSuspension,
 } = require("./emailTemplates");
-const { getClinicTimezone } = require("../clinicConfigService");
+const { getClinicTimezone, getClinicBranding } = require("../clinicConfigService");
 const { BARCODE_FORMATS, generateBarcodePng } = require("../barcodeService");
 
 // Ticket images are generated at send time and embedded as inline (cid) attachments.
@@ -18,6 +18,16 @@ const buildTicketAttachments = async (barcodeText) => {
     contentType: "image/png",
     cid: `ticket-${format}`,
   }));
+};
+
+// T27: "Clinic sender name" <address>. The address stays the configured one
+// (EMAIL_FROM or EMAIL_USER, possibly already "Name <addr>"); only the display
+// name comes from the clinic settings. Without a sender name, nothing changes.
+const formatSender = (senderName, base = process.env.EMAIL_FROM || process.env.EMAIL_USER) => {
+  const name = String(senderName || "").replace(/[\r\n"<>@\\]/g, "").trim();
+  if (!name || !base) return base;
+  const address = /<([^<>]+)>/.exec(base)?.[1]?.trim() || base.trim();
+  return `"${name}" <${address}>`;
 };
 
 const classifyEmailError = () => "EMAIL_DELIVERY_FAILED";
@@ -34,8 +44,10 @@ const createNotificationService = ({
     appointmentDate,
     locale = "fr",
   }) {
+    const branding = await getClinicBranding(locale);
     const template = renderAppointmentConfirmation({
       locale,
+      branding,
       barcodeText,
       imageSources: Object.fromEntries(
         BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`])
@@ -60,7 +72,7 @@ const createNotificationService = ({
       });
 
       const result = await emailAdapter.send({
-        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        from: formatSender(branding.senderName),
         to,
         subject: template.subject,
         text: template.text,
@@ -106,8 +118,10 @@ const createNotificationService = ({
     appointmentDate,
     locale = "fr",
   }) {
+    const branding = await getClinicBranding(locale);
     const template = renderDoctorSuspension({
       locale,
+      branding,
       doctorName,
       appointmentDate,
       timeZone: await getClinicTimezone(),
@@ -126,7 +140,7 @@ const createNotificationService = ({
         attempts: 1,
       });
       const result = await emailAdapter.send({
-        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        from: formatSender(branding.senderName),
         to,
         subject: template.subject,
         text: template.text,
@@ -154,6 +168,7 @@ const notificationService = createNotificationService();
 module.exports = {
   classifyEmailError,
   createNotificationService,
+  formatSender,
   notificationService,
   sendAppointmentConfirmation:
     notificationService.sendAppointmentConfirmation.bind(notificationService),

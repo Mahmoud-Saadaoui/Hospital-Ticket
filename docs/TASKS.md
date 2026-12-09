@@ -49,7 +49,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T24 | Install-time timezone and public clinic endpoint | done | T16 |
 | T25 | Setup command | done | T20, T24 |
 | T26 | Clinic settings API | done | T24 |
-| T27 | Admin settings UI and branding | todo | T26 |
+| T27 | Admin settings UI and branding | done | T26 |
 | T28 | Clinic weekly hours and closures | todo | T24 |
 | T29 | Admin UI for clinic hours and closures | todo | T28 |
 | T30 | Doctor weekly schedule and absences | todo | T28 |
@@ -91,14 +91,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase C: Accounts and roles
 
 ## Phase D: Clinic configuration
-
-### T27: Admin settings UI and branding
-- **Status:** todo · **Depends:** T26
-- **Goal:** The clinic identity is visible everywhere.
-- **Files:** `frontend/src/pages/admin/AdminSettingsPage.jsx`, `components/Header.jsx`, `Footer.jsx`, `config/i18n.js` (default language from the clinic), `index.html` title handling, `backend/services/notifications/emailTemplates.js` (clinic name, logo, sender name), locales.
-- **Acceptance:** The settings form exists with logo upload and preview. The header and footer show the clinic name and logo. The document title is the clinic name. New visitors get the clinic's default language. Emails show the clinic name and logo and use the sender name.
-
----
 
 ## Phase E: Schedules and availability (D7)
 

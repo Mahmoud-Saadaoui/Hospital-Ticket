@@ -466,5 +466,32 @@
       "Specialty": "Specialty",
       "ClinicConfig": "Clinic settings"
     }
+  },
+  "clinicSettings": {
+    "title": "Clinic settings",
+    "description": "Name, logo, contact and rules shown to patients and in emails.",
+    "nameFr": "Clinic name (French)",
+    "nameEn": "Clinic name (English)",
+    "nameAr": "Clinic name (Arabic)",
+    "phone": "Phone",
+    "email": "Contact email",
+    "address": "Address",
+    "defaultLanguage": "Default language for new visitors",
+    "emailSenderName": "Email sender name",
+    "emailSenderNameHint": "Shown as the sender of emails. No quotes, @, < or >.",
+    "cancellationCutoffHours": "Patient cancellation cutoff (hours, 0–720)",
+    "noShowGraceMinutes": "No-show grace period (minutes, 0–1440)",
+    "remindersEnabled": "Send reminder emails",
+    "timezone": "Time zone (set at install)",
+    "saved": "Settings saved.",
+    "invalidField": "Invalid value.",
+    "logo": "Logo",
+    "logoPreview": "Clinic logo preview",
+    "noLogo": "No logo yet.",
+    "chooseLogo": "Choose an image",
+    "logoHint": "PNG, JPEG, GIF or WebP, 1 MB maximum.",
+    "uploadLogo": "Upload logo",
+    "logoSaved": "Logo updated.",
+    "logoTooLarge": "The image is larger than 1 MB."
   }
 }
