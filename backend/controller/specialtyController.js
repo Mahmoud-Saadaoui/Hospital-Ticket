@@ -39,14 +39,13 @@ const handleServiceError = (error, res, next) => {
     return fail(res, 400, error.message, error.code);
   }
   if (error.code === "SPECIALTY_IN_USE") return fail(res, 409, error.message, error.code);
-  if (error.code === "SPECIALTY_MODE_INVALID") return fail(res, 400, error.message, error.code);
   if (error.name === "ValidationError") return fail(res, 400, "Invalid specialty", "VALIDATION_ERROR");
   return next(error);
 };
 
 const create = async (req, res, next) => {
   try {
-    const specialty = await service.createSpecialty(req.body);
+    const specialty = await service.createSpecialty(req.body, { actorId: req.userId });
     res.status(201).json({ status: httpStatusText.SUCCESS, data: { specialty: serialize(specialty, getLocale(req)) } });
   } catch (error) {
     handleServiceError(error, res, next);
@@ -55,7 +54,7 @@ const create = async (req, res, next) => {
 
 const update = async (req, res, next) => {
   try {
-    const specialty = await service.updateSpecialty(req.params.id, req.body);
+    const specialty = await service.updateSpecialty(req.params.id, req.body, { actorId: req.userId });
     if (!specialty) return fail(res, 404, "Specialty not found", "SPECIALTY_NOT_FOUND");
     res.json({ status: httpStatusText.SUCCESS, data: { specialty: serialize(specialty, getLocale(req)) } });
   } catch (error) {
@@ -65,7 +64,7 @@ const update = async (req, res, next) => {
 
 const remove = async (req, res, next) => {
   try {
-    const specialty = await service.deleteSpecialty(req.params.id);
+    const specialty = await service.deleteSpecialty(req.params.id, { actorId: req.userId });
     if (!specialty) return fail(res, 404, "Specialty not found", "SPECIALTY_NOT_FOUND");
     res.json({ status: httpStatusText.SUCCESS, data: { specialty: null } });
   } catch (error) {
@@ -73,13 +72,4 @@ const remove = async (req, res, next) => {
   }
 };
 
-const updateMode = async (req, res, next) => {
-  try {
-    const config = await service.setSpecialtyMode(req.body.mode);
-    res.json({ status: httpStatusText.SUCCESS, data: { config } });
-  } catch (error) {
-    handleServiceError(error, res, next);
-  }
-};
-
-module.exports = { list, create, update, remove, updateMode };
+module.exports = { list, create, update, remove };

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Specialty = require("../models/Specialty");
 const ClinicConfig = require("../models/ClinicConfig");
 const Doctor = require("../models/Doctor");
+const { changedFields, recordAdminAction } = require("./auditService");
 
 const SPECIALTY_MODES = ["single", "multi"];
 const REQUIRED_LOCALES = ["fr", "en", "ar"];
@@ -11,10 +12,53 @@ const normalizeKey = (value) =>
     ? value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
     : "";
 
-const getClinicConfig = async () => {
-  let config = await ClinicConfig.findOne({ singletonKey: "default" });
-  if (!config) config = await ClinicConfig.create({ singletonKey: "default" });
+const getClinicConfig = async ({ session = null } = {}) => {
+  let config = await ClinicConfig.findOne({ singletonKey: "default" }).session(session);
+  if (!config) {
+    [config] = await ClinicConfig.create([{ singletonKey: "default" }], { session });
+  }
   return config;
+};
+
+// The mode is derived, never set by hand: more than one active specialty => "multi".
+const syncSpecialtyMode = async ({ session = null, actorId = null } = {}) => {
+  const active = await Specialty.find({ active: true })
+    .sort({ displayOrder: 1, _id: 1 })
+    .select("_id")
+    .session(session);
+  const config = await getClinicConfig({ session });
+  const mode = active.length > 1 ? "multi" : "single";
+  const defaultSpecialtyId = mode === "single" ? active[0]?._id || null : null;
+  if (
+    config.specialtyMode !== mode ||
+    String(config.defaultSpecialtyId || "") !== String(defaultSpecialtyId || "")
+  ) {
+    const previousMode = config.specialtyMode;
+    config.specialtyMode = mode;
+    config.defaultSpecialtyId = defaultSpecialtyId;
+    await config.save({ session });
+    await recordAdminAction({
+      actorUserId: actorId,
+      action: "clinic.specialty_mode",
+      targetType: "ClinicConfig",
+      targetId: config._id,
+      meta: { from: previousMode, to: mode, defaultSpecialtyId },
+    }, { session });
+  }
+  return config;
+};
+
+const withSession = async (work) => {
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async () => {
+      result = await work(session);
+    });
+    return result;
+  } finally {
+    await session.endSession();
+  }
 };
 
 const listSpecialties = ({ activeOnly = false } = {}) => {
@@ -40,7 +84,10 @@ const resolveActiveSpecialty = async (value) => {
   return specialty;
 };
 
-const createSpecialty = async ({ name, key, displayOrder, active = true }) => {
+const createSpecialty = async (
+  { name, key, displayOrder, active = true },
+  { actorId = null } = {}
+) => {
   if (!name || REQUIRED_LOCALES.some((locale) => !String(name[locale] || "").trim())) {
     const error = new Error("All specialty translations are required");
     error.code = "SPECIALTY_REQUIRED_TRANSLATION";
@@ -57,17 +104,34 @@ const createSpecialty = async ({ name, key, displayOrder, active = true }) => {
     error.code = 11000;
     throw error;
   }
-  const specialty = await Specialty.create({
-    name,
-    key: normalizedKey,
-    displayOrder,
-    active,
-    archivedAt: active ? null : new Date(),
+  return withSession(async (session) => {
+    const [specialty] = await Specialty.create(
+      [
+        {
+          name,
+          key: normalizedKey,
+          displayOrder,
+          active,
+          archivedAt: active ? null : new Date(),
+        },
+      ],
+      { session }
+    );
+    await recordAdminAction({
+      actorUserId: actorId,
+      action: "specialty.create",
+      targetType: "Specialty",
+      targetId: specialty._id,
+      meta: { key: specialty.key, active: specialty.active },
+    }, { session });
+    await syncSpecialtyMode({ session, actorId });
+    return specialty;
   });
-  return specialty;
 };
 
-const updateSpecialty = async (id, updates) => {
+const SPECIALTY_UPDATE_FIELDS = ["name", "key", "displayOrder", "active"];
+
+const updateSpecialty = async (id, updates, { actorId = null } = {}) => {
   const patch = { ...updates };
   if (patch.name && REQUIRED_LOCALES.some((locale) => !String(patch.name[locale] || "").trim())) {
     const error = new Error("All specialty translations are required");
@@ -83,13 +147,27 @@ const updateSpecialty = async (id, updates) => {
     }
   }
   if (patch.active !== undefined) patch.archivedAt = patch.active ? null : new Date();
-  return Specialty.findByIdAndUpdate(id, patch, {
-    new: true,
-    runValidators: true,
+  return withSession(async (session) => {
+    const specialty = await Specialty.findByIdAndUpdate(id, patch, {
+      new: true,
+      runValidators: true,
+      session,
+    });
+    if (specialty) {
+      await recordAdminAction({
+        actorUserId: actorId,
+        action: "specialty.update",
+        targetType: "Specialty",
+        targetId: specialty._id,
+        meta: { fields: changedFields(updates, SPECIALTY_UPDATE_FIELDS), active: specialty.active },
+      }, { session });
+      await syncSpecialtyMode({ session, actorId });
+    }
+    return specialty;
   });
 };
 
-const deleteSpecialty = async (id) => {
+const deleteSpecialty = async (id, { actorId = null } = {}) => {
   const specialty = await Specialty.findById(id);
   if (!specialty) return null;
   const referenced = await Doctor.exists({
@@ -100,28 +178,18 @@ const deleteSpecialty = async (id) => {
     error.code = "SPECIALTY_IN_USE";
     throw error;
   }
-  await specialty.deleteOne();
-  return specialty;
-};
-
-const setSpecialtyMode = async (mode) => {
-  if (!SPECIALTY_MODES.includes(mode)) {
-    const error = new Error("Invalid specialty mode");
-    error.code = "SPECIALTY_MODE_INVALID";
-    throw error;
-  }
-  const config = await getClinicConfig();
-  if (mode === "single") {
-    const active = await Specialty.find({ active: true }).sort({ displayOrder: 1, _id: 1 });
-    if (active.length > 1) {
-      const error = new Error("Single mode requires at most one active specialty");
-      error.code = "SPECIALTY_MODE_INVALID";
-      throw error;
-    }
-    config.defaultSpecialtyId = active[0]?._id || null;
-  }
-  config.specialtyMode = mode;
-  return config.save();
+  return withSession(async (session) => {
+    await Specialty.deleteOne({ _id: specialty._id }, { session });
+    await recordAdminAction({
+      actorUserId: actorId,
+      action: "specialty.delete",
+      targetType: "Specialty",
+      targetId: specialty._id,
+      meta: { key: specialty.key },
+    }, { session });
+    await syncSpecialtyMode({ session, actorId });
+    return specialty;
+  });
 };
 
 module.exports = {
@@ -133,5 +201,5 @@ module.exports = {
   createSpecialty,
   updateSpecialty,
   deleteSpecialty,
-  setSpecialtyMode,
+  syncSpecialtyMode,
 };

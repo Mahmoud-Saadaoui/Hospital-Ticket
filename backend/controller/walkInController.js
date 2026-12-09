@@ -1,95 +1,69 @@
-const mongoose = require("mongoose");
-const Appointment = require("../models/Appointment");
-const Doctor = require("../models/Doctor");
-const {
-  createPatientProfile,
-} = require("../services/patientProfileService");
-const { resolveUserScope } = require("../services/scopeService");
-const { sendAppointmentConfirmation } = require("../services/notifications/notificationService");
-const { getClinicDateKey, isValidClinicSlot } = require("../utils/timezone");
+const PatientProfile = require("../models/PatientProfile");
+const { bookAppointment, BookingError } = require("../services/bookingService");
+const { toProfileSummary } = require("../services/patientProfileService");
+const { fail } = require("../utils/apiError");
 const httpStatusText = require("../utils/httpStatusText");
 
-const fail = (res, status, title, code) =>
-  res.status(status).json({ status: httpStatusText.FAIL, data: { title, code } });
+const isPresent = (value) => typeof value === "string" && value.trim() !== "";
 
+/**
+ * @desc Book a walk-in: either for an existing profile ({patientProfileId})
+ * or for a new one ({firstName, lastName?, phone?, email?}), never both.
+ * @rout POST /appointment/walk-ins
+ * @access private (admin, staff)
+ */
 const createWalkIn = async (req, res, next) => {
-  const { firstName, lastName, phone, email, doctorId, date } = req.body;
-  if (!firstName || !mongoose.Types.ObjectId.isValid(doctorId)) {
-    return fail(res, 400, "Patient and doctor are required", "VALIDATION_ERROR");
-  }
-  const appointmentDate = new Date(date);
-  if (Number.isNaN(appointmentDate.getTime()) || !isValidClinicSlot(appointmentDate)) {
-    return fail(res, 400, "Invalid appointment slot", "INVALID_APPOINTMENT_SLOT");
+  const {
+    patientProfileId,
+    firstName,
+    lastName,
+    phone,
+    email,
+    doctorId,
+    appointmentDate,
+  } = req.body || {};
+
+  const hasProfileId = isPresent(patientProfileId);
+  const hasNewPatient = isPresent(firstName);
+  if (hasProfileId === hasNewPatient) {
+    return fail(
+      res,
+      400,
+      "Give either an existing patient profile or new patient fields",
+      "VALIDATION_ERROR"
+    );
   }
 
-  const doctor = await Doctor.findById(doctorId);
-  if (!doctor) return fail(res, 404, "Doctor not found", "DOCTOR_NOT_FOUND");
-  if (doctor.status === "suspended") {
-    return fail(res, 400, "Doctor is suspended", "DOCTOR_SUSPENDED");
-  }
-  if (!req.roles?.includes("admin")) {
-    const scope = await resolveUserScope(req.user);
-    if (!scope.canAccessSpecialty(doctor.specialtyId)) {
-      return fail(res, 403, "Doctor is outside your scope", "DOCTOR_OUT_OF_SCOPE");
-    }
-  }
-
-  const session = await mongoose.startSession();
   try {
-    session.startTransaction();
-    const profileResult = await createPatientProfile({
-      firstName,
-      lastName,
-      phone,
-      email,
-      source: "walk_in",
-      session,
-    });
-    const [appointment] = await Appointment.create([{
-      barcode: req.barcodeData.barcodeText,
-      barcodeToken: req.barcodeData.barcodeText,
-      barcodeImage: req.barcodeData.barecodeImage,
-      barcodeImages: req.barcodeData.barcodeImages,
-      doctor: doctor._id,
-      doctorId: doctor._id,
-      patientProfileId: profileResult.profile._id,
+    const appointment = await bookAppointment({
+      actor: { userId: req.userId, roles: req.roles || [], user: req.user },
+      doctorId,
       appointmentDate,
-      appointmentDateUtc: appointmentDate,
-      clinicLocalDateKey: getClinicDateKey(appointmentDate),
-      specialtyId: doctor.specialtyId,
-      bookedByUserId: req.userId,
-      status: "booked",
-      occupiesSlot: true,
-      confirmationState: "normal",
+      patientProfileId: hasProfileId ? patientProfileId : undefined,
+      newPatient: hasNewPatient
+        ? {
+            firstName,
+            lastName,
+            phone: isPresent(phone) ? phone : null,
+            email: isPresent(email) ? email : null,
+          }
+        : null,
       source: "walk_in",
-    }], { session });
-    await session.commitTransaction();
-
-    if (email) {
-      await sendAppointmentConfirmation({
-        to: email,
-        appointmentId: appointment._id,
-        barcodeText: appointment.barcodeToken,
-        barcodeImage: appointment.barcodeImage,
-        barcodeImages: appointment.barcodeImages,
-        appointmentDate: appointment.appointmentDateUtc,
-        locale: req.language || "fr",
-      });
-    }
+      locale: req.language || "fr",
+    });
+    const profile = await PatientProfile.findById(appointment.patientProfileId).lean();
     return res.status(201).json({
       status: httpStatusText.SUCCESS,
       data: {
         appointment,
-        patientProfile: profileResult.profile,
-        possibleDuplicates: profileResult.possibleDuplicates,
+        patientProfile: profile ? toProfileSummary(profile) : null,
       },
     });
   } catch (error) {
-    if (session.inTransaction()) await session.abortTransaction();
-    if (error.code === 11000) return fail(res, 409, "Slot is booked", "SLOT_BOOKED");
+    if (error instanceof BookingError) {
+      return fail(res, error.status, error.message, error.code);
+    }
     return next(error);
-  } finally {
-    await session.endSession();
   }
 };
 

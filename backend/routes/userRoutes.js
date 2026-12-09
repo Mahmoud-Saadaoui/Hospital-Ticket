@@ -5,13 +5,14 @@ const verifyJWT = require("../middleware/verifyJWT");
 const requireAdmin = require("../middleware/requireAdmin");
 const requireRole = require("../middleware/requireRole");
 const validateObjectId = require("../middleware/validateObjectId");
-const photoUpload = require("../middleware/photoUpload");
 const asyncHandler = require("../middleware/asyncHandler");
-const validateImageFile = require("../middleware/validateImageFile");
-const patientLinkController = require("../controller/patientLinkController");
 
 router.use(verifyJWT);
 router.route("/").get(requireAdmin, asyncHandler(userController.getAllUsers));
+router
+  .route("/me")
+  .get(asyncHandler(userController.getMe))
+  .patch(asyncHandler(userController.updateMe));
 router
   .route("/staff")
   .post(requireAdmin, asyncHandler(userController.createStaff))
@@ -29,38 +30,50 @@ router
   .route("/staff/:id/password")
   .post(validateObjectId, requireAdmin, asyncHandler(userController.setStaffPassword));
 router
+  .route("/admins")
+  .get(requireAdmin, asyncHandler(userController.getAdmins))
+  .post(requireAdmin, asyncHandler(userController.createAdmin));
+router
+  .route("/admins/:id")
+  .patch(validateObjectId, requireAdmin, asyncHandler(userController.updateAdmin));
+router
+  .route("/admins/:id/activate")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminActive(true)));
+router
+  .route("/admins/:id/deactivate")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminActive(false)));
+router
+  .route("/admins/:id/demote")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.demoteAdmin));
+router
+  .route("/admins/:id/password")
+  .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminPassword));
+router.get("/audit", requireAdmin, asyncHandler(userController.getAuditLog));
+router
   .route("/patient-profiles")
+  .get(
+    requireRole("admin", "staff"),
+    asyncHandler(userController.searchPatientProfilesController)
+  )
   .post(
     requireRole("admin", "staff"),
     asyncHandler(userController.createPatientProfileController)
   );
 router
-  .route("/patient-profiles/:id/link-user")
+  .route("/patient-profiles/check-duplicates")
   .post(
-    validateObjectId,
     requireRole("admin", "staff"),
-    asyncHandler(patientLinkController.link)
+    asyncHandler(userController.checkDuplicatesController)
   );
-// router.use(validateObjectId);
 router
   .route("/:id")
   .get(validateObjectId, requireAdmin, asyncHandler(userController.getUser));
-router
-  .route("/:id")
-  .put(validateObjectId, asyncHandler(userController.updateUser));
 router
   .route("/:id")
   .delete(
     validateObjectId,
     requireAdmin,
     asyncHandler(userController.deleteUser)
-  );
-router
-  .route("/upload-user-image")
-  .post(
-    photoUpload.single("image"),
-    validateImageFile,
-    asyncHandler(userController.profilePhotoUpload)
   );
 
 module.exports = router;

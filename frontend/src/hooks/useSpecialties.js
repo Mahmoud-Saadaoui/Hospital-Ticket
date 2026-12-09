@@ -4,7 +4,6 @@ import {
   createSpecialty,
   deleteSpecialty,
   getSpecialties,
-  setSpecialtyMode,
   updateSpecialty,
 } from "../api/specialtiesApi";
 
@@ -29,14 +28,6 @@ export const useUpdateSpecialty = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ specialtyId, payload }) => updateSpecialty(specialtyId, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["specialties"] }),
-  });
-};
-
-export const useSetSpecialtyMode = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: setSpecialtyMode,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["specialties"] }),
   });
 };

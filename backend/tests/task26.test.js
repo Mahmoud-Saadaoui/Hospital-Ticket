@@ -23,19 +23,8 @@ describe("TASK-26 secure barcodes", () => {
       .toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   });
 
-  it("looks up both new tokens and legacy HOSP values", () => {
-    expect(resolveBarcodeLookup("AbC123_token-01")).toEqual({
-      $or: [
-        { barcodeToken: "AbC123_token-01" },
-        { barcode: "AbC123_token-01" },
-        { legacyBarcode: "AbC123_token-01" },
-      ],
-    });
-    expect(resolveBarcodeLookup("HOSP-ABC-123")).toEqual({
-      $or: [
-        { legacyBarcode: "HOSP-ABC-123" },
-        { barcode: "HOSP-ABC-123" },
-      ],
-    });
+  it("looks up by barcodeToken only (no legacy HOSP fields)", () => {
+    expect(resolveBarcodeLookup(" AbC123_token-01 ")).toEqual({ barcodeToken: "AbC123_token-01" });
+    expect(resolveBarcodeLookup("HOSP-ABC-123")).toEqual({ barcodeToken: "HOSP-ABC-123" });
   });
 });

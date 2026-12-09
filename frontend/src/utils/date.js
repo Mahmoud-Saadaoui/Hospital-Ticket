@@ -1,15 +1,33 @@
-import { CLINIC_TIMEZONE } from "../config/clinic.js";
+import { DEFAULT_CLINIC_TIMEZONE } from "../config/clinic.js";
 
-const clinicDateTimeOptions = {
-  timeZone: CLINIC_TIMEZONE,
+// Every date is shown in the clinic timezone, never the browser's (D8).
+// ClinicGate (hooks/useClinic.js) sets it from GET /clinic/public before the
+// app renders; each helper also accepts an explicit `timeZone` argument.
+let clinicTimeZone = DEFAULT_CLINIC_TIMEZONE;
+
+export const isValidTimeZone = (timeZone) => {
+  if (typeof timeZone !== "string" || !timeZone) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
 };
+
+export const setClinicTimeZone = (timeZone) => {
+  clinicTimeZone = isValidTimeZone(timeZone) ? timeZone : DEFAULT_CLINIC_TIMEZONE;
+  return clinicTimeZone;
+};
+
+export const getClinicTimeZone = () => clinicTimeZone;
 
 export const toDate = (value) => {
   const date = value instanceof Date ? new Date(value) : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-export const formatDate = (value, locale = "en", options = {}) => {
+export const formatDate = (value, locale = "en", options = {}, timeZone = clinicTimeZone) => {
   const date = toDate(value);
 
   if (!date) {
@@ -19,11 +37,11 @@ export const formatDate = (value, locale = "en", options = {}) => {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     ...options,
-    ...clinicDateTimeOptions,
+    timeZone,
   }).format(date);
 };
 
-export const formatDateTime = (value, locale = "en") => {
+export const formatDateTime = (value, locale = "en", timeZone = clinicTimeZone) => {
   const date = toDate(value);
 
   if (!date) {
@@ -33,11 +51,11 @@ export const formatDateTime = (value, locale = "en") => {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
-    ...clinicDateTimeOptions,
+    timeZone,
   }).format(date);
 };
 
-export const formatTime = (value, locale = "en") => {
+export const formatTime = (value, locale = "en", timeZone = clinicTimeZone) => {
   const date = toDate(value);
 
   if (!date) {
@@ -47,7 +65,7 @@ export const formatTime = (value, locale = "en") => {
   return new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
-    ...clinicDateTimeOptions,
+    timeZone,
   }).format(date);
 };
 
@@ -56,35 +74,42 @@ export const isPast = (value, referenceDate = new Date()) => {
   return date ? date.getTime() <= referenceDate.getTime() : true;
 };
 
-const clinicPartsFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: CLINIC_TIMEZONE,
-  calendar: "gregory",
-  numberingSystem: "latn",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
+const partsFormatters = new Map();
 
-export const getClinicParts = (value) => {
+const getPartsFormatter = (timeZone) => {
+  let formatter = partsFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    partsFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+};
+
+export const getClinicParts = (value, timeZone = clinicTimeZone) => {
   const date = toDate(value);
   if (!date) return null;
 
-  const parts = Object.fromEntries(
-    clinicPartsFormatter
+  return Object.fromEntries(
+    getPartsFormatter(timeZone)
       .formatToParts(date)
       .filter(({ type }) => type !== "literal")
       .map(({ type, value }) => [type, Number(value)])
   );
-
-  return parts;
 };
 
-const getTimeZoneOffsetMs = (date) => {
-  const parts = getClinicParts(date);
+const getTimeZoneOffsetMs = (date, timeZone) => {
+  const parts = getClinicParts(date, timeZone);
   if (!parts) return null;
 
   return (
@@ -99,7 +124,7 @@ const getTimeZoneOffsetMs = (date) => {
   );
 };
 
-export const clinicLocalToUtc = (dateKey, hour = 0, minute = 0) => {
+export const clinicLocalToUtc = (dateKey, hour = 0, minute = 0, timeZone = clinicTimeZone) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
   if (!match) return null;
 
@@ -111,14 +136,14 @@ export const clinicLocalToUtc = (dateKey, hour = 0, minute = 0) => {
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     utcTimestamp =
-      localTimestamp - getTimeZoneOffsetMs(new Date(utcTimestamp));
+      localTimestamp - getTimeZoneOffsetMs(new Date(utcTimestamp), timeZone);
   }
 
   return new Date(utcTimestamp);
 };
 
-export const getClinicDateKey = (value) => {
-  const parts = getClinicParts(value);
+export const getClinicDateKey = (value, timeZone = clinicTimeZone) => {
+  const parts = getClinicParts(value, timeZone);
   if (!parts) return null;
 
   return `${String(parts.year).padStart(4, "0")}-${String(parts.month).padStart(

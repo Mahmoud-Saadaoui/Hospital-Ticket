@@ -7,7 +7,6 @@ const {
   resolveUserRoles,
   resolveUserScope,
 } = require("../services/scopeService");
-const { buildRoleMigrationReport } = require("../scripts/migrateUserRoles");
 const verifyJWT = require("../middleware/verifyJWT");
 
 describe("TASK-15 roles and specialty scopes", () => {
@@ -17,7 +16,6 @@ describe("TASK-15 roles and specialty scopes", () => {
       email: `role-${new mongoose.Types.ObjectId()}@example.com`,
       phone: "+21622123456",
       password: "hashed",
-      isAdmin: true,
       roles: ["admin"],
     });
 
@@ -27,7 +25,7 @@ describe("TASK-15 roles and specialty scopes", () => {
 
     process.env.ACCESS_TOKEN_SECRET = "task15-test-secret";
     const token = jwt.sign(
-      { userInfo: { id: user._id.toString(), isAdmin: false } },
+      { userInfo: { id: user._id.toString(), roles: ["patient"] } },
       process.env.ACCESS_TOKEN_SECRET
     );
     const request = { headers: { authorization: `Bearer ${token}` } };
@@ -39,14 +37,12 @@ describe("TASK-15 roles and specialty scopes", () => {
         else resolve();
       })
     );
-    expect(request.isAdmin).toBe(true);
+    expect(request.roles).toEqual(["admin"]);
   });
 
-  it("maps legacy isAdmin accounts to the admin role", () => {
-    expect(resolveUserRoles({ isAdmin: true, roles: ["patient"] })).toEqual([
-      "patient",
-      "admin",
-    ]);
+  it("reads roles only from the roles array", () => {
+    expect(resolveUserRoles({ roles: ["staff"] })).toEqual(["staff"]);
+    expect(resolveUserRoles({ roles: [] })).toEqual(["patient"]);
   });
 
   it("limits multi-specialty staff to assigned specialties", async () => {
@@ -81,19 +77,4 @@ describe("TASK-15 roles and specialty scopes", () => {
     expect(scope.canAccessSpecialty(new mongoose.Types.ObjectId())).toBe(true);
   });
 
-  it("reports legacy role mappings without writing", () => {
-    const report = buildRoleMigrationReport([
-      { _id: new mongoose.Types.ObjectId(), isAdmin: true },
-      { _id: new mongoose.Types.ObjectId(), isAdmin: false },
-      { _id: new mongoose.Types.ObjectId(), isAdmin: false, roles: ["staff"] },
-    ]);
-
-    expect(report.mappings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ roles: ["admin"] }),
-        expect.objectContaining({ roles: ["patient"] }),
-      ])
-    );
-    expect(report.ambiguous).toHaveLength(1);
-  });
 });

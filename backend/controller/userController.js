@@ -1,25 +1,25 @@
 const User = require("../models/User");
-const bcrypt = require("bcrypt");
-const path = require("path");
-const {
-  cloudinaryUploadImg,
-  cloudinaryDeleteImg,
-} = require("../utils/cloudinary");
-const fs = require("fs");
 const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
-const mongoose = require("mongoose");
-const {
-  ContactConflictError,
-  syncOwnerContacts,
-} = require("../services/contactRegistryService");
 const staffService = require("../services/staffService");
-const { deactivateUser } = require("../services/userService");
-const { createPatientProfile } = require("../services/patientProfileService");
+const adminService = require("../services/adminService");
+const {
+  deactivateUser,
+  getOwnProfile,
+  updateOwnProfile,
+} = require("../services/userService");
+const { listAuditLogs } = require("../services/auditService");
+const {
+  createPatientProfile,
+  searchPatientProfiles,
+  checkDuplicatePatientProfiles,
+} = require("../services/patientProfileService");
 
 const handleStaffError = (error, res, next) => {
   const statusByCode = {
     STAFF_EMAIL_EXISTS: 409,
+    USERNAME_EXISTS: 409,
+    INVALID_USERNAME: 400,
     WEAK_PASSWORD: 400,
     SCOPE_REQUIRED: 400,
     SPECIALTY_NOT_FOUND: 404,
@@ -27,6 +27,10 @@ const handleStaffError = (error, res, next) => {
     STAFF_INACTIVE: 403,
     ROLE_INVALID: 400,
     VALIDATION_ERROR: 400,
+    ADMIN_NOT_FOUND: 404,
+    USER_NOT_FOUND: 404,
+    CANNOT_TARGET_SELF: 403,
+    LAST_ADMIN: 409,
   };
   if (statusByCode[error.code]) {
     return fail(res, statusByCode[error.code], error.message, error.code);
@@ -42,9 +46,7 @@ const handleStaffError = (error, res, next) => {
  * @access private (only admin)
  */
 const getAllUsers = async (req, res) => {
-  const user = await User.find().select(
-    "-password -passwordResetCode -passwordResetExpires -passwordResetVerified"
-  );
+  const user = await User.find().select("-password");
   if (!user.length) {
     return fail(res, 404, "No users found", "NO_USERS");
   }
@@ -64,9 +66,7 @@ const getAllUsers = async (req, res) => {
  * @access private (only admin)
  */
 const getUser = async (req, res) => {
-  const user = await User.findById(req.params.id).select(
-    "-password -passwordResetCode -passwordResetExpires -passwordResetVerified"
-  );
+  const user = await User.findById(req.params.id).select("-password");
   if (!user) {
     return fail(res, 404, "User not found", "USER_NOT_FOUND");
   }
@@ -78,83 +78,39 @@ const getUser = async (req, res) => {
   });
 };
 
-/**
- *
- * @desc Update User
- * @rout /users/:id
- * @method Put
- * @access private (only owner)
- */
-const updateUser = async (req, res) => {
-  const session = await mongoose.startSession();
-  const userId = req.userId;
-  const { email } = req.body;
-  try {
-    session.startTransaction();
-    const user = await User.findById(req.params.id).session(session);
-    if (!user) {
-      await session.abortTransaction();
-      return fail(res, 404, "User not found", "USER_NOT_FOUND");
-    }
-    if (user._id.toString() !== userId) {
-      await session.abortTransaction();
-      return fail(res, 403, "Forbidden", "FORBIDDEN");
-    }
-    const checkEmail = await User.findOne({
-      email,
-      _id: { $ne: req.params.id },
-    })
-      .session(session)
-      .exec();
-    if (checkEmail) {
-      await session.abortTransaction();
-      return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
-    }
+const OWN_PROFILE_STATUS = { VALIDATION_ERROR: 400, USER_NOT_FOUND: 404 };
 
-    const hashedPassword = await bcrypt.hash(req.body.password, 10);
-    const updatedUser = await User.findByIdAndUpdate(
-      req.params.id,
-      {
-        $set: {
-          name: req.body.name,
-          email: req.body.email,
-          password: hashedPassword,
-          phone: req.body.phone,
-        },
-      },
-      { new: true, runValidators: true, session }
-    )
-      .select("-password")
-      .lean();
-    await syncOwnerContacts({
-      ownerType: "User",
-      ownerId: user._id,
-      email: updatedUser.email,
-      phone: updatedUser.phone,
-      session,
-    });
-    await session.commitTransaction();
-    res.status(200).json({
-      status: httpStatusText.SUCCESS,
-      data: {
-        updatedUser,
-      },
-    });
+const handleOwnProfileError = (error, res, next) => {
+  const status = OWN_PROFILE_STATUS[error.code];
+  if (status) return fail(res, status, error.message, error.code);
+  return next(error);
+};
+
+/**
+ * @desc Get the caller's own profile (name, email, phone, roles)
+ * @rout GET /users/me
+ * @access private (any authenticated user)
+ */
+const getMe = async (req, res, next) => {
+  try {
+    const user = await getOwnProfile(req.userId);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { user } });
   } catch (error) {
-    if (session.inTransaction()) {
-      await session.abortTransaction();
-    }
-    if (error instanceof ContactConflictError) {
-      return fail(
-        res,
-        409,
-        "Contact already exists",
-        "CONTACT_ALREADY_EXISTS"
-      );
-    }
-    throw error;
-  } finally {
-    await session.endSession();
+    return handleOwnProfileError(error, res, next);
+  }
+};
+
+/**
+ * @desc Update the caller's own name and/or phone. Nothing else.
+ * @rout PATCH /users/me
+ * @access private (any authenticated user)
+ */
+const updateMe = async (req, res, next) => {
+  try {
+    const user = await updateOwnProfile(req.userId, req.body);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { user } });
+  } catch (error) {
+    return handleOwnProfileError(error, res, next);
   }
 };
 
@@ -165,66 +121,18 @@ const updateUser = async (req, res) => {
  * @method Delete
  * @access private (only adsmin)
  */
-const deleteUser = async (req, res) => {
-  const user = await deactivateUser(req.params.id);
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-      user,
-      deactivated: true,
-    },
-  });
-};
-
-/**
- *
- * @desc Upload User image
- * @rout /users//upload-user-image
- * @method POST
- * @access private (owner of Acount)
- */
-
-const profilePhotoUpload = async (req, res) => {
-  if (!req.file) {
-    return fail(res, 400, "Send the Photo", "NO_PHOTO");
-  }
-  //GET img path
-  const imagepath = path.join(__dirname, `../images/${req.file.filename}`);
-
+const deleteUser = async (req, res, next) => {
   try {
-    const uploadToCloudinary = await cloudinaryUploadImg(imagepath);
-    const user = await User.findById(req.userId);
-    if (!user) {
-      return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
-    }
-
-    if (user.profilePhoto.publicId !== null) {
-      await cloudinaryDeleteImg(user.profilePhoto.publicId);
-    }
-
-    user.profilePhoto = {
-      url: uploadToCloudinary.secure_url,
-      publicId: uploadToCloudinary.public_id,
-    };
-    await user.save();
-
+    const user = await deactivateUser(req.params.id, { actorId: req.userId });
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
       data: {
-        profilePhoto: {
-          url: uploadToCloudinary.secure_url,
-          publicId: uploadToCloudinary.public_id,
-        },
+        user,
+        deactivated: true,
       },
     });
-  } finally {
-    if (fs.existsSync(imagepath)) {
-      try {
-        fs.unlinkSync(imagepath);
-      } catch (cleanupError) {
-        console.error("Temporary user image cleanup failed:", cleanupError);
-      }
-    }
+  } catch (error) {
+    return handleStaffError(error, res, next);
   }
 };
 
@@ -266,7 +174,9 @@ const updateStaff = async (req, res, next) => {
     if (!req.roles?.includes("admin")) {
       return fail(res, 403, "Forbidden", "FORBIDDEN");
     }
-    const staff = await staffService.updateStaff(req.params.id, req.body);
+    const staff = await staffService.updateStaff(req.params.id, req.body, {
+      actorId: req.userId,
+    });
     return res.json({
       status: httpStatusText.SUCCESS,
       data: { staff },
@@ -281,7 +191,9 @@ const setStaffActive = (isActive) => async (req, res, next) => {
     if (!req.roles?.includes("admin")) {
       return fail(res, 403, "Forbidden", "FORBIDDEN");
     }
-    const staff = await staffService.setStaffActive(req.params.id, isActive);
+    const staff = await staffService.setStaffActive(req.params.id, isActive, {
+      actorId: req.userId,
+    });
     return res.json({
       status: httpStatusText.SUCCESS,
       data: { staff },
@@ -298,7 +210,8 @@ const setStaffPassword = async (req, res, next) => {
     }
     const staff = await staffService.setStaffPassword(
       req.params.id,
-      req.body.newPassword
+      req.body.newPassword,
+      { actorId: req.userId }
     );
     return res.json({
       status: httpStatusText.SUCCESS,
@@ -308,6 +221,60 @@ const setStaffPassword = async (req, res, next) => {
     return handleStaffError(error, res, next);
   }
 };
+
+// Admin accounts (D3). Routes are already behind requireAdmin.
+const adminAction = (status, run) => async (req, res, next) => {
+  try {
+    const admin = await run(req);
+    return res.status(status).json({ status: httpStatusText.SUCCESS, data: { admin } });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const getAdmins = async (req, res, next) => {
+  try {
+    const admins = await adminService.listAdmins();
+    return res.json({ status: httpStatusText.SUCCESS, data: { admins } });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
+const createAdmin = adminAction(201, (req) => {
+  const { name, username, email, password } = req.body || {};
+  return adminService.createAdmin({
+    name,
+    username,
+    email,
+    password,
+    createdByUserId: req.userId,
+  });
+});
+
+const updateAdmin = adminAction(200, (req) =>
+  adminService.updateAdmin(req.params.id, { name: req.body?.name }, { actorId: req.userId })
+);
+
+const setAdminActive = (isActive) =>
+  adminAction(200, (req) =>
+    isActive
+      ? adminService.activateAdmin(req.params.id, { actorId: req.userId })
+      : adminService.deactivateAdmin(req.params.id, { actorId: req.userId })
+  );
+
+const demoteAdmin = adminAction(200, (req) =>
+  adminService.demoteAdmin(req.params.id, {
+    actorId: req.userId,
+    specialtyIds: req.body?.specialtyIds,
+  })
+);
+
+const setAdminPassword = adminAction(200, (req) =>
+  adminService.setAdminPassword(req.params.id, req.body?.newPassword, {
+    actorId: req.userId,
+  })
+);
 
 const createPatientProfileController = async (req, res, next) => {
   try {
@@ -330,16 +297,66 @@ const createPatientProfileController = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc Search patient profiles by name or phone (max 20, masked phone)
+ * @rout GET /users/patient-profiles?q=
+ * @access private (admin, staff; staff limited to profiles seen in scope)
+ */
+const searchPatientProfilesController = async (req, res) => {
+  const profiles = await searchPatientProfiles({ actor: req.user, q: req.query?.q });
+  return res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { profiles },
+  });
+};
+
+/**
+ * @desc Warn about existing profiles with the same phone or full name, before creation
+ * @rout POST /users/patient-profiles/check-duplicates
+ * @access private (admin, staff)
+ */
+const checkDuplicatesController = async (req, res) => {
+  const { firstName, lastName, phone } = req.body || {};
+  const possibleDuplicates = await checkDuplicatePatientProfiles({ firstName, lastName, phone });
+  return res.status(200).json({
+    status: httpStatusText.SUCCESS,
+    data: { possibleDuplicates },
+  });
+};
+
+/**
+ * @desc Admin audit log (accounts, specialties, doctors, clinic settings)
+ * @rout GET /users/audit?actor=&action=&from=&to=&page=&limit=
+ * @access private (admin only)
+ */
+const getAuditLog = async (req, res, next) => {
+  try {
+    const result = await listAuditLogs(req.query || {});
+    return res.json({ status: httpStatusText.SUCCESS, data: result });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
 module.exports = {
+  getAuditLog,
+  searchPatientProfilesController,
+  checkDuplicatesController,
   getAllUsers,
   getUser,
-  updateUser,
+  getMe,
+  updateMe,
   deleteUser,
-  profilePhotoUpload,
   createStaff,
   getStaff,
   updateStaff,
   setStaffActive,
   setStaffPassword,
+  getAdmins,
+  createAdmin,
+  updateAdmin,
+  setAdminActive,
+  demoteAdmin,
+  setAdminPassword,
   createPatientProfileController,
 };

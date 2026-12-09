@@ -21,11 +21,15 @@ import DoctorPatientsPage from "./pages/admin/DoctorPatientsPage";
 import AdminAppointmentsPage from "./pages/admin/AdminAppointmentsPage";
 import AdminSpecialtiesPage from "./pages/admin/AdminSpecialtiesPage";
 import AdminStaffPage from "./pages/admin/AdminStaffPage";
+import AdminAdminsPage from "./pages/admin/AdminAdminsPage";
+import AdminAuditPage from "./pages/admin/AdminAuditPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
+import AdminHoursPage from "./pages/admin/AdminHoursPage";
+import AdminDoctorSchedulePage from "./pages/admin/AdminDoctorSchedulePage";
 import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffRoute from "./components/auth/StaffRoute";
 import StaffScannerPage from "./pages/StaffScannerPage";
 import WalkInPage from "./pages/WalkInPage";
-import PatientProfileLinkPage from "./pages/PatientProfileLinkPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -116,14 +120,6 @@ function Router() {
           ),
         },
         {
-          path: "/staff/patient-profiles/:id/link",
-          element: (
-            <StaffRoute>
-              <PatientProfileLinkPage />
-            </StaffRoute>
-          ),
-        },
-        {
           path: "/admin",
           element: (
             <AdminRoute>
@@ -135,7 +131,12 @@ function Router() {
             { path: "doctors", element: <AdminDoctorsPage /> },
             { path: "specialties", element: <AdminSpecialtiesPage /> },
             { path: "staff", element: <AdminStaffPage /> },
+            { path: "admins", element: <AdminAdminsPage /> },
+            { path: "audit", element: <AdminAuditPage /> },
+            { path: "settings", element: <AdminSettingsPage /> },
+            { path: "hours", element: <AdminHoursPage /> },
             { path: "doctors/:id/patients", element: <DoctorPatientsPage /> },
+            { path: "doctors/:id/schedule", element: <AdminDoctorSchedulePage /> },
             { path: "users", element: <AdminUsersPage /> },
             { path: "appointments", element: <AdminAppointmentsPage /> },
           ],

@@ -4,9 +4,10 @@ const ClinicConfig = require("../models/ClinicConfig");
 const {
   createSpecialty,
   listSpecialties,
-  setSpecialtyMode,
+  updateSpecialty,
+  deleteSpecialty,
+  syncSpecialtyMode,
 } = require("../services/specialtyService");
-const { seedSpecialties } = require("../scripts/seedSpecialties");
 
 describe("TASK-11 specialties and clinic mode", () => {
   const names = { fr: "Cardiologie", en: "Cardiology", ar: "أمراض القلب" };
@@ -25,24 +26,52 @@ describe("TASK-11 specialties and clinic mode", () => {
     expect(await listSpecialties({ activeOnly: true })).toHaveLength(1);
   });
 
-  it("allows single to multi, but only allows multi to single with at most one active specialty", async () => {
+  it("derives the clinic mode from the number of active specialties", async () => {
+    const getConfig = () => ClinicConfig.findOne({ singletonKey: "default" }).lean();
+    const cardiology = await createSpecialty({ name: names, key: "cardiology" });
+    expect(await getConfig()).toMatchObject({
+      specialtyMode: "single",
+      defaultSpecialtyId: cardiology._id,
+    });
+
+    const dental = await createSpecialty({
+      name: { fr: "Dentisterie", en: "Dental", ar: "طب الأسنان" },
+      key: "dental",
+    });
+    expect(await getConfig()).toMatchObject({ specialtyMode: "multi", defaultSpecialtyId: null });
+
+    await updateSpecialty(dental._id, { active: false });
+    expect(await getConfig()).toMatchObject({
+      specialtyMode: "single",
+      defaultSpecialtyId: cardiology._id,
+    });
+
+    await updateSpecialty(dental._id, { active: true });
+    expect((await getConfig()).specialtyMode).toBe("multi");
+
+    await updateSpecialty(dental._id, { active: false });
+    await deleteSpecialty(dental._id);
+    expect((await getConfig()).specialtyMode).toBe("single");
+    expect(await ClinicConfig.countDocuments()).toBe(1);
+  });
+
+  it("creating an inactive specialty does not switch to multi", async () => {
     await createSpecialty({ name: names, key: "cardiology" });
     await createSpecialty({
       name: { fr: "Dentisterie", en: "Dental", ar: "طب الأسنان" },
       key: "dental",
+      active: false,
     });
-    await expect(setSpecialtyMode("multi")).resolves.toMatchObject({ specialtyMode: "multi" });
-    await expect(setSpecialtyMode("single")).rejects.toMatchObject({
-      code: "SPECIALTY_MODE_INVALID",
-    });
-    await Specialty.updateOne({ key: "dental" }, { active: false });
-    await expect(setSpecialtyMode("single")).resolves.toMatchObject({ specialtyMode: "single" });
-    expect(await ClinicConfig.countDocuments()).toBe(1);
+    expect((await ClinicConfig.findOne().lean()).specialtyMode).toBe("single");
   });
 
-  it("provides a dry-run seed and refuses an apply", async () => {
-    await expect(seedSpecialties({ dryRun: false })).rejects.toThrow("dry-run only");
-    await expect(seedSpecialties()).resolves.toMatchObject({ dryRun: true, existingSpecialties: 0 });
+  it("heals an inconsistent stored mode", async () => {
+    await Specialty.create([
+      { name: names, key: "cardiology", active: true },
+      { name: { fr: "Dentisterie", en: "Dental", ar: "طب الأسنان" }, key: "dental", active: true },
+    ]);
+    await ClinicConfig.create({ specialtyMode: "single" });
+    await expect(syncSpecialtyMode()).resolves.toMatchObject({ specialtyMode: "multi" });
   });
 
   it("rejects incomplete translations", async () => {

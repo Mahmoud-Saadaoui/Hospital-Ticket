@@ -1,0 +1,220 @@
+# Tasks (v2)
+
+Source plan: `docs/PLAN.md`. These IDs (`T01`…) replace the old `TASK-xx` IDs in `opencode/`.
+
+Rules:
+- Work in ID order. A dependency always points to an earlier ID. If a dependency is not `done`, stop.
+- One task means one commit. The commit message starts with the ID, for example `T03: atomic status transitions`.
+- Each task is done when its acceptance criteria pass as automated tests, the full backend and frontend suites are green, `npm run lint` and `npm run build` are clean, UI strings exist in fr/en/ar, and new pages are checked in Arabic RTL.
+- Every new API error has an UPPER_SNAKE `code`, a frontend `ERROR_CODE_KEYS` entry, and fr/en/ar strings.
+- Update the **Status** field in this file in the same commit (`todo` → `done`).
+- After finishing a task and committing it, move its section to `docs/TASKS-done.md` **in the same commit** (and update its row in the Index).
+
+Status values: `todo`, `partial` (code exists but is incomplete or wrong; see the audit in `docs/archive/AUDIT-2026-12-05.md` §3.2), `done`.
+
+## Index
+
+| ID | Title | Status | Depends |
+|---|---|---|---|
+| L01 | Staff cannot be assigned a specialty (specialty mode) | done | none |
+| L02 | Missing translation keys and an i18n parity test | done | none |
+| L03 | Admin forms use the design system and RTL layout | done | L01 |
+| L04 | Admin appointment list shows the right data | done | none |
+| L05 | Show the QR code on the patient ticket | done | none |
+| L06 | Real camera scanning (optional, behind the flag) | done | none |
+| L07 | Clearer scan result card | done | none |
+| T01 | Green test suite and pilot auth defaults | done | none |
+| T02 | Booking works for any patient profile and counts only active appointments | done | T01 |
+| T03 | Atomic status transitions and a real cancel endpoint | done | T01 |
+| T04 | Schedule the no-show job | done | T03 |
+| T05 | Completion and follow-up API | done | T02, T03 |
+| T06 | Workspace API (staff and admin lists) | done | T02 |
+| T07 | Patient "my appointments" | done | T02 |
+| T08 | Staff dashboard | done | T03, T06 |
+| T09 | Complete and follow-up UI | done | T05, T08 |
+| T10 | Walk-in reuses existing patients | done | T02, T06 |
+| T11 | Remove the in-person link workflow | done | T10 |
+| T12 | Safe public doctor projection | done | T01 |
+| T13 | Own-profile endpoint fix and photo removal | done | T01 |
+| T14 | Single source of truth for Appointment fields; barcode images on demand | done | T02, T05, T07, T10 |
+| T15 | Remove legacy user, doctor, and utility code | done | T12, T13 |
+| T16 | Validated configuration and production defaults | done | T01 |
+| T17 | Login and registration hardening | done | T16 |
+| T18 | Staff and admin log in with a username | done | T15, T17 |
+| T19 | Staff cannot change their own password | done | T18 |
+| T20 | Multiple admins and last-admin guard | done | T18 |
+| T21 | "All specialties" staff (reception) | done | T18 |
+| T22 | Refresh-token rotation and reuse detection | done | T16 |
+| T23 | Admin audit log | done | T20 |
+| T24 | Install-time timezone and public clinic endpoint | done | T16 |
+| T25 | Setup command | done | T20, T24 |
+| T26 | Clinic settings API | done | T24 |
+| T27 | Admin settings UI and branding | done | T26 |
+| T28 | Clinic weekly hours and closures | done | T24 |
+| T29 | Admin UI for clinic hours and closures | done | T28 |
+| T30 | Doctor weekly schedule and absences | done | T28 |
+| T31 | Admin UI for doctor schedule and absences | done | T30 |
+| T32 | Availability service and endpoint | done | T30 |
+| T33 | Every booking path enforces availability without double booking | done | T14, T32 |
+| T34 | Availability-driven booking UI | todo | T33 |
+| T35 | Email verification | todo | T17, T27 |
+| T36 | Forgot and reset password (patients and admins) | todo | T35 |
+| T37 | Google login | todo | T35 |
+| T38 | Cancellation emails | todo | T03, T27 |
+| T39 | Day-before reminder job | todo | T04, T38 |
+| T40 | Simple delivery retry and failure view | todo | T39 |
+| T41 | Schedule-conflict resolution UI | todo | T08, T31, T38 |
+| T42 | Consent and privacy policy | todo | T26, T35 |
+| T43 | Data export and account deletion (anonymization) | todo | T42 |
+| T44 | Retention job | todo | T04, T43 |
+| T45 | Admin overview and setup checklist | todo | T08, T25, T27, T31 |
+| T46 | i18n parity, RTL pass, bundle split | todo | T45 |
+| T47 | Structured logging | todo | T16 |
+| T48 | Migrations runner | todo | T16 |
+| T49 | Containers and reference deployment | deferred | T16, T48 |
+| T50 | Backup, restore, update scripts, and the operations guide | todo | T49 |
+| T51 | Continuous integration | todo | T49 |
+| T52 | End-to-end smoke test | todo | T09, T18, T34, T35, T49 |
+| T53 | Onboarding guide, versioning, changelog | todo | T50 |
+| T54 | Security review pass before the first sale | todo | T01 to T53 |
+
+---
+
+## Phase A: Finish partial work (first)
+
+---
+
+## Phase B: Cleanup before the first sale
+
+---
+
+## Phase C: Accounts and roles
+
+## Phase D: Clinic configuration
+
+## Phase E: Schedules and availability (D7)
+
+### T34: Availability-driven booking UI
+- **Status:** todo · **Depends:** T33
+- **Files:** `frontend/src/components/appointments/AppointmentBookingForm.jsx`, walk-in page, complete dialog (T09), `api/doctorsApi.js`, new `hooks/useAvailability.js`, delete the local slot generator `utils/appointmentSlots.js`, locales.
+- **Acceptance:** Only days with free slots can be selected and only free slots are shown. On `SLOT_BOOKED` or `SLOT_NOT_AVAILABLE` the availability refreshes and a translated message appears. The same component serves patient, walk-in, and follow-up bookings.
+
+---
+
+## Phase F: Patient authentication (D6)
+
+### T35: Email verification
+- **Status:** todo · **Depends:** T17, T27
+- **Files:** new `backend/models/AuthToken.js`, `services/authTokenService.js`, `controller/authcontroller.js` (`register` sets `emailVerified:false`; `POST /auth/email/verify`, `POST /auth/email/resend`), `bookingService` (requires verified email for patients: `EMAIL_NOT_VERIFIED`), email template, tests, `frontend/src/pages/VerifyEmailPage.jsx`, a banner in the patient area, locales.
+- **Acceptance:** The token is hashed, single-use, valid 24 h, with a TTL index. Resend has a 60 s cooldown and 5 per day, with a generic response. A patient can log in unverified but cannot book. Admin-created staff and admins do not need verification.
+
+### T36: Forgot and reset password (patients and admins)
+- **Status:** todo · **Depends:** T35
+- **Files:** `authTokenService`, `POST /auth/password/forgot`, `POST /auth/password/reset`, template, tests, `frontend/src/pages/ForgotPasswordPage.jsx`, `ResetPasswordPage.jsx`, locales.
+- **Acceptance:** The response is always generic (no enumeration). The token is valid 1 h and single-use. A reset revokes all sessions. Staff accounts are excluded, since the admin resets them (the response stays generic). The password policy from T17 applies.
+
+### T37: Google login
+- **Status:** todo · **Depends:** T35
+- **Files:** dependency `google-auth-library` (justified in the commit), new `models/AuthIdentity.js`, `POST /auth/google`, `User.passwordHash` optional for patients, `passwordService` (`PASSWORD_NOT_SET` path), tests with a mocked verifier, `frontend` Google Identity Services button on the Login and Register pages, CSP note, locales.
+- **Acceptance:** Audience, issuer, and `email_verified` are checked. A new user becomes a verified patient with a profile and consent (T42 adds the consent check). An existing verified email gets the identity linked. An existing unverified email gets `ACCOUNT_LINK_REQUIRED`. Staff and admin accounts can never be logged into via Google.
+
+---
+
+## Phase G: Notifications
+
+### T38: Cancellation emails
+- **Status:** todo · **Depends:** T03, T27
+- **Files:** `services/notifications/*` (new `appointment_cancelled` template), `appointmentService` cancel path, tests.
+- **Acceptance:** When staff, admin, or a schedule-conflict cancellation cancels, the patient (user or profile email) gets a localized email with the reason category. A patient who cancels gets a confirmation. A send failure never rolls back the cancellation, and a `NotificationDelivery` row is recorded.
+
+### T39: Day-before reminder job
+- **Status:** todo · **Depends:** T04, T38
+- **Files:** `backend/jobs/reminderJob.js`, `Appointment.reminderSentAt`, template, tests.
+- **Acceptance:** It runs hourly. It selects `booked` appointments starting in 20–28 h with `reminderSentAt:null`, sends, and sets the field atomically before sending (no duplicates on concurrent runs). It respects `ClinicConfig.reminderEnabled`. It uses the patient locale, falling back to the clinic default.
+
+### T40: Simple delivery retry and failure view
+- **Status:** todo · **Depends:** T39
+- **Files:** `jobs/emailRetryJob.js`, `NotificationDelivery` (attempts, `nextAttemptAt`), `GET /users/notifications/failed` (admin), small admin table, locales.
+- **Acceptance:** Failed sends are retried 3 times with backoff (5 min, 30 min, 2 h). The admin sees the final failures with an appointment link and a resend button. Records older than 12 months are purged.
+
+### T41: Schedule-conflict resolution UI
+- **Status:** todo · **Depends:** T08, T31, T38
+- **Files:** `GET /appointment/workspace?conflicts=true` (appointments outside the current rules), `POST /appointment/bulk-cancel {ids, reason}` (admin or staff in scope), `frontend` conflicts panel on the admin dashboard and on the schedule pages, locales.
+- **Acceptance:** After an absence or closure is added, the affected appointments are listed. Bulk cancel transitions each one atomically and sends T38 emails. Partial failures are reported per item.
+
+---
+
+## Phase H: Personal data protection (D13)
+
+### T42: Consent and privacy policy
+- **Status:** todo · **Depends:** T26, T35
+- **Files:** `ClinicConfig.privacyPolicy {fr,en,ar,version}`, `User.consent`, `register` and Google signup require `acceptPrivacy:true` (`CONSENT_REQUIRED`), the admin editor in settings, public `frontend/src/pages/PrivacyPage.jsx`, a checkbox on the Register page, footer link, locales.
+- **Acceptance:** The consent version and timestamp are stored. Raising the policy version prompts logged-in patients to re-accept before booking. A default template text ships for fr/en/ar.
+
+### T43: Data export and account deletion (anonymization)
+- **Status:** todo · **Depends:** T42
+- **Files:** new `services/privacyService.js`, `GET /users/me/export`, `DELETE /users/me` (password or Google re-auth), admin `POST /users/patient-profiles/:id/anonymize`, tests, profile page section, locales.
+- **Acceptance:** The export includes the account, profile, appointments (dates, doctors, statuses), and consent, and nothing about other people. Deletion anonymizes the User and PatientProfile, removes AuthIdentity and AuthTokens, revokes sessions, cancels future appointments, and keeps past appointments linked to the anonymized profile. A test asserts that no original name, email, or phone remains in User, PatientProfile, ContactRegistry, or NotificationDelivery.
+
+### T44: Retention job
+- **Status:** todo · **Depends:** T04, T43
+- **Files:** `jobs/retentionJob.js`, `ClinicConfig.retentionYears` (default 5, editable in settings), tests.
+- **Acceptance:** Runs monthly. It anonymizes patient profiles (and their accounts) with no appointment and no login during `retentionYears`, and purges audit rows older than `retentionYears`. It is idempotent, and its summary is written to the admin audit log.
+
+---
+
+## Phase I: Admin experience
+
+### T45: Admin overview and setup checklist
+- **Status:** todo · **Depends:** T08, T25, T27, T31
+- **Files:** `frontend/src/pages/admin/AdminDashboardPage.jsx`, `GET /appointment/workspace/overview` (today's counts per status and specialty, next 7 days load, 30-day no-show rate), locales.
+- **Acceptance:** The overview is correct against seeded data (tests). The setup checklist (settings, logo, hours, specialties, doctors with a schedule, at least one staff account, privacy text) shows done or missing with links, and is hidden once everything is complete.
+
+### T46: i18n parity, RTL pass, bundle split
+- **Status:** todo · **Depends:** T45
+- **Files:** `frontend/src/test/i18nParity.test.js`, `routes.jsx` (lazy-load the admin and staff areas), CSS fixes.
+- **Acceptance:** A test fails when fr, en, and ar do not have identical key sets or when an `ERROR_CODE_KEYS` target is missing. The build has no chunk warning. A manual RTL checklist is recorded in the commit message.
+
+---
+
+## Phase J: Operations
+
+### T47: Structured logging
+- **Status:** todo · **Depends:** T16
+- **Files:** `backend/middleware/requestLogger.js`, new `utils/logger.js` (JSON lines, no dependency), replace `console.*` in app code.
+- **Acceptance:** Every request logs `{reqId, method, route, status, ms}`. `X-Request-Id` is propagated. A test captures logs during login, booking, and reset and asserts that no password, token, email, or phone appears.
+
+### T48: Migrations runner
+- **Status:** todo · **Depends:** T16
+- **Files:** `backend/migrations/runner.js`, `migrations/0001-baseline-indexes.js`, `package.json` script `migrate`, tests.
+- **Acceptance:** It records applied migrations in `schema_migrations`, is safe to rerun, runs in order, and exits non-zero on failure. `syncIndexes` lives in the baseline migration, not in app start.
+
+### T49: Containers and reference deployment
+- **Status:** deferred: the product owner builds Docker and docker-compose personally, after local testing and a deployment discussion. Do not implement without an explicit request. · **Depends:** T16, T48
+- **Files:** `backend/Dockerfile`, `frontend/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`, `.dockerignore` files.
+- **Acceptance:** `docker compose up` starts Caddy (HTTPS, `/` serves the frontend, `/api` proxies the backend, security headers and CSP), the backend (non-root user, healthcheck), and MongoDB as a single-node replica set with a volume. Images build reproducibly with `npm ci`.
+
+### T50: Backup, restore, update scripts, and the operations guide
+- **Status:** todo · **Depends:** T49
+- **Files:** `deploy/backup.sh`, `deploy/restore.sh`, `deploy/update.sh`, `docs/OPERATIONS.md` (backup schedule, restore drill, update and rollback per PLAN §10, breach procedure, log access).
+- **Acceptance:** A backup, restore into a fresh volume, and app boot are tested by a script in CI or documented with a recorded drill. `update.sh` runs backup, pull, migrate, restart, and a health check, and prints rollback instructions on failure.
+
+### T51: Continuous integration
+- **Status:** todo · **Depends:** T49
+- **Files:** `.github/workflows/ci.yml`.
+- **Acceptance:** On every push or PR: backend tests, frontend lint, test, and build, `npm audit --omit=dev --audit-level=high` for both, and docker build. A failure blocks the merge.
+
+### T52: End-to-end smoke test
+- **Status:** todo · **Depends:** T09, T18, T34, T35, T49
+- **Files:** `e2e/` (Playwright, dev dependency justified), SMTP sink service in a compose override.
+- **Acceptance:** One scenario runs green against the compose stack: register, verify, book, staff logs in by username, scan, complete with follow-up, and the patient sees the new ticket. It runs in CI on tags.
+
+### T53: Onboarding guide, versioning, changelog
+- **Status:** todo · **Depends:** T50
+- **Files:** `docs/ONBOARDING.md` (PLAN §9 checklist in detail, DNS, SPF, DKIM, DMARC, Google OAuth client, Cloudinary), `CHANGELOG.md`, the version in `GET /api/health` and in the admin footer.
+- **Acceptance:** Someone who is not the author can follow the guide and onboard a test clinic. The version shown matches the git tag.
+
+### T54: Security review pass before the first sale
+- **Status:** todo · **Depends:** T01 to T53
+- **Files:** `backend/tests/authorizationMatrix.test.js`, fixes as found.
+- **Acceptance:** A table-driven test calls every route as anonymous, patient, out-of-scope staff, in-scope staff, and admin, and asserts the PLAN §4.6 matrix. `npm audit` is clean (high or critical). Upload, rate-limit, cookie, and header settings are verified on the compose stack. The findings and their resolution are recorded in `docs/OPERATIONS.md`.

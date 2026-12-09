@@ -7,17 +7,19 @@ import {
   clinicLocalToUtc,
   formatTime,
   getClinicDateKey,
+  getClinicTimeZone,
 } from "./date.js";
 
 export const getAppointmentSlots = (
   selectedDate = new Date(),
   referenceDate = new Date(),
-  locale = "en"
+  locale = "en",
+  timeZone = getClinicTimeZone()
 ) => {
   const clinicDateKey =
     typeof selectedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)
       ? selectedDate
-      : getClinicDateKey(selectedDate);
+      : getClinicDateKey(selectedDate, timeZone);
   if (!clinicDateKey) return [];
 
   const slots = [];
@@ -30,7 +32,8 @@ export const getAppointmentSlots = (
     const slot = clinicLocalToUtc(
       clinicDateKey,
       Math.floor(minutes / 60),
-      minutes % 60
+      minutes % 60,
+      timeZone
     );
 
     if (slot <= referenceDate) {
@@ -39,7 +42,7 @@ export const getAppointmentSlots = (
 
     slots.push({
       value: slot.toISOString(),
-      label: formatTime(slot, locale),
+      label: formatTime(slot, locale, timeZone),
       date: slot,
     });
   }

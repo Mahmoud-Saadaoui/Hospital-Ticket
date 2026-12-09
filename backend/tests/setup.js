@@ -12,11 +12,20 @@ beforeAll(async () => {
   replicaSet = await MongoMemoryReplSet.create({
     ...(systemBinary ? { binary: { systemBinary } } : {}),
     replSet: { count: 1 },
+    // Parallel test files each start a mongod; the 5 ms default makes
+    // transactions fail with LockTimeout under CPU load.
+    instanceOpts: [
+      { args: ["--setParameter", "maxTransactionLockRequestTimeoutMillis=5000"] },
+    ],
   });
 
   await mongoose.connect(replicaSet.getUri(), {
     dbName: "task00-test",
   });
+
+  // Create collections and indexes before any test opens a transaction,
+  // otherwise writes can fail with "catalog changes; please retry".
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 });
 
 afterEach(async () => {
@@ -25,6 +34,8 @@ afterEach(async () => {
   await Promise.all(
     collections.map((collection) => collection.deleteMany({}))
   );
+  // Raw collection deletes skip model hooks, so drop the cached ClinicConfig (T24).
+  require("../services/clinicConfigService").invalidateClinicConfigCache();
 });
 
 afterAll(async () => {

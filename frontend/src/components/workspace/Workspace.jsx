@@ -1,0 +1,235 @@
+import { useState } from "react";
+import { Button, Callout, Flex } from "@radix-ui/themes";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import useAuth from "../../hooks/useAuth";
+import { useWorkspace } from "../../hooks/useWorkspace";
+import { useSpecialties } from "../../hooks/useSpecialties";
+import { useDoctorsBySpecialty } from "../../hooks/useDoctors";
+import { useCancelAppointment } from "../../hooks/useAppointments";
+import { useCheckInAppointment } from "../../hooks/useScan";
+import { usePrintAppointment } from "../../hooks/usePrint";
+import { useResendTicket } from "../../hooks/useTicket";
+import { getApiErrorMessage } from "../../utils/apiError";
+import { getClinicDateKey } from "../../utils/date";
+import Pagination from "../common/Pagination";
+import CancelAppointmentDialog from "./CancelAppointmentDialog";
+import CompleteDialog from "./CompleteDialog";
+import PrintableTicket from "./PrintableTicket";
+import WorkspaceFilters from "./WorkspaceFilters";
+import WorkspaceStatusTabs from "./WorkspaceStatusTabs";
+import WorkspaceTable from "./WorkspaceTable";
+
+const PAGE_SIZE = 50;
+const DOCTOR_OPTIONS_LIMIT = 50;
+
+const today = () => getClinicDateKey(new Date());
+
+/**
+ * Appointment workspace shared by the staff dashboard and the admin list:
+ * counts by status, filters, and row actions. The backend scopes the rows.
+ */
+function Workspace() {
+  const { t } = useTranslation();
+  const { user, hasRole } = useAuth();
+  const [filters, setFilters] = useState({
+    date: today(),
+    status: "",
+    specialtyId: "",
+    doctorId: "",
+    q: "",
+  });
+  const [page, setPage] = useState(1);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [completeTarget, setCompleteTarget] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [pendingId, setPendingId] = useState(null);
+  const [printPayload, setPrintPayload] = useState(null);
+
+  const specialtiesQuery = useSpecialties();
+  const specialties = specialtiesQuery.data?.data?.specialties || [];
+  const config = specialtiesQuery.data?.data?.config;
+  const isSingle = config?.specialtyMode === "single";
+  const allowedSpecialties =
+    hasRole("admin") || isSingle
+      ? specialties
+      : specialties.filter((specialty) => user?.specialtyIds?.includes(specialty._id));
+  const doctorSpecialtyId =
+    filters.specialtyId ||
+    (isSingle ? config?.defaultSpecialtyId || specialties[0]?._id : null) ||
+    (allowedSpecialties.length === 1 ? allowedSpecialties[0]._id : null);
+  const doctorsQuery = useDoctorsBySpecialty(doctorSpecialtyId, 1, DOCTOR_OPTIONS_LIMIT);
+  const doctors = doctorSpecialtyId ? doctorsQuery.data?.data?.doctors || [] : [];
+
+  const workspaceQuery = useWorkspace({ ...filters, page, limit: PAGE_SIZE });
+  const data = workspaceQuery.data?.data;
+  const items = data?.items || [];
+  const counts = data?.counts || {};
+  const pagination = data?.pagination;
+
+  const checkInMutation = useCheckInAppointment();
+  const cancelMutation = useCancelAppointment();
+  const printMutation = usePrintAppointment();
+  const resendMutation = useResendTicket();
+
+  const changeFilters = (changes) => {
+    setFilters((current) => ({ ...current, ...changes }));
+    setPage(1);
+  };
+
+  const showError = (error) =>
+    setNotice({ color: "red", text: getApiErrorMessage(error, t("common.error"), t) });
+
+  const run = async (appointment, task, successKey) => {
+    setPendingId(appointment._id);
+    setNotice(null);
+    try {
+      await task();
+      if (successKey) setNotice({ color: "green", text: t(successKey) });
+      return true;
+    } catch (error) {
+      showError(error);
+      return false;
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const onAction = (type, appointment) => {
+    if (type === "cancel") {
+      setNotice(null);
+      setCancelTarget(appointment);
+      return null;
+    }
+    if (type === "complete") {
+      setNotice(null);
+      setCompleteTarget({
+        id: appointment._id,
+        patientName: appointment.patient?.name,
+        doctorId: appointment.doctor?._id,
+        specialtyId: appointment.specialty?._id,
+      });
+      return null;
+    }
+    if (type === "checkIn") {
+      return run(
+        appointment,
+        () => checkInMutation.mutateAsync({ appointmentId: appointment._id }),
+        "workspace.checkedIn"
+      );
+    }
+    if (type === "resend") {
+      return run(appointment, () => resendMutation.mutateAsync(appointment._id), "workspace.resent");
+    }
+    if (type === "print") {
+      return run(appointment, async () => {
+        const response = await printMutation.mutateAsync({
+          appointmentId: appointment._id,
+          reason: "Workspace print",
+        });
+        setPrintPayload(response?.data?.print || null);
+        window.setTimeout(() => window.print(), 0);
+      });
+    }
+    return null;
+  };
+
+  const confirmCancel = async (reason) => {
+    const target = cancelTarget;
+    const done = await run(
+      target,
+      () => cancelMutation.mutateAsync({ appointmentId: target._id, reason }),
+      "workspace.cancelled"
+    );
+    if (done) setCancelTarget(null);
+    return done;
+  };
+
+  return (
+    <div className="workspace">
+      <Flex gap="2" wrap="wrap">
+        <Button asChild>
+          <Link to="/staff/scanner">{t("scanner.open")}</Link>
+        </Button>
+        <Button asChild variant="soft">
+          <Link to="/staff/walk-ins">{t("walkIn.open")}</Link>
+        </Button>
+      </Flex>
+
+      <WorkspaceFilters
+        filters={filters}
+        onChange={changeFilters}
+        onToday={() => changeFilters({ date: today() })}
+        specialties={allowedSpecialties}
+        showSpecialty={!isSingle}
+        doctors={doctors}
+        doctorsEnabled={Boolean(doctorSpecialtyId)}
+      />
+
+      <WorkspaceStatusTabs
+        counts={counts}
+        value={filters.status}
+        onChange={(status) => changeFilters({ status })}
+      />
+
+      {notice && (
+        <Callout.Root color={notice.color} role={notice.color === "red" ? "alert" : "status"}>
+          <Callout.Text>{notice.text}</Callout.Text>
+        </Callout.Root>
+      )}
+
+      {workspaceQuery.isLoading && (
+        <p className="admin-state" role="status">{t("common.loading")}</p>
+      )}
+      {workspaceQuery.isError && (
+        <p className="admin-state admin-state--error" role="alert">
+          {getApiErrorMessage(workspaceQuery.error, t("common.error"), t)}
+        </p>
+      )}
+      {workspaceQuery.isSuccess && items.length === 0 && (
+        <p className="admin-state" role="status">{t("workspace.empty")}</p>
+      )}
+      {workspaceQuery.isSuccess && items.length > 0 && (
+        <WorkspaceTable
+          appointments={items}
+          showSpecialty={!isSingle}
+          timeOnly={Boolean(filters.date)}
+          pendingId={pendingId}
+          onAction={onAction}
+        />
+      )}
+      {pagination && (
+        <Pagination
+          pagination={{
+            page: pagination.page,
+            pages: pagination.totalPages,
+            hasPreviousPage: pagination.page > 1,
+            hasNextPage: pagination.page < pagination.totalPages,
+          }}
+          onPageChange={setPage}
+        />
+      )}
+
+      <CancelAppointmentDialog
+        appointment={cancelTarget}
+        isPending={cancelMutation.isPending}
+        errorMessage={notice?.color === "red" ? notice.text : null}
+        onConfirm={confirmCancel}
+        onClose={() => {
+          setCancelTarget(null);
+          setNotice(null);
+        }}
+      />
+      {completeTarget && (
+        <CompleteDialog
+          appointment={completeTarget}
+          onCompleted={() => setNotice({ color: "green", text: t("workspace.completed") })}
+          onClose={() => setCompleteTarget(null)}
+        />
+      )}
+      <PrintableTicket payload={printPayload} />
+    </div>
+  );
+}
+
+export default Workspace;

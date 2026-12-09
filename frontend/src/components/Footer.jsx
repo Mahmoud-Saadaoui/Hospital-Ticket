@@ -1,9 +1,11 @@
 import { Container, Flex, Box, Text, Link, Separator } from '@radix-ui/themes';
 import { useTranslation } from 'react-i18next';
+import { useClinicBranding } from '../hooks/useClinic';
 
 const Footer = () => {
   const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
+  const branding = useClinicBranding();
 
   return (
     <Box
@@ -22,10 +24,17 @@ const Footer = () => {
             justify="between"
             gap="4"
           >
-            {/* Nom de l'app et Copyright */}
+            {/* Nom de la clinique et Copyright */}
             <Flex align="center" gap="2">
+              {branding.logoUrl && (
+                <img
+                  src={branding.logoUrl}
+                  alt=""
+                  style={{ height: 24, width: 'auto', maxWidth: 96, objectFit: 'contain' }}
+                />
+              )}
               <Text size="2" weight="bold">
-                {t('header.appName')}
+                {branding.name}
               </Text>
               <Text size="2" color="gray">
                 © {currentYear} — {t('footer.rights')}

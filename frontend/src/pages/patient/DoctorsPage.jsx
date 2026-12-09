@@ -75,7 +75,7 @@ const DoctorsPage = () => {
         {doctors.length > 0 && (
           <div className="responsive-grid">
             {doctors.map((doctor) => (
-              <DoctorCard key={doctor._id} doctor={doctor} />
+              <DoctorCard key={doctor.id} doctor={doctor} />
             ))}
           </div>
         )}

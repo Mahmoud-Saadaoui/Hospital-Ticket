@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const Appointment = require("../models/Appointment");
+const PatientProfile = require("../models/PatientProfile");
 const { deactivateUser } = require("../services/userService");
 const { loadCurrentUser } = require("../services/scopeService");
 
@@ -12,11 +13,12 @@ describe("TASK-19 user deactivation", () => {
       password: "hashed",
       roles: ["patient"],
     });
+    const profile = await PatientProfile.create({ firstName: "Account", userId: user._id });
     const appointment = await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: new mongoose.Types.ObjectId(),
-      patient: user._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `T19-${new mongoose.Types.ObjectId()}`,
+      doctorId: new mongoose.Types.ObjectId(),
+      patientProfileId: profile._id,
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     const deactivated = await deactivateUser(user._id);
@@ -26,7 +28,10 @@ describe("TASK-19 user deactivation", () => {
       isActive: false,
     });
     await expect(Appointment.findById(appointment._id)).resolves.toMatchObject({
-      patient: user._id,
+      patientProfileId: profile._id,
+    });
+    await expect(PatientProfile.findById(profile._id)).resolves.toMatchObject({
+      userId: user._id,
     });
     await expect(loadCurrentUser(user._id)).resolves.toBeNull();
   });

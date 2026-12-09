@@ -1,4 +1,3 @@
-const User = require("../models/User");
 const Doctor = require("../models/Doctor");
 const path = require("path");
 const {
@@ -15,6 +14,7 @@ const {
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
 const doctorService = require("../services/doctorService");
+const { recordAdminAction } = require("../services/auditService");
 const { getDoctorPatients: deriveDoctorPatients } = require("../services/doctorPatientService");
 
 // Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
@@ -46,12 +46,26 @@ const buildPagination = (page, limit, total) => ({
   hasPreviousPage: page > 1,
 });
 
-// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
-const fail = (res, status, title, code) =>
-  res.status(status).json({
-    status: httpStatusText.FAIL,
-    data: { title, code },
-  });
+const { fail } = require("../utils/apiError");
+const doctorScheduleService = require("../services/doctorScheduleService");
+const availabilityService = require("../services/availabilityService");
+const { ClinicConfigError } = require("../services/clinicConfigService");
+
+const isBlank = (value) =>
+  value === undefined || value === null || (typeof value === "string" && !value.trim());
+
+// Optional contacts: blank means "none". Returns { value } or { error }.
+const readOptionalEmail = (raw) => {
+  if (isBlank(raw)) return { value: null };
+  if (typeof raw !== "string") return { error: "VALIDATION_ERROR" };
+  return { value: raw.trim().toLowerCase() };
+};
+
+const readOptionalPhone = (raw, country) => {
+  if (isBlank(raw)) return { value: null };
+  const phone = normalizePhone(raw, country || DEFAULT_PHONE_COUNTRY);
+  return phone ? { value: phone } : { error: "INVALID_PHONE" };
+};
 
 const sendDoctorConflict = (res, field) =>
   field === "email"
@@ -120,40 +134,36 @@ const handleDoctorWriteError = (error, res) => {
  */
 const createDoctor = async (req, res, next) => {
   try {
-    // Idéalement à factoriser dans un middleware isAdmin réutilisable
-    const creator = await User.findById(req.userId);
-    if (
-      !creator ||
-      (creator.isAdmin !== true && !creator.roles?.includes("admin"))
-    ) {
-      return fail(res, 403, "Only admin can create Doctor", "FORBIDDEN");
-    }
+    // Admin only: enforced by requireAdmin on the route.
+    const { fullName, specialtyId, bio } = req.body;
 
-    const { fullName, specialty, specialtyId, bio } = req.body;
-    const email =
-      typeof req.body.email === "string"
-        ? req.body.email.trim().toLowerCase()
-        : "";
-
-    if (!fullName || !email || !req.body.phone || (!specialty && !specialtyId)) {
+    if (!fullName || !specialtyId) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
     }
 
-    const phone = normalizePhone(
-      req.body.phone,
-      req.body.country || DEFAULT_PHONE_COUNTRY
-    );
-    if (!phone) {
-      return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
+    const emailInput = readOptionalEmail(req.body.email);
+    if (emailInput.error) {
+      return fail(res, 400, "Invalid email", emailInput.error);
     }
+    const phoneInput = readOptionalPhone(req.body.phone, req.body.country);
+    if (phoneInput.error) {
+      return fail(res, 400, "Invalid phone format", phoneInput.error);
+    }
+    const email = emailInput.value;
+    const phone = phoneInput.value;
 
-    const selectedSpecialty = await resolveActiveSpecialty(specialtyId || specialty);
+    const selectedSpecialty = await resolveActiveSpecialty(specialtyId);
 
-    const existingDoctor = await Doctor.findOne({ $or: [{ email }, { phone }] });
+    const contactFilters = [];
+    if (email) contactFilters.push({ email });
+    if (phone) contactFilters.push({ phone });
+    const existingDoctor = contactFilters.length
+      ? await Doctor.findOne({ $or: contactFilters })
+      : null;
     if (existingDoctor) {
       return sendDoctorConflict(
         res,
-        existingDoctor.email === email ? "email" : "phone"
+        email && existingDoctor.email === email ? "email" : "phone"
       );
     }
 
@@ -165,11 +175,10 @@ const createDoctor = async (req, res, next) => {
         [
           {
             fullName,
-            email,
-            phone,
+            ...(email ? { email } : {}),
+            ...(phone ? { phone } : {}),
             bio,
             specialtyId: selectedSpecialty._id,
-            specialty: selectedSpecialty.name.en,
           },
         ],
         { session }
@@ -181,6 +190,13 @@ const createDoctor = async (req, res, next) => {
         phone: doctor.phone,
         session,
       });
+      await recordAdminAction({
+        actorUserId: req.userId,
+        action: "doctor.create",
+        targetType: "Doctor",
+        targetId: doctor._id,
+        meta: { specialtyId: doctor.specialtyId },
+      }, { session });
       await session.commitTransaction();
     } catch (error) {
       if (session.inTransaction()) {
@@ -280,67 +296,41 @@ const getDoctorPatients = async (req, res) => {
 };
 
 /**
- *
- * @desc Get Doctors specialties
- * @rout /doctor/doctors/specialty/:specialty
- * @method Get
- * @access public
+ * @desc Public doctor directory (active doctors of active specialties)
+ * @route GET /doctor?specialtyId=&page=&limit=
+ * @access public, safe projection only
  */
-
-const getDoctorsBySpecialty = async (req, res) => {
+const listPublicDoctors = async (req, res) => {
   try {
-    const { specialty } = req.params;
-    const selectedSpecialty = await resolveActiveSpecialty(decodeURIComponent(specialty));
-    const specialtyFilter = { specialtyId: selectedSpecialty._id };
-    const { page, limit, skip } = getPagination(req);
-    const [doctors, total] = await Promise.all([
-      Doctor.find({ ...specialtyFilter, status: { $ne: "suspended" } })
-        .populate("specialtyId")
-        .sort({ fullName: 1 })
-        .skip(skip)
-        .limit(limit),
-      Doctor.countDocuments({ ...specialtyFilter, status: { $ne: "suspended" } }),
-    ]);
-
-    res.status(200).json({
-      status: httpStatusText.SUCCESS,
-      data: {
-        doctors,
-        pagination: buildPagination(page, limit, total),
-      },
+    const data = await doctorService.listPublicDoctors({
+      specialtyId: req.query.specialtyId,
+      page: req.query.page,
+      limit: req.query.limit,
     });
-  } catch (err) {
-    if (err.code === "SPECIALTY_NOT_FOUND") {
-      return fail(res, 404, err.message, err.code);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+  } catch (error) {
+    if (error.code === "VALIDATION_ERROR") {
+      return fail(res, 400, error.message, error.code);
     }
-    if (err.code === "SPECIALTY_INACTIVE") {
-      return fail(res, 400, err.message, err.code);
-    }
-    return fail(res, 500, "Unable to fetch doctors", "INTERNAL_SERVER_ERROR");
+    throw error;
   }
 };
+
 /**
- *
- * @desc Get Doctors By Specialty
- * @rout /doctor/doctors?specialty="specialty-Name"
- * @method Get
- * @access public
+ * @desc Public doctor detail
+ * @route GET /doctor/:id
+ * @access public, safe projection only
  */
-
-const getSpecialties = async (req, res) => {
-    const specialties = await Doctor.find({ specialtyId: { $exists: true } })
-      .populate("specialtyId")
-      .distinct("specialtyId");
-  if (!specialties.length) {
-    return fail(res, 404, "Add specialty first", "NO_SPECIALTIES");
+const getPublicDoctor = async (req, res) => {
+  try {
+    const doctor = await doctorService.getPublicDoctor(req.params.id);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { doctor } });
+  } catch (error) {
+    if (error.code === "DOCTOR_NOT_FOUND") {
+      return fail(res, 404, error.message, error.code);
+    }
+    throw error;
   }
-
-  res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: {
-        specialties: specialties.map(String),
-    },
-  });
 };
 
 /**
@@ -353,11 +343,6 @@ const getSpecialties = async (req, res) => {
 
 const updateDoctor = async (req, res, next) => {
   try {
-    // Droits d'abord, pour ne rien révéler à un non-admin
-    if (req.isAdmin !== true) {
-      return fail(res, 403, "you are not authorized", "FORBIDDEN");
-    }
-
     const doctorId = req.params.id;
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
@@ -370,35 +355,26 @@ const updateDoctor = async (req, res, next) => {
     if (req.body.fullName !== undefined) updates.fullName = req.body.fullName;
     if (req.body.bio !== undefined) updates.bio = req.body.bio;
 
-    if (req.body.specialtyId !== undefined || req.body.specialty !== undefined) {
-      const selectedSpecialty = await resolveActiveSpecialty(
-        req.body.specialtyId || req.body.specialty
-      );
+    if (req.body.specialtyId !== undefined) {
+      const selectedSpecialty = await resolveActiveSpecialty(req.body.specialtyId);
       updates.specialtyId = selectedSpecialty._id;
-      // Compatibility read for clients that still consume the legacy string.
-      updates.specialty = selectedSpecialty.name.en;
     }
 
+    // Contacts are optional: an empty value removes them.
     if (req.body.email !== undefined) {
-      const email =
-        typeof req.body.email === "string"
-          ? req.body.email.trim().toLowerCase()
-          : "";
-      if (!email) {
-        return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+      const emailInput = readOptionalEmail(req.body.email);
+      if (emailInput.error) {
+        return fail(res, 400, "Invalid email", emailInput.error);
       }
-      updates.email = email;
+      updates.email = emailInput.value;
     }
 
     if (req.body.phone !== undefined) {
-      const phone = normalizePhone(
-        req.body.phone,
-        req.body.country || DEFAULT_PHONE_COUNTRY
-      );
-      if (!phone) {
-        return fail(res, 400, "Invalid phone format", "INVALID_PHONE");
+      const phoneInput = readOptionalPhone(req.body.phone, req.body.country);
+      if (phoneInput.error) {
+        return fail(res, 400, "Invalid phone format", phoneInput.error);
       }
-      updates.phone = phone;
+      updates.phone = phoneInput.value;
     }
 
     // Doublons : on exclut le médecin qu'on est en train de modifier
@@ -437,6 +413,13 @@ const updateDoctor = async (req, res, next) => {
         phone: updatedDoctor.phone,
         session,
       });
+      await recordAdminAction({
+        actorUserId: req.userId,
+        action: "doctor.update",
+        targetType: "Doctor",
+        targetId: updatedDoctor._id,
+        meta: { fields: Object.keys(updates) },
+      }, { session });
       await session.commitTransaction();
     } catch (error) {
       if (session.inTransaction()) {
@@ -471,11 +454,7 @@ const updateDoctor = async (req, res, next) => {
  */
 const deleteDoctor = async (req, res, next) => {
   try {
-    if (req.isAdmin !== true) {
-      return fail(res, 403, "you are not authorized", "FORBIDDEN");
-    }
-
-    await doctorService.deleteDoctor(req.params.id);
+    await doctorService.deleteDoctor(req.params.id, { actorId: req.userId });
 
     res.status(200).json({
       status: httpStatusText.SUCCESS,
@@ -491,10 +470,10 @@ const deleteDoctor = async (req, res, next) => {
 
 const suspendDoctor = async (req, res, next) => {
   try {
-    if (req.isAdmin !== true) return fail(res, 403, "you are not authorized", "FORBIDDEN");
     const result = await doctorService.suspendDoctor(
       req.params.id,
-      typeof req.body.reason === "string" ? req.body.reason.trim() : ""
+      typeof req.body.reason === "string" ? req.body.reason.trim() : "",
+      { actorId: req.userId }
     );
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
@@ -508,8 +487,7 @@ const suspendDoctor = async (req, res, next) => {
 
 const reactivateDoctor = async (req, res, next) => {
   try {
-    if (req.isAdmin !== true) return fail(res, 403, "you are not authorized", "FORBIDDEN");
-    const doctor = await doctorService.reactivateDoctor(req.params.id);
+    const doctor = await doctorService.reactivateDoctor(req.params.id, { actorId: req.userId });
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
       data: { doctor },
@@ -552,6 +530,7 @@ const profilePhotoUpload = async (req, res) => {
       publicId: uploadToCloudinary.public_id,
     };
     await doctor.save();
+    await doctorService.auditDoctor(req.userId, "doctor.photo_update", doctor._id);
 
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
@@ -573,13 +552,89 @@ const profilePhotoUpload = async (req, res) => {
   }
 };
 
+// T30: schedule and absences (admin). The service throws ClinicConfigError
+// (status, code, details) for every expected failure.
+const handleSchedule = (work) => async (req, res) => {
+  try {
+    const data = await work(req);
+    return res.status(data.statusCode || 200).json({
+      status: httpStatusText.SUCCESS,
+      data: data.body,
+    });
+  } catch (error) {
+    if (error instanceof ClinicConfigError) {
+      return fail(res, error.status, error.message, error.code, error.details);
+    }
+    throw error;
+  }
+};
+
+// GET /doctor/:id/schedule
+const getDoctorSchedule = handleSchedule(async (req) => ({
+  body: { schedule: await doctorScheduleService.getDoctorSchedule({ doctorId: req.params.id }) },
+}));
+
+// PUT /doctor/:id/schedule: returns { schedule, conflicts }
+const updateDoctorSchedule = handleSchedule(async (req) => ({
+  body: await doctorScheduleService.updateDoctorSchedule({
+    doctorId: req.params.id,
+    body: req.body,
+    actorId: req.userId,
+  }),
+}));
+
+// GET /doctor/:id/absences?from=&to=
+const listDoctorAbsences = handleSchedule(async (req) => ({
+  body: {
+    absences: await doctorScheduleService.listAbsences({
+      doctorId: req.params.id,
+      from: typeof req.query.from === "string" ? req.query.from : undefined,
+      to: typeof req.query.to === "string" ? req.query.to : undefined,
+    }),
+  },
+}));
+
+// POST /doctor/:id/absences: returns { absence, conflicts }
+const createDoctorAbsence = handleSchedule(async (req) => ({
+  statusCode: 201,
+  body: await doctorScheduleService.createAbsence({
+    doctorId: req.params.id,
+    body: req.body,
+    actorId: req.userId,
+  }),
+}));
+
+// DELETE /doctor/:id/absences/:absenceId: returns { conflicts }
+const deleteDoctorAbsence = handleSchedule(async (req) => ({
+  body: await doctorScheduleService.deleteAbsence({
+    doctorId: req.params.id,
+    absenceId: req.params.absenceId,
+    actorId: req.userId,
+  }),
+}));
+
+// T32: GET /doctor/:id/availability?from=&to= (public): { days: [{date, slots}] }
+const getDoctorAvailability = handleSchedule(async (req) => ({
+  body: await availabilityService.getDoctorAvailability({
+    doctorId: req.params.id,
+    from: typeof req.query.from === "string" ? req.query.from : undefined,
+    to: typeof req.query.to === "string" ? req.query.to : undefined,
+  }),
+}));
+
 module.exports = {
+  getDoctorAvailability,
+  getDoctorSchedule,
+  updateDoctorSchedule,
+  listDoctorAbsences,
+  createDoctorAbsence,
+  deleteDoctorAbsence,
   createDoctor,
   getAllDoctor,
   getDoctorById,
   getDoctorPatients,
-  getDoctorsBySpecialty,
-  getSpecialties,
+  listPublicDoctors,
+  getPublicDoctor,
   updateDoctor,
   deleteDoctor,
   suspendDoctor,

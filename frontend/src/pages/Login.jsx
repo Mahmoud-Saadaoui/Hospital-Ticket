@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Container, Flex, Box, Text, TextField, Card, Link as RadixLink } from '@radix-ui/themes';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { EnvelopeClosedIcon, LockClosedIcon } from '@radix-ui/react-icons';
+import { LockClosedIcon, PersonIcon } from '@radix-ui/react-icons';
 import useAuth from '../hooks/useAuth';
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
@@ -12,7 +12,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -28,14 +28,14 @@ const Login = () => {
     setErrorMessage('');
 
     try {
-      const response = await login({ email, password });
+      const response = await login({ identifier, password });
       sessionStorage.removeItem("session-expired");
       setSessionExpired(false);
       const destination =
         location.state?.from?.pathname ||
         (response?.data?.roles?.includes("staff")
           ? "/staff"
-          : response?.data?.roles?.includes("admin") || response?.data?.isAdmin
+          : response?.data?.roles?.includes("admin")
             ? "/admin"
             : "/");
       navigate(destination, { replace: true });
@@ -65,25 +65,27 @@ const Login = () => {
                 <Box>
                   <Text
                     as="label"
-                    htmlFor="login-email"
+                    htmlFor="login-identifier"
                     size="2"
                     weight="medium"
                      style={{ display: 'block', marginBlockEnd: '6px' }}
                   >
-                    {t('auth.emailLabel')}
+                    {t('auth.identifierLabel')}
                   </Text>
                   <TextField.Root 
-                    id="login-email"
-                    type="email" 
-                    placeholder="name@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
+                    id="login-identifier"
+                    type="text"
+                    dir="ltr"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    autoComplete="username"
                     aria-describedby={displayedErrorMessage ? "login-error" : undefined}
                     required
                   >
                     <TextField.Slot>
-                      <EnvelopeClosedIcon height="16" width="16" />
+                      <PersonIcon height="16" width="16" />
                     </TextField.Slot>
                   </TextField.Root>
                 </Box>

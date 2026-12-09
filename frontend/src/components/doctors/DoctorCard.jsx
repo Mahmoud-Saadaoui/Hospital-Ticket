@@ -33,7 +33,7 @@ const DoctorCard = ({ doctor }) => {
               {doctor.fullName}
             </Text>
             <Text size="2" color="gray">
-              {getSpecialtyDisplayName(doctor.specialtyId, i18n.language) || doctor.specialty}
+              {getSpecialtyDisplayName(doctor.specialty, i18n.language)}
             </Text>
           </Flex>
         </Flex>
@@ -46,7 +46,7 @@ const DoctorCard = ({ doctor }) => {
 
         <Button asChild variant="soft">
           <Link
-            to={`/doctors/${doctor._id}`}
+            to={`/doctors/${doctor.id}`}
             state={{ doctor }}
           >
             {t("patient.bookAppointment")}

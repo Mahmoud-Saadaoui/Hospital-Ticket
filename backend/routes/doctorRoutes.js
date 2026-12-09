@@ -37,10 +37,6 @@ router
     }),
     asyncHandler(doctorController.getDoctorPatients)
   );
-router.route("/getSpecialties").get(asyncHandler(doctorController.getSpecialties));
-router
-  .route("/specialty/:specialty")
-  .get(asyncHandler(doctorController.getDoctorsBySpecialty));
 router
   .route("/doctors/:id/")
   .put(
@@ -81,5 +77,29 @@ router
     validateImageFile,
     asyncHandler(doctorController.profilePhotoUpload)
   );
+
+// T30: weekly schedule and absences (admin).
+router
+  .route("/:id/schedule")
+  .get(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.getDoctorSchedule))
+  .put(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.updateDoctorSchedule));
+router
+  .route("/:id/absences")
+  .get(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.listDoctorAbsences))
+  .post(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.createDoctorAbsence));
+router.delete(
+  "/:id/absences/:absenceId",
+  verifyJWT,
+  requireAdmin,
+  validateObjectId,
+  asyncHandler(doctorController.deleteDoctorAbsence)
+);
+
+// Public directory (safe projection). Declared last so "/:id" never shadows
+// the static admin paths above.
+router.get("/", asyncHandler(doctorController.listPublicDoctors));
+// T32: free slots (no patient data), used by every booking path.
+router.get("/:id/availability", validateObjectId, asyncHandler(doctorController.getDoctorAvailability));
+router.get("/:id", validateObjectId, asyncHandler(doctorController.getPublicDoctor));
 
 module.exports = router;

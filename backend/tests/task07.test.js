@@ -13,7 +13,6 @@ describe("TASK-07 email notification adapter", () => {
     const message = renderAppointmentConfirmation({
       locale: "ar",
       barcodeText: "TICKET-123",
-      barcodeImage: "data:image/png;base64,abc",
       appointmentDate: "2030-01-02T07:00:00.000Z",
     });
 
@@ -74,7 +73,6 @@ describe("TASK-07 email notification adapter", () => {
       service.sendAppointmentConfirmation({
         to: "patient@example.com",
         barcodeText: "TICKET-123",
-        barcodeImage: "data:image/png;base64,abc",
         appointmentDate: "2030-01-02T07:00:00.000Z",
       })
     ).resolves.toEqual({

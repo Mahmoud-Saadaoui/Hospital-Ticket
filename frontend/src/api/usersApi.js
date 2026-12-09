@@ -10,31 +10,21 @@ export const getUser = async (userId) => {
   return response.data;
 };
 
-export const updateUser = async (userId, payload) => {
-  const response = await axiosInstance.put(`/users/${userId}`, {
+export const getMe = async () => {
+  const response = await axiosInstance.get("/users/me");
+  return response.data;
+};
+
+export const updateMe = async (payload) => {
+  const response = await axiosInstance.patch("/users/me", {
     name: payload.name,
-    email: payload.email,
-    password: payload.password,
     phone: payload.phone,
   });
-
   return response.data;
 };
 
 export const deleteUser = async (userId) => {
   const response = await axiosInstance.delete(`/users/${userId}`);
-  return response.data;
-};
-
-export const uploadUserImage = async (file) => {
-  const formData = new FormData();
-  formData.append("image", file);
-
-  const response = await axiosInstance.post(
-    "/users/upload-user-image",
-    formData
-  );
-
   return response.data;
 };
 
@@ -72,5 +62,56 @@ export const setStaffPassword = async (staffId, newPassword) => {
   const response = await axiosInstance.post(`/users/staff/${staffId}/password`, {
     newPassword,
   });
+  return response.data;
+};
+
+export const getAdmins = async () => {
+  const response = await axiosInstance.get("/users/admins");
+  return response.data;
+};
+
+export const createAdmin = async (payload) => {
+  const response = await axiosInstance.post("/users/admins", {
+    name: payload.name,
+    username: payload.username,
+    email: payload.email,
+    password: payload.password,
+  });
+  return response.data;
+};
+
+export const updateAdmin = async (adminId, payload) => {
+  const response = await axiosInstance.patch(`/users/admins/${adminId}`, {
+    name: payload.name,
+  });
+  return response.data;
+};
+
+export const setAdminActive = async (adminId, isActive) => {
+  const response = await axiosInstance.post(
+    `/users/admins/${adminId}/${isActive ? "activate" : "deactivate"}`
+  );
+  return response.data;
+};
+
+export const demoteAdmin = async (adminId, specialtyIds) => {
+  const response = await axiosInstance.post(`/users/admins/${adminId}/demote`, {
+    specialtyIds,
+  });
+  return response.data;
+};
+
+export const setAdminPassword = async (adminId, newPassword) => {
+  const response = await axiosInstance.post(`/users/admins/${adminId}/password`, {
+    newPassword,
+  });
+  return response.data;
+};
+
+export const getAuditLog = async (filters = {}) => {
+  const params = Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value !== undefined && value !== "")
+  );
+  const response = await axiosInstance.get("/users/audit", { params });
   return response.data;
 };

@@ -3,7 +3,7 @@ const User = require("../models/User");
 const RefreshSession = require("../models/RefreshSession");
 const {
   createRefreshSession,
-  validateRefreshSession,
+  rotateRefreshSession,
   revokeRefreshSession,
   revokeUserSessions,
 } = require("../services/refreshSessionService");
@@ -25,7 +25,7 @@ describe("TASK-21 refresh session baseline", () => {
       tokenHash: expect.not.stringContaining(token),
       userId: user._id,
     });
-    await expect(validateRefreshSession(token)).resolves.toMatchObject({
+    await expect(rotateRefreshSession(token)).resolves.toMatchObject({
       user: expect.objectContaining({ _id: user._id }),
     });
   });
@@ -34,14 +34,14 @@ describe("TASK-21 refresh session baseline", () => {
     const user = await createUser();
     const first = await createRefreshSession(user._id);
     await revokeRefreshSession(first.token, "logout");
-    await expect(validateRefreshSession(first.token)).rejects.toMatchObject({
+    await expect(rotateRefreshSession(first.token)).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
 
     const second = await createRefreshSession(user._id);
     user.isActive = false;
     await user.save();
-    await expect(validateRefreshSession(second.token)).rejects.toMatchObject({
+    await expect(rotateRefreshSession(second.token)).rejects.toMatchObject({
       code: "ACCOUNT_INACTIVE",
     });
   });
@@ -51,10 +51,10 @@ describe("TASK-21 refresh session baseline", () => {
     const first = await createRefreshSession(user._id);
     const second = await createRefreshSession(user._id);
     await revokeUserSessions(user._id, "staff_deactivated");
-    await expect(validateRefreshSession(first.token)).rejects.toMatchObject({
+    await expect(rotateRefreshSession(first.token)).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
-    await expect(validateRefreshSession(second.token)).rejects.toMatchObject({
+    await expect(rotateRefreshSession(second.token)).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
   });

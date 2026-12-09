@@ -3,6 +3,7 @@ const Doctor = require("../models/Doctor");
 const Specialty = require("../models/Specialty");
 const Appointment = require("../models/Appointment");
 const User = require("../models/User");
+const PatientProfile = require("../models/PatientProfile");
 const {
   suspendDoctor,
   reactivateDoctor,
@@ -36,11 +37,22 @@ describe("TASK-14 specialty administration and doctor suspension", () => {
       phone: "+21622123456",
       password: "hashed",
     });
+    const profile = await PatientProfile.create({ firstName: "Patient", userId: patient._id });
+    const walkIn = await PatientProfile.create({
+      firstName: "Walk",
+      email: `walkin-${new mongoose.Types.ObjectId()}@example.com`,
+    });
     const appointment = await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: doctor._id,
-      patient: patient._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `T14-${new mongoose.Types.ObjectId()}`,
+      doctorId: doctor._id,
+      patientProfileId: profile._id,
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
+    });
+    await Appointment.create({
+      barcodeToken: `T14-${new mongoose.Types.ObjectId()}`,
+      doctorId: doctor._id,
+      patientProfileId: walkIn._id,
+      appointmentDateUtc: new Date("2099-01-02T08:30:00.000Z"),
     });
     const sent = [];
     const result = await suspendDoctor(doctor._id, "Unavailable", {
@@ -50,10 +62,16 @@ describe("TASK-14 specialty administration and doctor suspension", () => {
     });
 
     expect(result.doctor.status).toBe("suspended");
-    expect(result.notificationsSent).toBe(1);
-    expect(sent[0].appointmentId.toString()).toBe(appointment._id.toString());
+    // The account email for a linked profile, the profile email for a walk-in.
+    expect(result.notificationsSent).toBe(2);
+    expect(sent.map((payload) => payload.to).sort()).toEqual(
+      [patient.email, walkIn.email].sort()
+    );
+    expect(sent.find((payload) => payload.to === patient.email).appointmentId.toString())
+      .toBe(appointment._id.toString());
     await expect(Appointment.findById(appointment._id)).resolves.toMatchObject({
-      appointmentDate: appointment.appointmentDate,
+      appointmentDateUtc: appointment.appointmentDateUtc,
+      status: "booked",
     });
     await expect(reactivateDoctor(doctor._id)).resolves.toMatchObject({
       status: "active",
@@ -63,10 +81,10 @@ describe("TASK-14 specialty administration and doctor suspension", () => {
   it("blocks deletion when appointment history exists", async () => {
     const doctor = await Doctor.create(doctorData());
     await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: doctor._id,
-      patient: new mongoose.Types.ObjectId(),
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `T14-${new mongoose.Types.ObjectId()}`,
+      doctorId: doctor._id,
+      patientProfileId: new mongoose.Types.ObjectId(),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     await expect(deleteDoctor(doctor._id)).rejects.toMatchObject({

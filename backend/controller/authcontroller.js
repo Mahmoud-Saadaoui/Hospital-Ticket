@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { isPrivileged } = User;
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
@@ -9,55 +10,73 @@ const {
 } = require("../services/contactRegistryService");
 const { clearCsrfCookie } = require("../middleware/csrfProtection");
 const { changeUserPassword } = require("../services/passwordService");
+const {
+  assertPasswordPolicy,
+  hashPassword,
+} = require("../services/passwordPolicy");
 const { ensurePatientProfileForUser } = require("../services/patientProfileService");
 const {
   createRefreshSession,
-  validateRefreshSession,
+  rotateRefreshSession,
   revokeRefreshSession,
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
+const { fail } = require("../utils/apiError");
+const {
+  REFRESH_COOKIE,
+  refreshCookieOptions,
+  refreshCookieClearOptions,
+} = require("../config/cookies");
 
-const isProduction = process.env.NODE_ENV === "production";
-const cookieOptions = {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-};
-
-// Réponse d'erreur uniforme : title (lisible, logs) + code (stable, traduit par le frontend)
-const fail = (res, status, title, code) =>
-  res.status(status).json({
-    status: httpStatusText.FAIL,
-    data: { title, code },
-  });
 
 const userAuthData = (user) => ({
   id: user.id,
   name: user.name,
-  email: user.email,
+  username: user.username || null,
+  email: user.email || null,
   roles: resolveUserRoles(user),
   specialtyIds: (user.specialtyIds || []).map(String),
-  isAdmin: user.isAdmin === true || user.roles?.includes("admin"),
+  allSpecialties: user.allSpecialties === true,
   isActive: user.isActive !== false,
   emailVerified: user.emailVerified !== false,
-  legacyIsAdmin: user.legacyIsAdmin === true,
   patientProfileId: user.patientProfileId ? String(user.patientProfileId) : null,
 });
 
+// Only the id is trusted server-side (verifyJWT reloads the user); roles and
+// specialties are informational claims for the client.
 const signAccessToken = (user) =>
   jwt.sign(
     {
       userInfo: {
         id: user._id,
-        roles: userAuthData(user).roles,
-        specialtyIds: userAuthData(user).specialtyIds,
-        isAdmin: userAuthData(user).isAdmin,
+        roles: resolveUserRoles(user),
+        specialtyIds: (user.specialtyIds || []).map(String),
       },
     },
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: "15m" }
   );
+
+// Rejects operator injection such as {"$gt": ""}: a present field must be a string.
+const hasNonString = (body, fields) =>
+  fields.some((field) => body?.[field] !== undefined && typeof body[field] !== "string");
+
+const normalizeEmail = (value) => value.trim().toLowerCase();
+
+// The identifier is an email (patients) or a username (staff, admin). `email`
+// stays accepted for older clients.
+const loginIdentifier = (body) => {
+  const raw = body?.identifier !== undefined ? body.identifier : body?.email;
+  return typeof raw === "string" ? normalizeEmail(raw) : null;
+};
+
+// Compared when the account does not exist, so the response time does not
+// reveal which identifiers are registered.
+let dummyHashPromise;
+const dummyHash = () => {
+  dummyHashPromise ??= hashPassword("not-a-real-password-placeholder");
+  return dummyHashPromise;
+};
 
 /**
  *
@@ -69,9 +88,20 @@ const signAccessToken = (user) =>
 const register = async (req, res, next) => {
   const session = await mongoose.startSession();
   try {
-    const { name, email, password, phone } = req.body;
+    if (hasNonString(req.body, ["name", "email", "phone", "password"])) {
+      return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+    }
+    const { password } = req.body;
+    const name = req.body.name?.trim();
+    const phone = req.body.phone?.trim();
+    const email = req.body.email ? normalizeEmail(req.body.email) : "";
     if (!name || !email || !phone || !password) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+    }
+    try {
+      assertPasswordPolicy(password, { email });
+    } catch {
+      return fail(res, 400, "Password does not meet the strength requirements", "WEAK_PASSWORD");
     }
     session.startTransaction();
     const foundUser = await User.findOne({ email }).session(session).exec();
@@ -79,7 +109,7 @@ const register = async (req, res, next) => {
       await session.abortTransaction();
       return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
     }
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await hashPassword(password);
     const [user] = await User.create(
       [
         {
@@ -87,11 +117,10 @@ const register = async (req, res, next) => {
           email,
           phone,
           password: hashedPassword,
-          isAdmin: false,
+          // T35: keep true until email verification exists.
           emailVerified: true,
-           legacyIsAdmin: false,
-           roles: ["patient"],
-           specialtyIds: [],
+          roles: ["patient"],
+          specialtyIds: [],
         },
       ],
       { session }
@@ -109,7 +138,7 @@ const register = async (req, res, next) => {
     await session.commitTransaction();
     const accessToken = signAccessToken(user);
     const { token: refreshToken } = await createRefreshSession(user._id);
-    res.cookie("jwt", refreshToken, cookieOptions);
+    res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
     return res.json({
       status: httpStatusText.SUCCESS,
       data: {
@@ -147,26 +176,39 @@ const register = async (req, res, next) => {
  * @access private (register users)
  */
 const login = async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
+  if (hasNonString(req.body, ["identifier", "email", "password"])) {
+    return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+  }
+  const identifier = loginIdentifier(req.body);
+  const { password } = req.body;
+  if (!identifier || !password) {
     return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
   }
-  const foundUser = await User.findOne({ email }).select("+password").exec();
+  // Usernames cannot contain "@", so the identifier's shape picks the field.
+  // Patients log in only by email, staff and admin only by username (D1);
+  // the wrong pairing looks exactly like an unknown account.
+  const byEmail = identifier.includes("@");
+  const candidate = await User.findOne(byEmail ? { email: identifier } : { username: identifier })
+    .select("+password")
+    .exec();
+  const foundUser =
+    candidate && isPrivileged(resolveUserRoles(candidate)) !== byEmail ? candidate : null;
   if (!foundUser) {
+    await bcrypt.compare(password, await dummyHash());
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
-  }
-  if (foundUser.isActive === false) {
-    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
   }
   const match = await bcrypt.compare(password, foundUser.password);
-
   if (!match) {
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
+  }
+  // Checked after the password so an inactive account is not revealed to a guesser.
+  if (foundUser.isActive === false) {
+    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
   }
 
   const accessToken = signAccessToken(foundUser);
   const { token: refreshToken } = await createRefreshSession(foundUser._id);
-  res.cookie("jwt", refreshToken, cookieOptions);
+  res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
   res.json({
     status: httpStatusText.SUCCESS,
     data: {
@@ -186,12 +228,14 @@ const login = async (req, res) => {
 
 const refresh = async (req, res) => {
   const cookies = req.cookies;
-  if (!cookies?.jwt) {
+  if (!cookies?.[REFRESH_COOKIE]) {
     return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
-  const refreshToken = cookies.jwt;
+  const refreshToken = cookies[REFRESH_COOKIE];
   try {
-    const { user: foundUser } = await validateRefreshSession(refreshToken);
+    const { user: foundUser, token: nextRefreshToken } =
+      await rotateRefreshSession(refreshToken);
+    res.cookie(REFRESH_COOKIE, nextRefreshToken, refreshCookieOptions());
     const accessToken = signAccessToken(foundUser);
     return res.json({
       status: httpStatusText.SUCCESS,
@@ -215,12 +259,12 @@ const refresh = async (req, res) => {
 
 const logout = async (req, res) => {
   const cookies = req.cookies;
-  if (!cookies?.jwt) {
+  if (!cookies?.[REFRESH_COOKIE]) {
     clearCsrfCookie(res);
     return res.sendStatus(204); //not content
   }
-  await revokeRefreshSession(cookies.jwt, "logout");
-  res.clearCookie("jwt", cookieOptions);
+  await revokeRefreshSession(cookies[REFRESH_COOKIE], "logout");
+  res.clearCookie(REFRESH_COOKIE, refreshCookieClearOptions());
   clearCsrfCookie(res);
   res.json({
     status: httpStatusText.SUCCESS,
@@ -230,7 +274,17 @@ const logout = async (req, res) => {
   });
 };
 
+// D2: an admin sets and resets staff passwords; staff cannot change their own.
 const changePassword = async (req, res, next) => {
+  const roles = req.roles || [];
+  if (roles.includes("staff") && !roles.includes("admin")) {
+    return fail(
+      res,
+      403,
+      "Staff passwords are managed by an administrator",
+      "PASSWORD_MANAGED_BY_ADMIN"
+    );
+  }
   try {
     const user = await changeUserPassword(
       req.userId,
@@ -261,6 +315,7 @@ const changePassword = async (req, res, next) => {
 };
 
 module.exports = {
+  loginIdentifier,
   register,
   login,
   refresh,

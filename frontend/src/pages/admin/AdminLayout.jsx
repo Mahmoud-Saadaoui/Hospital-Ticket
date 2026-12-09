@@ -10,8 +10,12 @@ const AdminLayout = () => {
     { to: "/admin/doctors", label: t("admin.doctors") },
     { to: "/admin/specialties", label: t("admin.specialties") },
     { to: "/admin/staff", label: t("admin.staff") },
+    { to: "/admin/admins", label: t("admin.admins") },
     { to: "/admin/users", label: t("admin.users") },
     { to: "/admin/appointments", label: t("admin.appointments") },
+    { to: "/admin/audit", label: t("audit.title") },
+    { to: "/admin/settings", label: t("clinicSettings.title") },
+    { to: "/admin/hours", label: t("clinicHours.title") },
   ];
 
   return (

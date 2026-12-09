@@ -5,16 +5,17 @@ import {
 } from "@tanstack/react-query";
 import {
   cancelAppointment,
+  completeAppointment,
   createAppointment,
   getAllAppointments,
-  getPatientAppointments,
+  getMyAppointments,
 } from "../api/appointmentsApi";
 
-export const usePatientAppointments = (patientId) =>
+export const useMyAppointments = ({ enabled = true } = {}) =>
   useQuery({
-    queryKey: ["appointments", "patient", patientId],
-    queryFn: () => getPatientAppointments(patientId),
-    enabled: Boolean(patientId),
+    queryKey: ["appointments", "mine"],
+    queryFn: getMyAppointments,
+    enabled,
   });
 
 export const useAllAppointments = () =>
@@ -39,6 +40,17 @@ export const useCancelAppointment = () => {
 
   return useMutation({
     mutationFn: cancelAppointment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+    },
+  });
+};
+
+export const useCompleteAppointment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: completeAppointment,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
     },

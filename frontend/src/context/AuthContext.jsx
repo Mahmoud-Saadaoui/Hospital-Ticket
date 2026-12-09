@@ -9,7 +9,7 @@ import {
   clearAccessToken,
   setAccessToken,
 } from "../api/axiosInstance";
-import { AuthContext } from "./AuthContext.js";
+import { AuthContext } from "../hooks/useAuth.js";
 
 const AUTH_USER_KEY = "hospital-ticket-user";
 let initialRefreshPromise = null;
@@ -22,17 +22,12 @@ const getUserFromResponse = (response) => {
   }
 
   const roles = Array.isArray(data.roles) ? [...data.roles] : [];
-  if (data.isAdmin === true && !roles.includes("admin")) {
-    roles.push("admin");
-  }
 
   return {
     id: data.id ?? null,
     name: data.name ?? "",
     email: data.email ?? "",
-    isAdmin: data.isAdmin === true,
     emailVerified: data.emailVerified !== false,
-    legacyIsAdmin: data.legacyIsAdmin === true,
     roles: roles.length ? roles : ["patient"],
     specialtyIds: Array.isArray(data.specialtyIds) ? data.specialtyIds : [],
     patientProfileId: data.patientProfileId ?? null,
@@ -196,7 +191,6 @@ export const AuthProvider = ({ children }) => {
     user,
     accessToken,
     isAuthenticated: Boolean(accessToken),
-    isAdmin: user?.roles?.includes("admin") || user?.isAdmin === true,
     isStaff: user?.roles?.includes("staff") === true,
     isPatient: user?.roles?.includes("patient") === true,
     hasRole: (role) => user?.roles?.includes(role) === true,

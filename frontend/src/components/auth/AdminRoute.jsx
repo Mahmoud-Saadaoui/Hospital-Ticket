@@ -4,7 +4,7 @@ import useAuth from "../../hooks/useAuth";
 
 const AdminRoute = ({ children }) => {
   const { t } = useTranslation();
-  const { isAuthenticated, isAdmin, isInitializing } = useAuth();
+  const { isAuthenticated, hasRole, isInitializing } = useAuth();
   const location = useLocation();
 
   if (isInitializing) {
@@ -19,7 +19,7 @@ const AdminRoute = ({ children }) => {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (!isAdmin) {
+  if (!hasRole("admin")) {
     return (
       <Navigate
         to="/"

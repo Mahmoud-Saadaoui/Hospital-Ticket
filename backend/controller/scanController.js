@@ -4,11 +4,7 @@ const {
   checkInAppointment,
 } = require("../services/scanService");
 
-const fail = (res, status, title, code, details = {}) =>
-  res.status(status).json({
-    status: httpStatusText.FAIL,
-    data: { title, code, ...details },
-  });
+const { fail } = require("../utils/apiError");
 
 const handleError = (error, res, next) => {
   const statuses = {

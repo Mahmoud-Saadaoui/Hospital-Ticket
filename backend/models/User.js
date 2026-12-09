@@ -3,6 +3,11 @@ const {
   applyNormalizedContactFields,
   registerContactUpdateHooks,
 } = require("../services/identityService");
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/;
+const PRIVILEGED_ROLES = ["admin", "staff"];
+const isPrivileged = (roles) =>
+  Array.isArray(roles) && roles.some((role) => PRIVILEGED_ROLES.includes(role));
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -10,10 +15,23 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    // Staff and admin log in with a username (D1); patients never have one.
+    username: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+      match: USERNAME_PATTERN,
+    },
+    // Required only for patients; staff email is optional (D1).
     email: {
       type: String,
-      required: true,
+      required() {
+        return !isPrivileged(this.roles);
+      },
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
@@ -40,24 +58,6 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
-    passwordResetCode: String,
-    passwordResetExpires: Date,
-    passwordResetVerified: Boolean,
-    profilePhoto: {
-      type: Object,
-      default: {
-        url: "",
-        publicId: null,
-      },
-    },
-    isAdmin: {
-      type: Boolean,
-      default: false,
-    },
-    legacyIsAdmin: {
-      type: Boolean,
-      default: false,
-    },
     roles: {
       type: [{ type: String, enum: ["admin", "staff", "patient"] }],
       default: undefined,
@@ -66,6 +66,11 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Specialty",
     }],
+    // Reception staff (D4): pass every specialty scope check in multi mode.
+    allSpecialties: {
+      type: Boolean,
+      default: false,
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -90,9 +95,8 @@ const userSchema = new mongoose.Schema(
 
 userSchema.pre("validate", function normalizeContacts(next) {
   applyNormalizedContactFields(this);
-  this.legacyIsAdmin = this.isAdmin === true;
   if (!Array.isArray(this.roles) || this.roles.length === 0) {
-    this.roles = this.isAdmin === true ? ["admin"] : ["patient"];
+    this.roles = ["patient"];
   }
   next();
 });
@@ -100,3 +104,5 @@ userSchema.pre("validate", function normalizeContacts(next) {
 registerContactUpdateHooks(userSchema); 
 
 module.exports = mongoose.model("User", userSchema);
+module.exports.USERNAME_PATTERN = USERNAME_PATTERN;
+module.exports.isPrivileged = isPrivileged;

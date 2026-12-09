@@ -36,17 +36,9 @@ describe("TASK-30 ticket printing", () => {
       email: user.email,
     });
     const appointment = await Appointment.create({
-      barcode: "PrintToken123456",
       barcodeToken: "PrintToken123456",
-      barcodeImages: {
-        code128: "data:image/png;base64,Y29kZTE=",
-        qr: "data:image/png;base64,cXI=",
-      },
-      doctor: doctor._id,
       doctorId: doctor._id,
-      patient: user._id,
       patientProfileId: profile._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
       appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
       clinicLocalDateKey: "2099-01-02",
       specialtyId: specialty._id,
@@ -73,7 +65,10 @@ describe("TASK-30 ticket printing", () => {
     expect(first.action).toBe("print");
     expect(second.action).toBe("reprint");
     expect(first.barcodeToken).toBe("PrintToken123456");
-    expect(first.barcodeImages.qr).toContain("data:image/png");
+    // Generated for the print, not read from the stored document.
+    expect(first.barcodeImages.qr).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+    expect(first.barcodeImages.code128).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+    expect(first).not.toHaveProperty("legacyBarcode");
     expect(first.password).toBeUndefined();
     await expect(TicketPrintAudit.countDocuments({
       appointmentId: appointment._id,

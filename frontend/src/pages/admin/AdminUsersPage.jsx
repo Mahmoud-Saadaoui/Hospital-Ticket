@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import UserTable from "../../components/users/UserTable";
 import { useDeleteUser, useUser, useUsers } from "../../hooks/useUsers";
 import getApiError, { getApiErrorStatus } from "../../utils/apiError";
-import { getRoleLabel } from "../../utils/roles";
 
 const AdminUsersPage = () => {
   const { t } = useTranslation();
@@ -78,11 +77,7 @@ const AdminUsersPage = () => {
             <Text>{userQuery.data.data.user.email}</Text>
             <Text>{userQuery.data.data.user.phone}</Text>
             <Text>
-                {getRoleLabel(
-                  userQuery.data.data.user.roles?.[0] ||
-                    (userQuery.data.data.user.isAdmin ? "admin" : "patient"),
-                  t
-                )}
+                {t(`roles.${userQuery.data.data.user.roles?.[0] || "patient"}`)}
             </Text>
           </Flex>
         </Card>

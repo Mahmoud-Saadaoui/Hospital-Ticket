@@ -1,4 +1,3 @@
-const { CLINIC_TIMEZONE } = require("../../config/clinic");
 
 const labels = {
   fr: {
@@ -53,12 +52,32 @@ const escapeHtml = (value) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
+// T27: clinic name and logo at the top of every email. Only an https logo URL
+// (Cloudinary) is embedded; anything else is dropped.
+const renderBrandHeader = (branding = {}) => {
+  const name = String(branding.name || "").trim();
+  const logoUrl = /^https:\/\//.test(branding.logoUrl || "") ? branding.logoUrl : "";
+  if (!name && !logoUrl) return "";
+  const logo = logoUrl
+    ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(name)}" style="max-height:64px;max-width:200px;" />`
+    : "";
+  const title = name ? `<p><strong>${escapeHtml(name)}</strong></p>` : "";
+  return `<header>${logo}${title}</header>`;
+};
+
+const brandTextLine = (branding = {}) => {
+  const name = String(branding.name || "").trim();
+  return name ? `${name}\n` : "";
+};
+
+// imageSources: { qr, code128 } — usually "cid:" references to inline attachments.
 const renderAppointmentConfirmation = ({
   locale = "fr",
   barcodeText,
-  barcodeImage,
-  barcodeImages,
+  imageSources = {},
   appointmentDate,
+  timeZone,
+  branding,
 }) => {
   const copy = labels[locale] || labels.fr;
   const formattedDate = new Intl.DateTimeFormat(
@@ -66,7 +85,7 @@ const renderAppointmentConfirmation = ({
     {
       dateStyle: "full",
       timeStyle: "short",
-      timeZone: CLINIC_TIMEZONE,
+      timeZone,
     }
   ).format(new Date(appointmentDate));
 
@@ -75,33 +94,35 @@ const renderAppointmentConfirmation = ({
     html: `<!doctype html>
 <html lang="${locale}" dir="${copy.direction}">
   <body>
+    ${renderBrandHeader(branding)}
     <main>
       <h2>${copy.heading}</h2>
       <p>${copy.barcode}: <strong>${escapeHtml(barcodeText)}</strong></p>
       <p>${copy.date}: <strong>${escapeHtml(formattedDate)}</strong></p>
-       <img src="${escapeHtml(barcodeImages?.qr || barcodeImage)}" alt="${escapeHtml(copy.barcode)} QR" style="max-width:300px;" />
-       <img src="${escapeHtml(barcodeImages?.code128 || barcodeImage)}" alt="${escapeHtml(copy.barcode)} Code 128" style="max-width:300px;" />
+      ${imageSources.qr ? `<img src="${escapeHtml(imageSources.qr)}" alt="${escapeHtml(copy.barcode)} QR" style="max-width:300px;" />` : ""}
+      ${imageSources.code128 ? `<img src="${escapeHtml(imageSources.code128)}" alt="${escapeHtml(copy.barcode)} Code 128" style="max-width:300px;" />` : ""}
       <p>${copy.reminder}</p>
     </main>
   </body>
 </html>`,
-    text: `${copy.heading}\n${copy.barcode}: ${barcodeText}\n${copy.date}: ${formattedDate}\n${copy.reminder}`,
+    text: `${brandTextLine(branding)}${copy.heading}\n${copy.barcode}: ${barcodeText}\n${copy.date}: ${formattedDate}\n${copy.reminder}`,
   };
 };
 
 module.exports = {
   escapeHtml,
+  renderBrandHeader,
   renderAppointmentConfirmation,
-  renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate }) => {
+  renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate, timeZone, branding }) => {
     const copy = suspensionLabels[locale] || suspensionLabels.fr;
     const formattedDate = new Intl.DateTimeFormat(
       locale === "ar" ? "ar-TN" : `${locale}-TN`,
-      { dateStyle: "full", timeStyle: "short", timeZone: CLINIC_TIMEZONE }
+      { dateStyle: "full", timeStyle: "short", timeZone }
     ).format(new Date(appointmentDate));
     return {
       subject: copy.subject,
-      html: `<!doctype html><html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"><body><main><h2>${copy.heading}</h2><p>${copy.message}</p><p>${escapeHtml(doctorName)} — ${escapeHtml(formattedDate)}</p></main></body></html>`,
-      text: `${copy.heading}\n${copy.message}\n${doctorName} — ${formattedDate}`,
+      html: `<!doctype html><html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"><body>${renderBrandHeader(branding)}<main><h2>${copy.heading}</h2><p>${copy.message}</p><p>${escapeHtml(doctorName)} — ${escapeHtml(formattedDate)}</p></main></body></html>`,
+      text: `${brandTextLine(branding)}${copy.heading}\n${copy.message}\n${doctorName} — ${formattedDate}`,
     };
   },
 };

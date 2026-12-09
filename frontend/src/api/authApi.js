@@ -1,4 +1,4 @@
-import axiosInstance, { clearAccessToken } from "./axiosInstance";
+import axiosInstance, { clearAccessToken, shareRefresh } from "./axiosInstance";
 
 let csrfToken = null;
 
@@ -29,24 +29,26 @@ export const register = async ({ name, email, phone, password }) => {
   return response.data;
 };
 
-export const login = async ({ email, password }) => {
+// `identifier` is an email (patients) or a username (staff, admin).
+export const login = async ({ identifier, password }) => {
   const response = await axiosInstance.post("/auth/login", {
-    email,
+    identifier,
     password,
   });
 
   return response.data;
 };
 
-export const refresh = async () => {
-  const token = await ensureCsrfToken();
-  const response = await axiosInstance.get("/auth/refresh", {
-    headers: { "X-CSRF-Token": token },
-    skipAuth: true,
-    skipAuthRefresh: true,
+export const refresh = () =>
+  shareRefresh(async () => {
+    const token = await ensureCsrfToken();
+    const response = await axiosInstance.get("/auth/refresh", {
+      headers: { "X-CSRF-Token": token },
+      skipAuth: true,
+      skipAuthRefresh: true,
+    });
+    return response.data;
   });
-  return response.data;
-};
 
 export const logout = async () => {
   try {

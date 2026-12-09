@@ -1,6 +1,5 @@
 import { Button, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
-import { getRoleLabel } from "../../utils/roles";
 
 const UserTable = ({ users, selectedUserId, onSelect, onDelete, isDeleting }) => {
   const { t } = useTranslation();
@@ -24,10 +23,7 @@ const UserTable = ({ users, selectedUserId, onSelect, onDelete, isDeleting }) =>
               <td data-label={t("profile.email")}>{user.email}</td>
               <td data-label={t("profile.phone")}>{user.phone}</td>
               <td data-label={t("profile.role")}>
-                {getRoleLabel(
-                  user.roles?.[0] || (user.isAdmin ? "admin" : "patient"),
-                  t
-                )}
+                {t(`roles.${user.roles?.[0] || "patient"}`)}
               </td>
               <td data-label={t("common.actions")}>
                 <div className="doctor-table__actions">

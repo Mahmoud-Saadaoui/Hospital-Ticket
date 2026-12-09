@@ -5,21 +5,31 @@ const verifyJWT = require("../middleware/verifyJWT");
 const requireAdmin = require("../middleware/requireAdmin");
 const requireRole = require("../middleware/requireRole");
 const validateObjectId = require("../middleware/validateObjectId");
-const generateBarcode = require("../middleware/generateBarcode");
 const asyncHandler = require("../middleware/asyncHandler");
 const scanController = require("../controller/scanController");
 const printController = require("../controller/printController");
 const ticketController = require("../controller/ticketController");
 const walkInController = require("../controller/walkInController");
+const completionController = require("../controller/completionController");
+const workspaceController = require("../controller/workspaceController");
 
 router.use(verifyJWT);
 router
   .route("/new")
   .post(
     requireRole("admin", "staff", "patient"),
-    asyncHandler(generateBarcode),
     asyncHandler(appointmentController.createAppointment)
   );
+router.get(
+  "/mine",
+  requireRole("patient"),
+  asyncHandler(appointmentController.getMyAppointments)
+);
+router.get(
+  "/workspace",
+  requireRole("admin", "staff"),
+  asyncHandler(workspaceController.getWorkspace)
+);
 router.post(
   "/scan/resolve",
   requireRole("admin", "staff"),
@@ -28,7 +38,6 @@ router.post(
 router.post(
   "/walk-ins",
   requireRole("admin", "staff"),
-  asyncHandler(generateBarcode),
   asyncHandler(walkInController.createWalkIn)
 );
 router.post(
@@ -36,6 +45,18 @@ router.post(
   validateObjectId,
   requireRole("admin", "staff"),
   asyncHandler(scanController.checkIn)
+);
+router.post(
+  "/:id/complete",
+  validateObjectId,
+  requireRole("admin", "staff"),
+  asyncHandler(completionController.complete)
+);
+router.post(
+  "/:id/cancel",
+  validateObjectId,
+  requireRole("admin", "staff", "patient"),
+  asyncHandler(appointmentController.cancelAppointments)
 );
 router.post(
   "/:id/print",
@@ -49,19 +70,20 @@ router.post(
   requireRole("admin", "staff", "patient"),
   asyncHandler(ticketController.resendTicket)
 );
+router.get(
+  "/:id/ticket-image",
+  validateObjectId,
+  requireRole("admin", "staff", "patient"),
+  asyncHandler(ticketController.getTicketImage)
+);
 router
   .route("/")
-  .get(requireAdmin, asyncHandler(appointmentController.getAllAppointment));
-router
-  .route("/:id")
-  .get(
-    validateObjectId,
-    asyncHandler(appointmentController.getPatientAppointments)
-  );
+  .get(requireAdmin, asyncHandler(workspaceController.getAdminAppointments));
 router
   .route("/:id")
   .delete(
     validateObjectId,
+    requireRole("admin", "staff", "patient"),
     asyncHandler(appointmentController.cancelAppointments)
   );
 

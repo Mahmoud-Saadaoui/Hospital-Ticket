@@ -1,32 +1,26 @@
 import { Button, Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import useAuth from "../../hooks/useAuth";
-import { usePatientAppointments } from "../../hooks/useAppointments";
+import { useMyAppointments } from "../../hooks/useAppointments";
 import { formatDateTime } from "../../utils/date";
-import { getBarcodeImageSource } from "../../utils/barcode";
-import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError";
+import { getApiErrorMessage } from "../../utils/apiError";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 import { useResendTicket } from "../../hooks/useTicket";
+import AppointmentTicket from "../../components/appointments/AppointmentTicket";
+import AppointmentStatusBadge from "../../components/appointments/AppointmentStatusBadge";
 
 const AppointmentDetailsPage = () => {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
   const location = useLocation();
-  const { user } = useAuth();
   const appointmentFromState = location.state?.appointment;
-  const appointmentsQuery = usePatientAppointments(
-    appointmentFromState ? undefined : user?.id
-  );
+  const appointmentsQuery = useMyAppointments({ enabled: !appointmentFromState });
+  const lists = appointmentsQuery.data?.data;
   const appointment =
     appointmentFromState ||
-    appointmentsQuery.data?.data?.appointments?.find(
+    [...(lists?.upcoming ?? []), ...(lists?.past ?? [])].find(
       (item) => item._id === id
     );
-  const barcodeImage = getBarcodeImageSource(
-    appointment?.barcodeImage,
-    appointment?.barcodeImages
-  );
   const resendMutation = useResendTicket();
 
   if (appointmentsQuery.isLoading && !appointmentFromState) {
@@ -40,22 +34,19 @@ const AppointmentDetailsPage = () => {
   }
 
   if (!appointment) {
-    const isEmptyResponse = getApiErrorStatus(appointmentsQuery.error) === 404;
     const errorMessage = appointmentsQuery.error
       ? getApiErrorMessage(appointmentsQuery.error, t("errors.generic"), t)
       : "";
 
     return (
       <Container size="2" py="9">
-        <Card role={isEmptyResponse ? undefined : "alert"}>
+        <Card role={errorMessage ? "alert" : undefined}>
           <Flex direction="column" gap="4" p="4">
             <Heading size="6" as="h1">
               {t("common.empty")}
             </Heading>
-            <Text color={isEmptyResponse ? "gray" : "red"}>
-              {isEmptyResponse
-                ? t("appointment.noAppointments")
-                : errorMessage}
+            <Text color={errorMessage ? "red" : "gray"}>
+              {errorMessage || t("appointment.notFound")}
             </Text>
             <Link to="/appointments">{t("patient.myAppointments")}</Link>
           </Flex>
@@ -90,20 +81,11 @@ const AppointmentDetailsPage = () => {
               {t("appointment.date")}:{" "}
               {formatDateTime(appointment.appointmentDate, i18n.language)}
             </Text>
-            {appointment.status && (
-              <Text color="gray">
-                {t("appointment.status.label")}:{" "}
-                {t(`appointment.status.${appointment.status}`)}
-              </Text>
-            )}
-            <Text dir="ltr">{appointment.barcode}</Text>
-            {barcodeImage && (
-              <img
-                src={barcodeImage}
-                alt={t("appointment.barcode")}
-                style={{ width: "100%", maxWidth: 420 }}
-              />
-            )}
+            <Flex gap="2" align="center">
+              <Text color="gray">{t("appointment.status.label")}:</Text>
+              <AppointmentStatusBadge status={appointment.status} />
+            </Flex>
+            <AppointmentTicket appointment={appointment} />
             <Button
               type="button"
               variant="soft"

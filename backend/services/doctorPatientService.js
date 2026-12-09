@@ -1,6 +1,5 @@
 const Doctor = require("../models/Doctor");
 const Appointment = require("../models/Appointment");
-const User = require("../models/User");
 const PatientProfile = require("../models/PatientProfile");
 const { resolveUserScope } = require("./scopeService");
 
@@ -21,49 +20,23 @@ const getDoctorPatients = async (doctorId, { actor } = {}) => {
     }
   }
 
-  const appointments = await Appointment.find({
-    doctor: doctorId,
-    $or: [
-      { status: { $exists: false } },
-      { status: { $nin: ["cancelled"] } },
-    ],
-  }).select("patient patientProfileId");
-  const profileIds = [...new Set(
-    appointments
-      .map(({ patientProfileId }) => patientProfileId)
-      .filter(Boolean)
-      .map(String)
-  )];
-  const legacyUserIds = [...new Set(
-    appointments
-      .map(({ patient }) => patient)
-      .filter(Boolean)
-      .map(String)
-  )];
-  const profiles = profileIds.length || legacyUserIds.length
-    ? await PatientProfile.find({
-        $or: [
-          ...(profileIds.length ? [{ _id: { $in: profileIds } }] : []),
-          ...(legacyUserIds.length ? [{ userId: { $in: legacyUserIds } }] : []),
-        ],
-      }).select("firstName lastName email phone profilePhoto userId")
+  const profileIds = await Appointment.distinct("patientProfileId", {
+    doctorId,
+    status: { $ne: "cancelled" },
+  });
+  const profiles = profileIds.length
+    ? await PatientProfile.find({ _id: { $in: profileIds } })
+        .select("firstName lastName email phone")
+        .lean()
     : [];
-  const profileUserIds = new Set(profiles.map(({ userId }) => String(userId)));
-  const fallbackUserIds = legacyUserIds.filter((id) => !profileUserIds.has(id));
-  const fallbackUsers = fallbackUserIds.length
-    ? await User.find({ _id: { $in: fallbackUserIds } })
-        .select("name email phone profilePhoto")
-    : [];
-  return [
-    ...profiles.map((profile) => ({
+  return profiles
+    .map((profile) => ({
       _id: profile._id,
       name: `${profile.firstName} ${profile.lastName || ""}`.trim(),
       email: profile.email,
       phone: profile.phone,
-      profilePhoto: profile.profilePhoto,
-    })),
-    ...fallbackUsers,
-  ].sort((first, second) => first.name.localeCompare(second.name));
+    }))
+    .sort((first, second) => first.name.localeCompare(second.name));
 };
 
 module.exports = { getDoctorPatients };

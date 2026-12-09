@@ -9,14 +9,26 @@ const {
   requireCsrf,
 } = require("../middleware/csrfProtection");
 
-const authRateLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
+const { clientIp } = rateLimit;
+const WINDOW_MS = 15 * 60 * 1000;
+const MESSAGE = "Too many authentication attempts";
+
+const registerRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 10, message: MESSAGE });
+// Login: a tight limit per IP + identifier (guessing one account) and a looser
+// one per IP (spraying many accounts from one address).
+const loginIpRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 50, message: MESSAGE });
+const loginIdentifierRateLimit = rateLimit({
+  windowMs: WINDOW_MS,
   max: 10,
-  message: "Too many authentication attempts",
+  message: MESSAGE,
+  keyGenerator: (req) =>
+    `${clientIp(req)}|${authController.loginIdentifier(req.body) ?? ""}`,
 });
 
-router.route("/register").post(authRateLimit, asyncHandler(authController.register));
-router.route("/login").post(authRateLimit, asyncHandler(authController.login));
+router.route("/register").post(registerRateLimit, asyncHandler(authController.register));
+router
+  .route("/login")
+  .post(loginIpRateLimit, loginIdentifierRateLimit, asyncHandler(authController.login));
 router.route("/csrf").get(issueCsrfToken);
 router.route("/refresh").get(requireCsrf, asyncHandler(authController.refresh));
 router.route("/logout").post(requireCsrf, authController.logout);

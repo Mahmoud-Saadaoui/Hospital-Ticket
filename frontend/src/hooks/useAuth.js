@@ -1,5 +1,8 @@
-import { useContext } from "react";
-import { AuthContext } from "../context/AuthContext.js";
+import { createContext, useContext } from "react";
+
+// The context object lives here (not in AuthContext.jsx) so that file only
+// exports the AuthProvider component, as React Fast Refresh requires.
+export const AuthContext = createContext(null);
 
 const useAuth = () => {
   const context = useContext(AuthContext);

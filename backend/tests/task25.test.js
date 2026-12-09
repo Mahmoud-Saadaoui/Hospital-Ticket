@@ -26,12 +26,9 @@ describe("TASK-25 equality partial appointment indexes", () => {
   });
 
   const appointment = (overrides = {}) => ({
-    barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-    doctor: doctorId,
+    barcodeToken: `TKN-${new mongoose.Types.ObjectId()}`,
     doctorId,
-    patient: patientProfile.userId,
     patientProfileId: patientProfile._id,
-    appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
     appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     clinicLocalDateKey: "2099-01-02",
     status: "booked",
@@ -50,7 +47,6 @@ describe("TASK-25 equality partial appointment indexes", () => {
     await expect(
       Appointment.create(appointment({
         patientProfileId: new mongoose.Types.ObjectId(),
-        patient: new mongoose.Types.ObjectId(),
       }))
     ).rejects.toMatchObject({ code: 11000 });
   });

@@ -11,10 +11,24 @@ import {
   getUsers,
   setStaffActive,
   setStaffPassword,
+  getMe,
+  updateMe,
   updateStaff,
-  updateUser,
-  uploadUserImage,
+  getAdmins,
+  createAdmin,
+  updateAdmin,
+  setAdminActive,
+  demoteAdmin,
+  setAdminPassword,
+  getAuditLog,
 } from "../api/usersApi";
+
+export const useAuditLog = (filters) =>
+  useQuery({
+    queryKey: ["users", "audit", filters],
+    queryFn: () => getAuditLog(filters),
+    placeholderData: (previous) => previous,
+  });
 
 export const useUsers = () =>
   useQuery({
@@ -29,14 +43,19 @@ export const useUser = (userId) =>
     enabled: Boolean(userId),
   });
 
-export const useUpdateUser = () => {
+export const useMe = () =>
+  useQuery({
+    queryKey: ["users", "me"],
+    queryFn: getMe,
+  });
+
+export const useUpdateMe = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ userId, payload }) => updateUser(userId, payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      queryClient.invalidateQueries({ queryKey: ["users", variables.userId] });
+    mutationFn: updateMe,
+    onSuccess: (response) => {
+      queryClient.setQueryData(["users", "me"], response);
     },
   });
 };
@@ -46,17 +65,6 @@ export const useDeleteUser = () => {
 
   return useMutation({
     mutationFn: deleteUser,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-    },
-  });
-};
-
-export const useUploadUserImage = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: uploadUserImage,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
     },
@@ -96,8 +104,39 @@ export const useSetStaffActive = () => {
 export const useSetStaffPassword = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ staffId, newPassword }) =>
-      setStaffPassword(staffId, newPassword),
+    mutationFn: ({ id, newPassword }) => setStaffPassword(id, newPassword),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };
+
+// Admin accounts (D3). Demoting also changes the staff list.
+const useAdminMutation = (mutationFn, extraKeys = []) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admins"] });
+      extraKeys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+    },
+  });
+};
+
+export const useAdmins = () =>
+  useQuery({
+    queryKey: ["admins"],
+    queryFn: getAdmins,
+  });
+
+export const useCreateAdmin = () => useAdminMutation(createAdmin);
+
+export const useUpdateAdmin = () =>
+  useAdminMutation(({ id, payload }) => updateAdmin(id, payload));
+
+export const useSetAdminActive = () =>
+  useAdminMutation(({ id, isActive }) => setAdminActive(id, isActive));
+
+export const useDemoteAdmin = () =>
+  useAdminMutation(({ id, specialtyIds }) => demoteAdmin(id, specialtyIds), [["staff"]]);
+
+export const useSetAdminPassword = () =>
+  useAdminMutation(({ id, newPassword }) => setAdminPassword(id, newPassword));

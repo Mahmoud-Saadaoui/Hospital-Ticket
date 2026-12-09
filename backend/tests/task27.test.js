@@ -1,24 +1,17 @@
 const mongoose = require("mongoose");
-const User = require("../models/User");
 const Appointment = require("../models/Appointment");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const { transitionAppointmentStatus } = require("../services/appointmentService");
-const { markEligibleNoShow } = require("../config/cronJobs");
+const { markEligibleNoShow } = require("../jobs/noShowJob");
 
 describe("TASK-27 cancellation and timezone no-show", () => {
-  const createAppointment = async (appointmentDate) => {
-    const user = await User.create({
-      name: "Appointment owner",
-      email: `cancel-${new mongoose.Types.ObjectId()}@example.com`,
-      password: "hashed",
+  const createAppointment = (appointmentDateUtc) =>
+    Appointment.create({
+      barcodeToken: `T27-${new mongoose.Types.ObjectId()}`,
+      doctorId: new mongoose.Types.ObjectId(),
+      patientProfileId: new mongoose.Types.ObjectId(),
+      appointmentDateUtc,
     });
-    return Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: new mongoose.Types.ObjectId(),
-      patient: user._id,
-      appointmentDate,
-    });
-  };
 
   it("cancels without deleting and keeps an audit", async () => {
     const appointment = await createAppointment(

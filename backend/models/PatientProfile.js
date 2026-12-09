@@ -16,10 +16,6 @@ const patientProfileSchema = new mongoose.Schema(
     phoneVerified: { type: Boolean, default: false },
     email: { type: String, default: null, trim: true, lowercase: true },
     emailVerified: { type: Boolean, default: false },
-    profilePhoto: {
-      type: Object,
-      default: { url: "", publicId: null },
-    },
     source: { type: String, enum: ["online", "walk_in"], default: "online" },
     claimedAt: { type: Date, default: null },
     claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

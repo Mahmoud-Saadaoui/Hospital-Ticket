@@ -5,9 +5,6 @@ const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const {
   transitionAppointmentStatus,
 } = require("../services/appointmentService");
-const {
-  buildAppointmentStatusMigrationPlan,
-} = require("../scripts/migrateAppointmentStatus");
 
 describe("TASK-24 appointment statuses and audits", () => {
   it("defaults new appointments to booked and occupies the slot", async () => {
@@ -17,10 +14,10 @@ describe("TASK-24 appointment statuses and audits", () => {
       password: "hashed",
     });
     const appointment = await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: new mongoose.Types.ObjectId(),
-      patient: user._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `TKN-${new mongoose.Types.ObjectId()}`,
+      doctorId: new mongoose.Types.ObjectId(),
+      patientProfileId: new mongoose.Types.ObjectId(),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     expect(appointment.status).toBe("booked");
@@ -36,10 +33,10 @@ describe("TASK-24 appointment statuses and audits", () => {
     });
     const actorId = new mongoose.Types.ObjectId();
     const appointment = await Appointment.create({
-      barcode: `HOSP-${new mongoose.Types.ObjectId()}`,
-      doctor: new mongoose.Types.ObjectId(),
-      patient: user._id,
-      appointmentDate: new Date("2099-01-02T08:00:00.000Z"),
+      barcodeToken: `TKN-${new mongoose.Types.ObjectId()}`,
+      doctorId: new mongoose.Types.ObjectId(),
+      patientProfileId: new mongoose.Types.ObjectId(),
+      appointmentDateUtc: new Date("2099-01-02T08:00:00.000Z"),
     });
 
     const checkedIn = await transitionAppointmentStatus({
@@ -78,15 +75,4 @@ describe("TASK-24 appointment statuses and audits", () => {
     ).rejects.toMatchObject({ code: "INVALID_STATUS_TRANSITION" });
   });
 
-  it("reports future and past legacy status decisions without writing", () => {
-    const plan = buildAppointmentStatusMigrationPlan([
-      { _id: "future", appointmentDate: new Date("2099-01-02T08:00:00.000Z") },
-      { _id: "past", appointmentDate: new Date("2000-01-02T08:00:00.000Z") },
-    ], new Date("2026-01-01T00:00:00.000Z"));
-
-    expect(plan).toEqual([
-      expect.objectContaining({ appointmentId: "future", proposedStatus: "booked" }),
-      expect.objectContaining({ appointmentId: "past", proposedStatus: "review_required" }),
-    ]);
-  });
 });

@@ -25,6 +25,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useTheme from '../hooks/useTheme';
 import useAuth from '../hooks/useAuth';
+import { useClinicBranding } from '../hooks/useClinic';
+import { chooseLanguage } from '../config/i18n';
 
 // Langues disponibles : chaque langue est affichée dans son propre nom (jamais traduit)
 const LANGUAGES = [
@@ -37,7 +39,8 @@ export const Header = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { t, i18n } = useTranslation();
-  const { user, isAuthenticated, isAdmin, isStaff, logout } = useAuth();
+  const { user, isAuthenticated, hasRole, isStaff, logout } = useAuth();
+  const hasAdminRole = hasRole("admin");
   const navigate = useNavigate();
 
   // "fr-FR" ou "en-US" (détection du navigateur) deviennent "fr" / "en"
@@ -52,7 +55,8 @@ export const Header = () => {
 
   const { setTheme } = useTheme();
   const onThemeChange = (newTheme) => setTheme(newTheme);
-  const onLanguageChange = (lng) => i18n.changeLanguage(lng);
+  const onLanguageChange = (lng) => chooseLanguage(lng, i18n);
+  const branding = useClinicBranding();
 
   const onLogout = async () => {
     setIsLoggingOut(true);
@@ -82,13 +86,17 @@ export const Header = () => {
       { to: '/', label: t('header.home'), end: true },
       { to: '/doctors', label: t('header.doctors') },
     ];
-  } else if (isAdmin) {
+  } else if (hasAdminRole) {
     navLinks = [
       { to: '/admin', label: t('header.dashboard'), end: true },
       { to: '/admin/doctors', label: t('header.doctors') },
       { to: '/admin/users', label: t('header.users') },
       { to: '/admin/staff', label: t('admin.staff') },
+      { to: '/admin/admins', label: t('admin.admins') },
       { to: '/admin/appointments', label: t('header.appointments') },
+      { to: '/admin/audit', label: t('audit.title') },
+      { to: '/admin/settings', label: t('clinicSettings.title') },
+      { to: '/admin/hours', label: t('clinicHours.title') },
     ];
   } else if (isStaff) {
     navLinks = [
@@ -103,7 +111,7 @@ export const Header = () => {
     ];
   }
 
-  const logoTarget = isAuthenticated && isAdmin ? '/admin' : '/';
+  const logoTarget = isAuthenticated && hasAdminRole ? '/admin' : '/';
 
   // Thème + langue, partagés entre le menu desktop et le menu mobile
   const renderSettingsItems = (iconSize = 14) => (
@@ -158,9 +166,20 @@ export const Header = () => {
           <Flex align="center" justify="between" py="3" gap="4">
             {/* 1. Logo / Nom de l'app */}
             <Flex align="center" gap="2">
-              <Link to={logoTarget} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <Link
+                to={logoTarget}
+                style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 8 }}
+              >
+                {branding.logoUrl && (
+                  <img
+                    src={branding.logoUrl}
+                    alt=""
+                    data-testid="clinic-logo"
+                    style={{ height: 32, width: 'auto', maxWidth: 120, objectFit: 'contain' }}
+                  />
+                )}
                 <Text weight="bold" size="5">
-                  {t('header.appName')}
+                  {branding.name}
                 </Text>
               </Link>
             </Flex>
@@ -214,7 +233,6 @@ export const Header = () => {
                     >
                       <Avatar
                         size="2"
-                        src={user?.profilePhoto?.url}
                         fallback={userInitials}
                         radius="full"
                       />

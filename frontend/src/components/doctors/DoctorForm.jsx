@@ -86,7 +86,6 @@ function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", default
             type="email"
             value={form.email}
             onChange={handleChange}
-            required
             autoComplete="email"
           />
         </label>
@@ -96,7 +95,6 @@ function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", default
             name="phone"
             value={form.phone}
             onChange={handleChange}
-            required
             autoComplete="tel"
           />
         </label>
