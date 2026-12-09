@@ -39,7 +39,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T14 | Single source of truth for Appointment fields; barcode images on demand | done | T02, T05, T07, T10 |
 | T15 | Remove legacy user, doctor, and utility code | done | T12, T13 |
 | T16 | Validated configuration and production defaults | done | T01 |
-| T17 | Login and registration hardening | todo | T16 |
+| T17 | Login and registration hardening | done | T16 |
 | T18 | Staff and admin log in with a username | todo | T15, T17 |
 | T19 | Staff cannot change their own password | todo | T18 |
 | T20 | Multiple admins and last-admin guard | todo | T18 |
@@ -89,12 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T17: Login and registration hardening
-- **Status:** todo · **Depends:** T16
-- **Goal:** Block operator injection, normalize identifiers, and apply one password policy.
-- **Files:** `backend/controller/authcontroller.js`, new `backend/services/passwordPolicy.js` (used by register, reset, and admin set), `middleware/rateLimit.js` (key on IP + identifier), tests, `frontend/src/pages/Register.jsx`, locales.
-- **Acceptance:** Non-string `email`, `identifier`, or `password` returns 400 `VALIDATION_ERROR`, and a test sends `{"$gt":""}`. Email is trimmed and lowercased before lookup. Policy: ≥ 10 characters, not all digits, not equal to the email or username (`WEAK_PASSWORD`). bcrypt cost is 12. The login rate limit is per IP and per identifier.
 
 ### T18: Staff and admin log in with a username
 - **Status:** todo · **Depends:** T15, T17

@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const Doctor = require("../models/Doctor");
 const Specialty = require("../models/Specialty");
@@ -8,7 +7,7 @@ const {
   ContactConflictError,
   syncOwnerContacts,
 } = require("./contactRegistryService");
-const { assertStrongPassword } = require("./passwordService");
+const { assertPasswordPolicy, hashPassword } = require("./passwordPolicy");
 const { revokeUserSessions } = require("./refreshSessionService");
 
 const safeStaff = (staff) => {
@@ -51,11 +50,11 @@ const createStaff = async ({
   specialtyIds,
   createdByUserId,
 }) => {
-  assertStrongPassword(password);
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (!name?.trim() || !normalizedEmail) {
+  if (typeof name !== "string" || !name.trim() || !normalizedEmail) {
     throw staffError("VALIDATION_ERROR", "Name and email are required");
   }
+  assertPasswordPolicy(password, { email: normalizedEmail });
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) throw staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
   const existingDoctor = await Doctor.findOne({
@@ -70,7 +69,7 @@ const createStaff = async ({
     const [staff] = await User.create([{
       name: name.trim(),
       email: normalizedEmail,
-      password: await bcrypt.hash(password, 10),
+      password: await hashPassword(password),
       roles: ["staff"],
       specialtyIds: resolvedSpecialtyIds,
       isActive: true,
@@ -127,10 +126,10 @@ const setStaffActive = async (staffId, isActive) => {
 };
 
 const setStaffPassword = async (staffId, newPassword) => {
-  assertStrongPassword(newPassword);
   const staff = await User.findOne({ _id: staffId, roles: "staff" }).select("+password");
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
-  staff.password = await bcrypt.hash(newPassword, 10);
+  assertPasswordPolicy(newPassword, { email: staff.email, username: staff.username });
+  staff.password = await hashPassword(newPassword);
   await staff.save();
   await revokeUserSessions(staff._id, "password_reset");
   return safeStaff(staff);

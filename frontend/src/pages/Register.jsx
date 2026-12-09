@@ -137,12 +137,23 @@ const Register = () => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="new-password"
+                    minLength={10}
+                    aria-describedby="register-password-hint"
                     required
                   >
                     <TextField.Slot>
                       <LockClosedIcon height="16" width="16" />
                     </TextField.Slot>
                   </TextField.Root>
+                  <Text
+                    as="p"
+                    id="register-password-hint"
+                    size="1"
+                    color="gray"
+                    style={{ marginBlockStart: '6px' }}
+                  >
+                    {t('auth.passwordHint')}
+                  </Text>
                 </Box>
 
                 <LoadingButton

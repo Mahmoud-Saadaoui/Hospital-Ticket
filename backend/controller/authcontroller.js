@@ -9,6 +9,10 @@ const {
 } = require("../services/contactRegistryService");
 const { clearCsrfCookie } = require("../middleware/csrfProtection");
 const { changeUserPassword } = require("../services/passwordService");
+const {
+  assertPasswordPolicy,
+  hashPassword,
+} = require("../services/passwordPolicy");
 const { ensurePatientProfileForUser } = require("../services/patientProfileService");
 const {
   createRefreshSession,
@@ -50,6 +54,27 @@ const signAccessToken = (user) =>
     { expiresIn: "15m" }
   );
 
+// Rejects operator injection such as {"$gt": ""}: a present field must be a string.
+const hasNonString = (body, fields) =>
+  fields.some((field) => body?.[field] !== undefined && typeof body[field] !== "string");
+
+const normalizeEmail = (value) => value.trim().toLowerCase();
+
+// T18 adds usernames; until then the identifier is an email. `email` stays
+// accepted for older clients.
+const loginIdentifier = (body) => {
+  const raw = body?.identifier !== undefined ? body.identifier : body?.email;
+  return typeof raw === "string" ? normalizeEmail(raw) : null;
+};
+
+// Compared when the account does not exist, so the response time does not
+// reveal which identifiers are registered.
+let dummyHashPromise;
+const dummyHash = () => {
+  dummyHashPromise ??= hashPassword("not-a-real-password-placeholder");
+  return dummyHashPromise;
+};
+
 /**
  *
  * @desc register
@@ -60,9 +85,20 @@ const signAccessToken = (user) =>
 const register = async (req, res, next) => {
   const session = await mongoose.startSession();
   try {
-    const { name, email, password, phone } = req.body;
+    if (hasNonString(req.body, ["name", "email", "phone", "password"])) {
+      return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+    }
+    const { password } = req.body;
+    const name = req.body.name?.trim();
+    const phone = req.body.phone?.trim();
+    const email = req.body.email ? normalizeEmail(req.body.email) : "";
     if (!name || !email || !phone || !password) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+    }
+    try {
+      assertPasswordPolicy(password, { email });
+    } catch {
+      return fail(res, 400, "Password does not meet the strength requirements", "WEAK_PASSWORD");
     }
     session.startTransaction();
     const foundUser = await User.findOne({ email }).session(session).exec();
@@ -70,7 +106,7 @@ const register = async (req, res, next) => {
       await session.abortTransaction();
       return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
     }
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await hashPassword(password);
     const [user] = await User.create(
       [
         {
@@ -137,21 +173,26 @@ const register = async (req, res, next) => {
  * @access private (register users)
  */
 const login = async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
+  if (hasNonString(req.body, ["identifier", "email", "password"])) {
+    return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+  }
+  const identifier = loginIdentifier(req.body);
+  const { password } = req.body;
+  if (!identifier || !password) {
     return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
   }
-  const foundUser = await User.findOne({ email }).select("+password").exec();
+  const foundUser = await User.findOne({ email: identifier }).select("+password").exec();
   if (!foundUser) {
+    await bcrypt.compare(password, await dummyHash());
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
-  }
-  if (foundUser.isActive === false) {
-    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
   }
   const match = await bcrypt.compare(password, foundUser.password);
-
   if (!match) {
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
+  }
+  // Checked after the password so an inactive account is not revealed to a guesser.
+  if (foundUser.isActive === false) {
+    return fail(res, 403, "Account is inactive", "ACCOUNT_INACTIVE");
   }
 
   const accessToken = signAccessToken(foundUser);
@@ -251,6 +292,7 @@ const changePassword = async (req, res, next) => {
 };
 
 module.exports = {
+  loginIdentifier,
   register,
   login,
   refresh,
