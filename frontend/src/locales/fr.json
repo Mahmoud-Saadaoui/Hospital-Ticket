@@ -243,7 +243,8 @@
     "invalidTimezone": "Le fuseau horaire n'est pas valide.",
     "timezoneLocked": "Le fuseau horaire ne peut plus changer dès qu'un rendez-vous existe.",
     "cannotTargetSelf": "Vous ne pouvez pas effectuer cette action sur votre propre compte.",
-    "adminNotFound": "Administrateur introuvable."
+    "adminNotFound": "Administrateur introuvable.",
+    "logoUploadFailed": "Le logo n'a pas pu être envoyé. Réessayez plus tard."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -455,7 +456,9 @@
       "specialty_delete": "Suppression d'une spécialité",
       "clinic_specialty_mode": "Mode des spécialités modifié",
       "clinic_timezone": "Fuseau horaire de la clinique modifié",
-      "clinic_setup": "Configuration initiale de la clinique"
+      "clinic_setup": "Configuration initiale de la clinique",
+      "clinic_settings_update": "Modification des paramètres de la clinique",
+      "clinic_logo_update": "Modification du logo de la clinique"
     },
     "targets": {
       "User": "Compte",

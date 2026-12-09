@@ -119,7 +119,8 @@ describe("T24 GET /clinic/public", () => {
     await ClinicConfig.create({ timezone: NY, specialtyMode: "multi" });
     const res = await request(createApp()).get("/clinic/public");
     expect(res.status).toBe(200);
-    expect(res.body.data.clinic).toEqual({
+    // T26 adds branding fields; their exact list is asserted in t26.test.js.
+    expect(res.body.data.clinic).toMatchObject({
       timezone: NY,
       specialtyMode: "multi",
       defaultSpecialtyId: null,

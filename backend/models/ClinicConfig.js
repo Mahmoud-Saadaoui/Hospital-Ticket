@@ -55,6 +55,19 @@ const clinicConfigSchema = new mongoose.Schema(
     cancellationCutoffHours: { type: Number, default: 24, min: 0 },
     // The no-show job marks a booked appointment only this long after its start.
     noShowGraceMinutes: { type: Number, default: 60, min: 0 },
+    // T26: branding and contact, edited by the admin (PATCH /clinic/settings).
+    logo: {
+      url: { type: String, default: "" },
+      publicId: { type: String, default: null },
+    },
+    // The clinic's own public contact, not a person's.
+    contact: {
+      phone: { type: String, trim: true, default: "" },
+      email: { type: String, trim: true, lowercase: true, default: "" },
+      address: { type: String, trim: true, default: "" },
+    },
+    emailSenderName: { type: String, trim: true, default: "" },
+    remindersEnabled: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

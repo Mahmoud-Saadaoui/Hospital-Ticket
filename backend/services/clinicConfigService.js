@@ -3,6 +3,8 @@ const ClinicConfig = require("../models/ClinicConfig");
 const { DEFAULT_TIMEZONE } = require("../config/clinic");
 const { isValidTimeZone } = require("../utils/timezone");
 const { recordAdminAction } = require("./auditService");
+const cloudinary = require("../utils/cloudinary");
+const { safeErrorMetadata } = require("../utils/apiError");
 
 // The config is read on every booking and date computation, so it is cached.
 // Writes through the model drop the cache; the TTL covers other instances.
@@ -10,12 +12,15 @@ const CACHE_TTL_MS = 60 * 1000;
 let cache = null;
 
 class ClinicConfigError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details = undefined) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
+
+const LOCALES = ["fr", "en", "ar"];
 
 const invalidateClinicConfigCache = () => {
   cache = null;
@@ -23,12 +28,20 @@ const invalidateClinicConfigCache = () => {
 
 const loadConfig = async () => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" })
-    .select("timezone specialtyMode defaultSpecialtyId")
+    .select("timezone specialtyMode defaultSpecialtyId name logo.url contact defaultLanguage")
     .lean();
   return {
     timezone: config?.timezone || DEFAULT_TIMEZONE,
     specialtyMode: config?.specialtyMode || "single",
     defaultSpecialtyId: config?.defaultSpecialtyId || null,
+    name: Object.fromEntries(LOCALES.map((locale) => [locale, config?.name?.[locale] || ""])),
+    logo: { url: config?.logo?.url || "" },
+    contact: {
+      phone: config?.contact?.phone || "",
+      email: config?.contact?.email || "",
+      address: config?.contact?.address || "",
+    },
+    defaultLanguage: config?.defaultLanguage || "fr",
   };
 };
 
@@ -47,10 +60,209 @@ const getCachedClinicConfig = async ({ now = Date.now() } = {}) => {
 // The single accessor for the clinic timezone (replaces the old constant).
 const getClinicTimezone = async () => (await getCachedClinicConfig()).timezone;
 
-// Fields anyone may read (GET /clinic/public). T26 adds name, logo, contact...
+// Fields anyone may read (GET /clinic/public). An explicit list: admin-only
+// settings (sender name, cutoffs, reminders, logo publicId) never leak here.
 const getPublicClinic = async () => {
-  const { timezone, specialtyMode, defaultSpecialtyId } = await getCachedClinicConfig();
-  return { timezone, specialtyMode, defaultSpecialtyId };
+  const { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage } =
+    await getCachedClinicConfig();
+  return { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage };
+};
+
+// ---------------------------------------------------------------------------
+// T26: admin settings (GET/PATCH /clinic/settings, POST /clinic/logo)
+// ---------------------------------------------------------------------------
+
+const MAX_NAME_LENGTH = 120;
+const MAX_ADDRESS_LENGTH = 300;
+const MAX_SENDER_LENGTH = 80;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+?[0-9][0-9 ().-]{4,24}$/;
+// A sender name goes into the From header: no line breaks or address syntax.
+const SENDER_FORBIDDEN = /[\r\n<>"@]/;
+
+const isPlainObject = (value) =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+const textRule = (max, check) => (value) => {
+  if (typeof value !== "string") return "Must be a string";
+  const trimmed = value.trim();
+  if (trimmed.length > max) return `At most ${max} characters`;
+  if (trimmed && check) return check(trimmed);
+  return null;
+};
+
+const intRule = (min, max) => (value) =>
+  Number.isInteger(value) && value >= min && value <= max
+    ? null
+    : `Must be an integer between ${min} and ${max}`;
+
+// Every editable path and its rule. Anything else in the body is refused.
+const SETTINGS_RULES = {
+  "name.fr": textRule(MAX_NAME_LENGTH),
+  "name.en": textRule(MAX_NAME_LENGTH),
+  "name.ar": textRule(MAX_NAME_LENGTH),
+  "contact.phone": textRule(30, (v) => (PHONE_PATTERN.test(v) ? null : "Invalid phone number")),
+  "contact.email": textRule(254, (v) => (EMAIL_PATTERN.test(v) ? null : "Invalid email address")),
+  "contact.address": textRule(MAX_ADDRESS_LENGTH),
+  defaultLanguage: (v) => (LOCALES.includes(v) ? null : `Must be one of ${LOCALES.join(", ")}`),
+  emailSenderName: textRule(MAX_SENDER_LENGTH, (v) =>
+    SENDER_FORBIDDEN.test(v) ? "Must not contain line breaks, quotes, < > or @" : null
+  ),
+  cancellationCutoffHours: intRule(0, 720),
+  noShowGraceMinutes: intRule(0, 1440),
+  remindersEnabled: (v) => (typeof v === "boolean" ? null : "Must be true or false"),
+};
+const GROUPS = ["name", "contact"];
+
+const normalize = (value) => (typeof value === "string" ? value.trim() : value);
+
+// Returns { values: { path: value }, errors: [{ field, message }] }.
+const parseSettingsPatch = (body) => {
+  if (!isPlainObject(body)) {
+    return { values: {}, errors: [{ field: "body", message: "Must be an object" }] };
+  }
+  const entries = [];
+  const errors = [];
+  for (const [key, value] of Object.entries(body)) {
+    if (GROUPS.includes(key)) {
+      if (!isPlainObject(value)) {
+        errors.push({ field: key, message: "Must be an object" });
+        continue;
+      }
+      for (const [sub, subValue] of Object.entries(value)) entries.push([`${key}.${sub}`, subValue]);
+    } else {
+      entries.push([key, value]);
+    }
+  }
+  const values = {};
+  for (const [field, value] of entries) {
+    const rule = SETTINGS_RULES[field];
+    const message = rule ? rule(value) : "Unknown field";
+    if (message) errors.push({ field, message });
+    else values[field] = normalize(value);
+  }
+  if (!errors.length && !Object.keys(values).length) {
+    errors.push({ field: "body", message: "No setting to update" });
+  }
+  return { values, errors };
+};
+
+const validationError = (errors) =>
+  new ClinicConfigError(400, "VALIDATION_ERROR", "Invalid clinic settings", { errors });
+
+const toAdminSettings = (config) => ({
+  name: Object.fromEntries(LOCALES.map((locale) => [locale, config?.name?.[locale] || ""])),
+  logo: { url: config?.logo?.url || "" },
+  contact: {
+    phone: config?.contact?.phone || "",
+    email: config?.contact?.email || "",
+    address: config?.contact?.address || "",
+  },
+  defaultLanguage: config?.defaultLanguage || "fr",
+  emailSenderName: config?.emailSenderName || "",
+  cancellationCutoffHours: config?.cancellationCutoffHours ?? 24,
+  noShowGraceMinutes: config?.noShowGraceMinutes ?? 60,
+  remindersEnabled: Boolean(config?.remindersEnabled),
+  // Read-only here: changed only through setClinicTimezone (D8).
+  timezone: config?.timezone || DEFAULT_TIMEZONE,
+});
+
+const findOrCreateConfig = async (session) => {
+  let config = await ClinicConfig.findOne({ singletonKey: "default" }).session(session);
+  if (!config) {
+    [config] = await ClinicConfig.create([{ singletonKey: "default" }], { session });
+  }
+  return config;
+};
+
+const getClinicSettings = async () => {
+  const config = await ClinicConfig.findOne({ singletonKey: "default" }).lean();
+  return toAdminSettings(config);
+};
+
+const updateClinicSettings = async ({ patch, actorId = null }) => {
+  const { values, errors } = parseSettingsPatch(patch);
+  if (errors.length) throw validationError(errors);
+
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async () => {
+      const config = await findOrCreateConfig(session);
+      const changed = Object.keys(values).filter((path) => config.get(path) !== values[path]);
+      for (const path of changed) config.set(path, values[path]);
+      if (LOCALES.every((locale) => !config.get(`name.${locale}`))) {
+        throw validationError([{ field: "name", message: "At least one language needs a name" }]);
+      }
+      if (changed.length) {
+        await config.save({ session });
+        await recordAdminAction({
+          actorUserId: actorId,
+          action: "clinic.settings_update",
+          targetType: "ClinicConfig",
+          targetId: config._id,
+          meta: { fields: changed },
+        }, { session });
+      }
+      result = config;
+    });
+    return toAdminSettings(result);
+  } finally {
+    invalidateClinicConfigCache();
+    await session.endSession();
+  }
+};
+
+// Upload first, then point the config at the new logo, then delete the old
+// one. A failed save removes the new upload; a failed delete is only logged.
+const updateClinicLogo = async ({ filePath, actorId = null }) => {
+  let uploaded;
+  try {
+    uploaded = await cloudinary.cloudinaryUploadImg(filePath, { resourceType: "image" });
+  } catch (error) {
+    console.error("Clinic logo upload failed", safeErrorMetadata(error));
+    throw new ClinicConfigError(502, "LOGO_UPLOAD_FAILED", "The logo could not be uploaded");
+  }
+  if (!uploaded?.secure_url || !uploaded?.public_id) {
+    throw new ClinicConfigError(502, "LOGO_UPLOAD_FAILED", "The logo could not be uploaded");
+  }
+
+  const removeQuietly = async (publicId, label) => {
+    try {
+      await cloudinary.cloudinaryDeleteImg(publicId, { resourceType: "image" });
+    } catch (error) {
+      console.error(label, safeErrorMetadata(error));
+    }
+  };
+
+  const session = await mongoose.startSession();
+  let previousPublicId = null;
+  try {
+    await session.withTransaction(async () => {
+      const config = await findOrCreateConfig(session);
+      previousPublicId = config.logo?.publicId || null;
+      config.logo = { url: uploaded.secure_url, publicId: uploaded.public_id };
+      await config.save({ session });
+      await recordAdminAction({
+        actorUserId: actorId,
+        action: "clinic.logo_update",
+        targetType: "ClinicConfig",
+        targetId: config._id,
+        meta: { replaced: Boolean(previousPublicId) },
+      }, { session });
+    });
+  } catch (error) {
+    await removeQuietly(uploaded.public_id, "Orphan clinic logo cleanup failed");
+    throw error;
+  } finally {
+    invalidateClinicConfigCache();
+    await session.endSession();
+  }
+
+  if (previousPublicId && previousPublicId !== uploaded.public_id) {
+    await removeQuietly(previousPublicId, "Previous clinic logo delete failed");
+  }
+  return { logo: { url: uploaded.secure_url } };
 };
 
 // D8: the timezone can change only while no appointment exists.
@@ -102,6 +314,10 @@ module.exports = {
   CACHE_TTL_MS,
   getClinicTimezone,
   getPublicClinic,
+  getClinicSettings,
+  updateClinicSettings,
+  updateClinicLogo,
+  parseSettingsPatch,
   setClinicTimezone,
   invalidateClinicConfigCache,
 };

@@ -7,10 +7,10 @@ cloudinary.config({
 });
 
 // upload img
-const cloudinaryUploadImg = async (fileToUpload) => {
+const cloudinaryUploadImg = async (fileToUpload, { resourceType = "auto" } = {}) => {
   try {
     const data = await cloudinary.uploader.upload(fileToUpload, {
-      resource_type: "auto",
+      resource_type: resourceType,
     });
     return data;
   } catch (err) {
@@ -19,10 +19,11 @@ const cloudinaryUploadImg = async (fileToUpload) => {
 };
 
 // Delete img
-const cloudinaryDeleteImg = async (imgId) => {
+// destroy() accepts only image, video or raw; callers that know the type pass it.
+const cloudinaryDeleteImg = async (imgId, { resourceType = "auto" } = {}) => {
   try {
     const result = await cloudinary.uploader.destroy(imgId, {
-      resource_type: "auto",
+      resource_type: resourceType,
     });
     return result;
   } catch (err) {

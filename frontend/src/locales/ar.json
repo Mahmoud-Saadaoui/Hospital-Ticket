@@ -243,7 +243,8 @@
     "invalidTimezone": "المنطقة الزمنية غير صالحة.",
     "timezoneLocked": "لا يمكن تغيير المنطقة الزمنية بعد وجود موعد.",
     "cannotTargetSelf": "لا يمكنك تنفيذ هذا الإجراء على حسابك الخاص.",
-    "adminNotFound": "المسؤول غير موجود."
+    "adminNotFound": "المسؤول غير موجود.",
+    "logoUploadFailed": "تعذّر رفع الشعار. حاول مرة أخرى لاحقاً."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -455,7 +456,9 @@
       "specialty_delete": "حذف تخصص",
       "clinic_specialty_mode": "تغيير وضع التخصصات",
       "clinic_timezone": "تغيير المنطقة الزمنية للعيادة",
-      "clinic_setup": "إعداد العيادة الأولي"
+      "clinic_setup": "إعداد العيادة الأولي",
+      "clinic_settings_update": "تعديل إعدادات العيادة",
+      "clinic_logo_update": "تغيير شعار العيادة"
     },
     "targets": {
       "User": "حساب",

@@ -48,7 +48,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T23 | Admin audit log | done | T20 |
 | T24 | Install-time timezone and public clinic endpoint | done | T16 |
 | T25 | Setup command | done | T20, T24 |
-| T26 | Clinic settings API | todo | T24 |
+| T26 | Clinic settings API | done | T24 |
 | T27 | Admin settings UI and branding | todo | T26 |
 | T28 | Clinic weekly hours and closures | todo | T24 |
 | T29 | Admin UI for clinic hours and closures | todo | T28 |
@@ -91,12 +91,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase C: Accounts and roles
 
 ## Phase D: Clinic configuration
-
-### T26: Clinic settings API
-- **Status:** todo · **Depends:** T24
-- **Goal:** The admin edits the clinic name (fr/en/ar), logo, contact, default language, email sender name, cancellation cutoff, no-show grace, and reminder flag.
-- **Files:** `backend/models/ClinicConfig.js`, `routes/clinicRoutes.js` (`GET/PATCH /clinic/settings`, `POST /clinic/logo`), `services/clinicConfigService.js`, tests.
-- **Acceptance:** The settings are admin-only and validated (`VALIDATION_ERROR` per field). The logo goes to Cloudinary (image types only, ≤ 1 MB) and the previous logo is deleted. `GET /clinic/public` exposes only the public fields. The cache is invalidated on update.
 
 ### T27: Admin settings UI and branding
 - **Status:** todo · **Depends:** T26

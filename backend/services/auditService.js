@@ -27,6 +27,8 @@ const AUDIT_ACTIONS = [
   "clinic.specialty_mode",
   "clinic.timezone",
   "clinic.setup",
+  "clinic.settings_update",
+  "clinic.logo_update",
 ];
 
 // Defence in depth: callers pass field names and flags, but a key that looks

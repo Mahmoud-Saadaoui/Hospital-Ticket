@@ -63,6 +63,7 @@ const ERROR_CODE_KEYS = {
   LAST_ADMIN: "errors.lastAdmin",
   INVALID_TIMEZONE: "errors.invalidTimezone",
   TIMEZONE_LOCKED: "errors.timezoneLocked",
+  LOGO_UPLOAD_FAILED: "errors.logoUploadFailed",
   CANNOT_TARGET_SELF: "errors.cannotTargetSelf",
   ADMIN_NOT_FOUND: "errors.adminNotFound",
   INVALID_STATUS_TRANSITION: "errors.invalidStatusTransition",
