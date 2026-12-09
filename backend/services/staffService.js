@@ -10,6 +10,7 @@ const {
 } = require("./contactRegistryService");
 const { assertPasswordPolicy, hashPassword } = require("./passwordPolicy");
 const { revokeUserSessions } = require("./refreshSessionService");
+const { changedFields, recordAdminAction } = require("./auditService");
 
 const safeStaff = (staff) => {
   const value = staff.toObject ? staff.toObject() : { ...staff };
@@ -135,6 +136,13 @@ const createPrivilegedUser = async ({
       includePhone: false,
       session,
     });
+    await recordAdminAction({
+      actorUserId: createdByUserId,
+      action: `${role}.create`,
+      targetType: "User",
+      targetId: user._id,
+      meta: { roles: [role], allSpecialties, specialtyIds },
+    }, { session });
     await session.commitTransaction();
     return safeStaff(user);
   } catch (error) {
@@ -168,7 +176,10 @@ const listStaff = async () => {
   return staff.map(safeStaff);
 };
 
-const updateStaff = async (staffId, { name, specialtyIds, allSpecialties } = {}) => {
+const STAFF_UPDATE_FIELDS = ["name", "specialtyIds", "allSpecialties"];
+
+const updateStaff = async (staffId, input = {}, { actorId = null } = {}) => {
+  const { name, specialtyIds, allSpecialties } = input || {};
   const requestedFlag = normalizeAllSpecialties(allSpecialties);
   const staff = await User.findOne({ _id: staffId, roles: "staff" });
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
@@ -180,10 +191,17 @@ const updateStaff = async (staffId, { name, specialtyIds, allSpecialties } = {})
   staff.allSpecialties = flag;
   staff.specialtyIds = resolvedSpecialtyIds;
   await staff.save();
+  await recordAdminAction({
+    actorUserId: actorId,
+    action: "staff.update",
+    targetType: "User",
+    targetId: staff._id,
+    meta: { fields: changedFields(input, STAFF_UPDATE_FIELDS) },
+  });
   return safeStaff(staff);
 };
 
-const setStaffActive = async (staffId, isActive) => {
+const setStaffActive = async (staffId, isActive, { actorId = null } = {}) => {
   const staff = await User.findOneAndUpdate(
     { _id: staffId, roles: "staff" },
     { $set: { isActive: Boolean(isActive) } },
@@ -191,16 +209,28 @@ const setStaffActive = async (staffId, isActive) => {
   );
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
   if (!isActive) await revokeUserSessions(staff._id, "staff_deactivated");
+  await recordAdminAction({
+    actorUserId: actorId,
+    action: isActive ? "staff.activate" : "staff.deactivate",
+    targetType: "User",
+    targetId: staff._id,
+  });
   return safeStaff(staff);
 };
 
-const setStaffPassword = async (staffId, newPassword) => {
+const setStaffPassword = async (staffId, newPassword, { actorId = null } = {}) => {
   const staff = await User.findOne({ _id: staffId, roles: "staff" }).select("+password");
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
   assertPasswordPolicy(newPassword, { email: staff.email, username: staff.username });
   staff.password = await hashPassword(newPassword);
   await staff.save();
   await revokeUserSessions(staff._id, "password_reset");
+  await recordAdminAction({
+    actorUserId: actorId,
+    action: "staff.password_reset",
+    targetType: "User",
+    targetId: staff._id,
+  });
   return safeStaff(staff);
 };
 

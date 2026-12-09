@@ -8,6 +8,7 @@ const {
   getOwnProfile,
   updateOwnProfile,
 } = require("../services/userService");
+const { listAuditLogs } = require("../services/auditService");
 const {
   createPatientProfile,
   searchPatientProfiles,
@@ -173,7 +174,9 @@ const updateStaff = async (req, res, next) => {
     if (!req.roles?.includes("admin")) {
       return fail(res, 403, "Forbidden", "FORBIDDEN");
     }
-    const staff = await staffService.updateStaff(req.params.id, req.body);
+    const staff = await staffService.updateStaff(req.params.id, req.body, {
+      actorId: req.userId,
+    });
     return res.json({
       status: httpStatusText.SUCCESS,
       data: { staff },
@@ -188,7 +191,9 @@ const setStaffActive = (isActive) => async (req, res, next) => {
     if (!req.roles?.includes("admin")) {
       return fail(res, 403, "Forbidden", "FORBIDDEN");
     }
-    const staff = await staffService.setStaffActive(req.params.id, isActive);
+    const staff = await staffService.setStaffActive(req.params.id, isActive, {
+      actorId: req.userId,
+    });
     return res.json({
       status: httpStatusText.SUCCESS,
       data: { staff },
@@ -205,7 +210,8 @@ const setStaffPassword = async (req, res, next) => {
     }
     const staff = await staffService.setStaffPassword(
       req.params.id,
-      req.body.newPassword
+      req.body.newPassword,
+      { actorId: req.userId }
     );
     return res.json({
       status: httpStatusText.SUCCESS,
@@ -247,13 +253,13 @@ const createAdmin = adminAction(201, (req) => {
 });
 
 const updateAdmin = adminAction(200, (req) =>
-  adminService.updateAdmin(req.params.id, { name: req.body?.name })
+  adminService.updateAdmin(req.params.id, { name: req.body?.name }, { actorId: req.userId })
 );
 
 const setAdminActive = (isActive) =>
   adminAction(200, (req) =>
     isActive
-      ? adminService.activateAdmin(req.params.id)
+      ? adminService.activateAdmin(req.params.id, { actorId: req.userId })
       : adminService.deactivateAdmin(req.params.id, { actorId: req.userId })
   );
 
@@ -318,7 +324,22 @@ const checkDuplicatesController = async (req, res) => {
   });
 };
 
+/**
+ * @desc Admin audit log (accounts, specialties, doctors, clinic settings)
+ * @rout GET /users/audit?actor=&action=&from=&to=&page=&limit=
+ * @access private (admin only)
+ */
+const getAuditLog = async (req, res, next) => {
+  try {
+    const result = await listAuditLogs(req.query || {});
+    return res.json({ status: httpStatusText.SUCCESS, data: result });
+  } catch (error) {
+    return handleStaffError(error, res, next);
+  }
+};
+
 module.exports = {
+  getAuditLog,
   searchPatientProfilesController,
   checkDuplicatesController,
   getAllUsers,

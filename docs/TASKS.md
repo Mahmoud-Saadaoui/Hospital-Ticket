@@ -45,7 +45,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T20 | Multiple admins and last-admin guard | done | T18 |
 | T21 | "All specialties" staff (reception) | done | T18 |
 | T22 | Refresh-token rotation and reuse detection | done | T16 |
-| T23 | Admin audit log | todo | T20 |
+| T23 | Admin audit log | done | T20 |
 | T24 | Install-time timezone and public clinic endpoint | todo | T16 |
 | T25 | Setup command | todo | T20, T24 |
 | T26 | Clinic settings API | todo | T24 |
@@ -89,14 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T23: Admin audit log
-- **Status:** todo · **Depends:** T20
-- **Goal:** Traceability for account, settings, and schedule changes.
-- **Files:** new `backend/models/AdminAuditLog.js`, `services/auditService.js`, calls in staff, admin, doctor, specialty, and clinic services, `GET /users/audit?actor=&action=&from=&to=&page=`, tests, `frontend/src/pages/admin/AdminAuditPage.jsx`, locales.
-- **Acceptance:** Create, update, activate, deactivate, password reset, doctor suspend, and specialty changes each write one entry with no password, token, or contact values. The list is admin-only and paginated.
-
----
 
 ## Phase D: Clinic configuration
 

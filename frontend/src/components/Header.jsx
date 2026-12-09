@@ -91,6 +91,7 @@ export const Header = () => {
       { to: '/admin/staff', label: t('admin.staff') },
       { to: '/admin/admins', label: t('admin.admins') },
       { to: '/admin/appointments', label: t('header.appointments') },
+      { to: '/admin/audit', label: t('audit.title') },
     ];
   } else if (isStaff) {
     navLinks = [

@@ -107,3 +107,11 @@ export const setAdminPassword = async (adminId, newPassword) => {
   });
   return response.data;
 };
+
+export const getAuditLog = async (filters = {}) => {
+  const params = Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value !== undefined && value !== "")
+  );
+  const response = await axiosInstance.get("/users/audit", { params });
+  return response.data;
+};

@@ -14,6 +14,7 @@ const {
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
 const doctorService = require("../services/doctorService");
+const { recordAdminAction } = require("../services/auditService");
 const { getDoctorPatients: deriveDoctorPatients } = require("../services/doctorPatientService");
 
 // Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
@@ -186,6 +187,13 @@ const createDoctor = async (req, res, next) => {
         phone: doctor.phone,
         session,
       });
+      await recordAdminAction({
+        actorUserId: req.userId,
+        action: "doctor.create",
+        targetType: "Doctor",
+        targetId: doctor._id,
+        meta: { specialtyId: doctor.specialtyId },
+      }, { session });
       await session.commitTransaction();
     } catch (error) {
       if (session.inTransaction()) {
@@ -402,6 +410,13 @@ const updateDoctor = async (req, res, next) => {
         phone: updatedDoctor.phone,
         session,
       });
+      await recordAdminAction({
+        actorUserId: req.userId,
+        action: "doctor.update",
+        targetType: "Doctor",
+        targetId: updatedDoctor._id,
+        meta: { fields: Object.keys(updates) },
+      }, { session });
       await session.commitTransaction();
     } catch (error) {
       if (session.inTransaction()) {
@@ -436,7 +451,7 @@ const updateDoctor = async (req, res, next) => {
  */
 const deleteDoctor = async (req, res, next) => {
   try {
-    await doctorService.deleteDoctor(req.params.id);
+    await doctorService.deleteDoctor(req.params.id, { actorId: req.userId });
 
     res.status(200).json({
       status: httpStatusText.SUCCESS,
@@ -454,7 +469,8 @@ const suspendDoctor = async (req, res, next) => {
   try {
     const result = await doctorService.suspendDoctor(
       req.params.id,
-      typeof req.body.reason === "string" ? req.body.reason.trim() : ""
+      typeof req.body.reason === "string" ? req.body.reason.trim() : "",
+      { actorId: req.userId }
     );
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
@@ -468,7 +484,7 @@ const suspendDoctor = async (req, res, next) => {
 
 const reactivateDoctor = async (req, res, next) => {
   try {
-    const doctor = await doctorService.reactivateDoctor(req.params.id);
+    const doctor = await doctorService.reactivateDoctor(req.params.id, { actorId: req.userId });
     return res.status(200).json({
       status: httpStatusText.SUCCESS,
       data: { doctor },
@@ -511,6 +527,7 @@ const profilePhotoUpload = async (req, res) => {
       publicId: uploadToCloudinary.public_id,
     };
     await doctor.save();
+    await doctorService.auditDoctor(req.userId, "doctor.photo_update", doctor._id);
 
     return res.status(200).json({
       status: httpStatusText.SUCCESS,

@@ -45,7 +45,7 @@ const handleServiceError = (error, res, next) => {
 
 const create = async (req, res, next) => {
   try {
-    const specialty = await service.createSpecialty(req.body);
+    const specialty = await service.createSpecialty(req.body, { actorId: req.userId });
     res.status(201).json({ status: httpStatusText.SUCCESS, data: { specialty: serialize(specialty, getLocale(req)) } });
   } catch (error) {
     handleServiceError(error, res, next);
@@ -54,7 +54,7 @@ const create = async (req, res, next) => {
 
 const update = async (req, res, next) => {
   try {
-    const specialty = await service.updateSpecialty(req.params.id, req.body);
+    const specialty = await service.updateSpecialty(req.params.id, req.body, { actorId: req.userId });
     if (!specialty) return fail(res, 404, "Specialty not found", "SPECIALTY_NOT_FOUND");
     res.json({ status: httpStatusText.SUCCESS, data: { specialty: serialize(specialty, getLocale(req)) } });
   } catch (error) {
@@ -64,7 +64,7 @@ const update = async (req, res, next) => {
 
 const remove = async (req, res, next) => {
   try {
-    const specialty = await service.deleteSpecialty(req.params.id);
+    const specialty = await service.deleteSpecialty(req.params.id, { actorId: req.userId });
     if (!specialty) return fail(res, 404, "Specialty not found", "SPECIALTY_NOT_FOUND");
     res.json({ status: httpStatusText.SUCCESS, data: { specialty: null } });
   } catch (error) {

@@ -48,6 +48,7 @@ router
 router
   .route("/admins/:id/password")
   .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminPassword));
+router.get("/audit", requireAdmin, asyncHandler(userController.getAuditLog));
 router
   .route("/patient-profiles")
   .get(

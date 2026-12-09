@@ -7,6 +7,10 @@ const {
 } = require("./staffService");
 const { assertPasswordPolicy, hashPassword } = require("./passwordPolicy");
 const { revokeUserSessions } = require("./refreshSessionService");
+const { recordAdminAction } = require("./auditService");
+
+const audit = (actorId, action, targetId, meta) =>
+  recordAdminAction({ actorUserId: actorId, action, targetType: "User", targetId, meta });
 
 // Several admins are allowed; the last active one can never be removed (D3).
 
@@ -47,23 +51,25 @@ const listAdmins = async () => {
 const createAdmin = ({ name, username, email, password, createdByUserId }) =>
   createPrivilegedUser({ role: "admin", name, username, email, password, createdByUserId });
 
-const updateAdmin = async (adminId, { name } = {}) => {
+const updateAdmin = async (adminId, { name } = {}, { actorId = null } = {}) => {
   if (typeof name !== "string" || !name.trim()) {
     throw staffError("VALIDATION_ERROR", "Name is required");
   }
   const admin = await findAdmin(adminId);
   admin.name = name.trim();
   await admin.save();
+  await audit(actorId, "admin.update", admin._id, { fields: ["name"] });
   return safeStaff(admin);
 };
 
-const activateAdmin = async (adminId) => {
+const activateAdmin = async (adminId, { actorId = null } = {}) => {
   const admin = await User.findOneAndUpdate(
     { _id: adminId, roles: "admin" },
     { $set: { isActive: true } },
     { new: true, runValidators: true }
   );
   if (!admin) throw staffError("ADMIN_NOT_FOUND", "Admin not found");
+  await audit(actorId, "admin.activate", admin._id);
   return safeStaff(admin);
 };
 
@@ -80,6 +86,7 @@ const deactivateAdmin = async (adminId, { actorId } = {}) => {
     )
   );
   await revokeUserSessions(adminId, "admin_deactivated");
+  await audit(actorId, "admin.deactivate", adminId);
   return safeStaff(await User.findById(adminId));
 };
 
@@ -105,6 +112,10 @@ const demoteAdmin = async (adminId, { actorId, specialtyIds } = {}) => {
     )
   );
   await revokeUserSessions(adminId, "admin_demoted");
+  await audit(actorId, "admin.demote", adminId, {
+    roles: ["staff"],
+    specialtyIds: resolvedSpecialtyIds,
+  });
   return safeStaff(await User.findById(adminId));
 };
 
@@ -117,6 +128,7 @@ const setAdminPassword = async (adminId, newPassword, { actorId } = {}) => {
   admin.password = await hashPassword(newPassword);
   await admin.save();
   await revokeUserSessions(admin._id, "password_reset");
+  await audit(actorId, "admin.password_reset", admin._id);
   return safeStaff(admin);
 };
 

@@ -20,7 +20,15 @@ import {
   setAdminActive,
   demoteAdmin,
   setAdminPassword,
+  getAuditLog,
 } from "../api/usersApi";
+
+export const useAuditLog = (filters) =>
+  useQuery({
+    queryKey: ["users", "audit", filters],
+    queryFn: () => getAuditLog(filters),
+    placeholderData: (previous) => previous,
+  });
 
 export const useUsers = () =>
   useQuery({

@@ -4,6 +4,7 @@ const { resolveUserRoles } = require("./scopeService");
 const { normalizePhone } = require("../utils/normalizePhone");
 const { DEFAULT_PHONE_COUNTRY } = require("./identityService");
 const { assertNotSelf, withLastAdminGuard } = require("./adminService");
+const { recordAdminAction } = require("./auditService");
 
 const OWN_PROFILE_FIELDS = ["name", "phone"];
 
@@ -94,6 +95,12 @@ const deactivateUser = async (userId, { actorId } = {}) => {
     await deactivate();
   }
   await revokeUserSessions(userId, "account_deactivated");
+  await recordAdminAction({
+    actorUserId: actorId,
+    action: "user.deactivate",
+    targetType: "User",
+    targetId: userId,
+  });
   const safeUser = (await User.findById(userId)).toObject();
   delete safeUser.password;
   return safeUser;

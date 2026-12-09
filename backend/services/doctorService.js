@@ -3,6 +3,10 @@ const Appointment = require("../models/Appointment");
 const Specialty = require("../models/Specialty");
 const mongoose = require("mongoose");
 const { notificationService } = require("./notifications/notificationService");
+const { recordAdminAction } = require("./auditService");
+
+const auditDoctor = (actorId, action, doctorId, meta) =>
+  recordAdminAction({ actorUserId: actorId, action, targetType: "Doctor", targetId: doctorId, meta });
 
 const doctorNotFound = () => {
   const error = new Error("Doctor not found");
@@ -18,6 +22,7 @@ const suspendDoctor = async (
     AppointmentModel = Appointment,
     notificationService: notifications = notificationService,
     now = new Date(),
+    actorId = null,
   } = {}
 ) => {
   const existing = await DoctorModel.findById(doctorId);
@@ -64,20 +69,30 @@ const suspendDoctor = async (
     notificationsSent += 1;
   }
 
+  // The free-text reason may name people, so only its presence is recorded.
+  await auditDoctor(actorId, "doctor.suspend", doctor._id, {
+    hasReason: Boolean(suspensionReason),
+    preservedAppointments: futureAppointments.length,
+    notificationsSent,
+  });
   return { doctor, preservedAppointments: futureAppointments.length, notificationsSent };
 };
 
-const reactivateDoctor = async (doctorId, { DoctorModel = Doctor } = {}) => {
+const reactivateDoctor = async (doctorId, { DoctorModel = Doctor, actorId = null } = {}) => {
   const doctor = await DoctorModel.findByIdAndUpdate(
     doctorId,
     { $set: { status: "active" }, $unset: { suspendedAt: 1, suspensionReason: 1 } },
     { new: true, runValidators: true }
   );
   if (!doctor) throw doctorNotFound();
+  await auditDoctor(actorId, "doctor.reactivate", doctor._id);
   return doctor;
 };
 
-const deleteDoctor = async (doctorId, { DoctorModel = Doctor, AppointmentModel = Appointment } = {}) => {
+const deleteDoctor = async (
+  doctorId,
+  { DoctorModel = Doctor, AppointmentModel = Appointment, actorId = null } = {}
+) => {
   const doctor = await DoctorModel.findById(doctorId);
   if (!doctor) throw doctorNotFound();
   if (await AppointmentModel.exists({ doctorId })) {
@@ -86,6 +101,7 @@ const deleteDoctor = async (doctorId, { DoctorModel = Doctor, AppointmentModel =
     throw error;
   }
   await DoctorModel.deleteOne({ _id: doctorId });
+  await auditDoctor(actorId, "doctor.delete", doctor._id);
   return doctor;
 };
 
@@ -186,6 +202,7 @@ const getPublicDoctor = async (doctorId) => {
 };
 
 module.exports = {
+  auditDoctor,
   suspendDoctor,
   reactivateDoctor,
   deleteDoctor,
