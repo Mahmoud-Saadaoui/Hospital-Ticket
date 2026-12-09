@@ -16,6 +16,12 @@ const refreshSessionSchema = new mongoose.Schema(
     },
     expiresAt: { type: Date, required: true },
     lastUsedAt: { type: Date, default: null },
+    // Set when this token was exchanged on /auth/refresh: the session that replaced it.
+    replacedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "RefreshSession",
+      default: null,
+    },
     revokedAt: { type: Date, default: null, index: true },
     revokedReason: {
       type: String,
@@ -25,6 +31,8 @@ const refreshSessionSchema = new mongoose.Schema(
         "password_reset",
         "account_deactivated",
         "expired",
+        "rotated",
+        "reuse_detected",
       ],
       default: null,
     },
@@ -32,6 +40,7 @@ const refreshSessionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// MongoDB deletes each session document once expiresAt has passed.
 refreshSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.model("RefreshSession", refreshSessionSchema);

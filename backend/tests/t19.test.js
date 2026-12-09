@@ -116,10 +116,13 @@ describe("T19 admin reset revokes staff sessions", () => {
       .split(";")[0];
 
     const csrfToken = "c".repeat(64);
-    const cookies = [refreshCookie, `csrfToken=${csrfToken}`];
-
-    const before = await refreshWith(cookies, csrfToken);
+    const before = await refreshWith([refreshCookie, `csrfToken=${csrfToken}`], csrfToken);
     expect(before.status).toBe(200);
+    // T22: refresh rotates the token; keep the newest one.
+    const rotated = before.headers["set-cookie"]
+      .find((c) => c.startsWith("jwt="))
+      .split(";")[0];
+    const cookies = [rotated, `csrfToken=${csrfToken}`];
 
     const reset = await request(createApp())
       .post(`/users/staff/${staff._id}/password`)

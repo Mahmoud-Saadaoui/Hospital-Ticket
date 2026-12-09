@@ -17,7 +17,7 @@ const {
 const { ensurePatientProfileForUser } = require("../services/patientProfileService");
 const {
   createRefreshSession,
-  validateRefreshSession,
+  rotateRefreshSession,
   revokeRefreshSession,
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
@@ -233,7 +233,9 @@ const refresh = async (req, res) => {
   }
   const refreshToken = cookies[REFRESH_COOKIE];
   try {
-    const { user: foundUser } = await validateRefreshSession(refreshToken);
+    const { user: foundUser, token: nextRefreshToken } =
+      await rotateRefreshSession(refreshToken);
+    res.cookie(REFRESH_COOKIE, nextRefreshToken, refreshCookieOptions());
     const accessToken = signAccessToken(foundUser);
     return res.json({
       status: httpStatusText.SUCCESS,

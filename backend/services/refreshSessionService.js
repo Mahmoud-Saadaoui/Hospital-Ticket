@@ -28,16 +28,41 @@ const createRefreshSession = async (userId, { now = new Date() } = {}) => {
   return { token, session: safeSession };
 };
 
-const validateRefreshSession = async (token, { now = new Date() } = {}) => {
+// A token rotated this recently is answered with a plain 401 instead of a
+// reuse alarm. Two tabs restored at the same moment both send the same cookie;
+// the loser must not log the user out everywhere. No token is issued to it.
+const ROTATION_GRACE_MS = 10 * 1000;
+
+const revokeUserSessions = async (userId, reason, { now = new Date() } = {}) =>
+  RefreshSession.updateMany(
+    { userId, revokedAt: null },
+    { $set: { revokedAt: now, revokedReason: reason } }
+  );
+
+const isWithinRotationGrace = (session, now) =>
+  session.revokedReason === "rotated" &&
+  now.getTime() - session.revokedAt.getTime() < ROTATION_GRACE_MS;
+
+// Exchanges a refresh token for a new one. The old session is revoked with
+// replacedBy pointing at the new one. Presenting a revoked token (outside the
+// grace window) is treated as theft: every session of that user is revoked.
+const rotateRefreshSession = async (token, { now = new Date() } = {}) => {
   if (typeof token !== "string" || !token) {
     throw sessionError("UNAUTHORIZED", "Unauthorized");
   }
-  const session = await RefreshSession.findOne({
-    tokenHash: hashToken(token),
-    revokedAt: null,
-    expiresAt: { $gt: now },
-  }).select("+tokenHash");
+  const tokenHash = hashToken(token);
+  const session = await RefreshSession.findOne({ tokenHash });
   if (!session) throw sessionError("UNAUTHORIZED", "Unauthorized");
+
+  if (session.revokedAt) {
+    if (!isWithinRotationGrace(session, now)) {
+      await revokeUserSessions(session.userId, "reuse_detected", { now });
+    }
+    throw sessionError("UNAUTHORIZED", "Unauthorized");
+  }
+  if (session.expiresAt <= now) {
+    throw sessionError("UNAUTHORIZED", "Unauthorized");
+  }
 
   const user = await loadCurrentUser(session.userId);
   if (!user) {
@@ -48,9 +73,20 @@ const validateRefreshSession = async (token, { now = new Date() } = {}) => {
     throw sessionError("ACCOUNT_INACTIVE", "Account is inactive");
   }
 
-  session.lastUsedAt = now;
-  await session.save();
-  return { session, user };
+  // Claim the old session atomically so two parallel requests cannot both rotate it.
+  const claimed = await RefreshSession.findOneAndUpdate(
+    { _id: session._id, revokedAt: null },
+    { $set: { revokedAt: now, revokedReason: "rotated", lastUsedAt: now } },
+    { new: true }
+  );
+  if (!claimed) throw sessionError("UNAUTHORIZED", "Unauthorized");
+
+  const next = await createRefreshSession(user._id, { now });
+  await RefreshSession.updateOne(
+    { _id: session._id },
+    { $set: { replacedBy: next.session._id } }
+  );
+  return { user, token: next.token, session: next.session };
 };
 
 const revokeRefreshSession = async (token, reason = "logout", { now = new Date() } = {}) => {
@@ -61,17 +97,12 @@ const revokeRefreshSession = async (token, reason = "logout", { now = new Date()
   );
 };
 
-const revokeUserSessions = async (userId, reason, { now = new Date() } = {}) =>
-  RefreshSession.updateMany(
-    { userId, revokedAt: null },
-    { $set: { revokedAt: now, revokedReason: reason } }
-  );
-
 module.exports = {
   REFRESH_SESSION_DAYS,
+  ROTATION_GRACE_MS,
   hashToken,
   createRefreshSession,
-  validateRefreshSession,
+  rotateRefreshSession,
   revokeRefreshSession,
   revokeUserSessions,
 };

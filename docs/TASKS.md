@@ -44,7 +44,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T19 | Staff cannot change their own password | done | T18 |
 | T20 | Multiple admins and last-admin guard | done | T18 |
 | T21 | "All specialties" staff (reception) | done | T18 |
-| T22 | Refresh-token rotation and reuse detection | todo | T16 |
+| T22 | Refresh-token rotation and reuse detection | done | T16 |
 | T23 | Admin audit log | todo | T20 |
 | T24 | Install-time timezone and public clinic endpoint | todo | T16 |
 | T25 | Setup command | todo | T20, T24 |
@@ -89,12 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T22: Refresh-token rotation and reuse detection
-- **Status:** todo · **Depends:** T16
-- **Goal:** Replace old TASK-46 with the proportionate version.
-- **Files:** `backend/services/refreshSessionService.js`, `models/RefreshSession.js`, `controller/authcontroller.js`, tests.
-- **Acceptance:** Each `/auth/refresh` issues a new token and revokes the old one (`replacedBy`). Presenting a revoked token revokes all of the user's sessions and returns 401. Expired sessions are removed by a TTL index.
 
 ### T23: Admin audit log
 - **Status:** todo · **Depends:** T20

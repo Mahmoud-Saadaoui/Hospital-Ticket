@@ -218,9 +218,9 @@ describe("T20 admin password reset revokes sessions", () => {
       .post("/auth/login")
       .send({ identifier: other.username, password: PASSWORD });
     expect(login.status).toBe(200);
-    const refreshCookie = login.headers["set-cookie"]
-      .find((c) => c.startsWith("jwt="))
-      .split(";")[0];
+    const jwtCookie = (res) =>
+      res.headers["set-cookie"].find((c) => c.startsWith("jwt=")).split(";")[0];
+    let refreshCookie = jwtCookie(login);
     const csrfToken = "c".repeat(64);
     const refresh = () =>
       request(createApp())
@@ -229,7 +229,10 @@ describe("T20 admin password reset revokes sessions", () => {
         .set("x-csrf-token", csrfToken)
         .set("Cookie", [refreshCookie, `csrfToken=${csrfToken}`]);
 
-    expect((await refresh()).status).toBe(200);
+    const first = await refresh();
+    expect(first.status).toBe(200);
+    // T22: refresh rotates the token; keep the newest one.
+    refreshCookie = jwtCookie(first);
 
     const weak = await as(admin).post(`/users/admins/${other._id}/password`, {
       newPassword: "short",

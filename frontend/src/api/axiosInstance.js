@@ -25,6 +25,19 @@ const refreshClient = axios.create({
   withCredentials: true,
 });
 
+// The server rotates the refresh token on every /auth/refresh, so two parallel
+// calls with the same cookie look like token reuse. All callers share one call.
+export const shareRefresh = (doRefresh) => {
+  if (!refreshPromise) {
+    refreshPromise = Promise.resolve()
+      .then(doRefresh)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+};
+
 const isAuthRequest = (url = "") =>
   url.includes("/auth/login") ||
   url.includes("/auth/register") ||
@@ -93,33 +106,31 @@ axiosInstance.interceptors.response.use(
 
     originalRequest._retry = true;
 
-    if (!refreshPromise) {
-      refreshPromise = refreshClient
-        .get("/auth/csrf")
-        .then((csrfResponse) =>
-          refreshClient.get("/auth/refresh", {
-            headers: {
-              "X-CSRF-Token": csrfResponse.data?.data?.csrfToken,
-            },
-          })
-        )
-        .then((response) => {
-          const nextToken = response.data?.data?.accessToken;
+    const refreshAccessToken = async () => {
+      const data = await shareRefresh(() =>
+        refreshClient
+          .get("/auth/csrf")
+          .then((csrfResponse) =>
+            refreshClient.get("/auth/refresh", {
+              headers: {
+                "X-CSRF-Token": csrfResponse.data?.data?.csrfToken,
+              },
+            })
+          )
+          .then((response) => response.data)
+      );
+      const nextToken = data?.data?.accessToken;
 
-          if (!nextToken) {
-            throw new Error("Refresh token response is invalid");
-          }
+      if (!nextToken) {
+        throw new Error("Refresh token response is invalid");
+      }
 
-          setAccessToken(nextToken);
-          return nextToken;
-        })
-        .finally(() => {
-          refreshPromise = null;
-        });
-    }
+      setAccessToken(nextToken);
+      return nextToken;
+    };
 
     try {
-      const nextToken = await refreshPromise;
+      const nextToken = await refreshAccessToken();
       originalRequest.headers.Authorization = `Bearer ${nextToken}`;
       return axiosInstance(originalRequest);
     } catch (refreshError) {
