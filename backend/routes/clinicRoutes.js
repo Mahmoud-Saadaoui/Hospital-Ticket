@@ -25,4 +25,17 @@ router.post(
   asyncHandler(controller.uploadLogo)
 );
 
+// T28: weekly hours and closures (admin).
+router
+  .route("/hours")
+  .get(verifyJWT, requireAdmin, asyncHandler(controller.getHours))
+  .put(verifyJWT, requireAdmin, asyncHandler(controller.updateHours));
+
+router
+  .route("/closures")
+  .get(verifyJWT, requireAdmin, asyncHandler(controller.listClosures))
+  .post(verifyJWT, requireAdmin, asyncHandler(controller.createClosure));
+
+router.delete("/closures/:id", verifyJWT, requireAdmin, asyncHandler(controller.deleteClosure));
+
 module.exports = router;

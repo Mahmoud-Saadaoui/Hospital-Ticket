@@ -29,6 +29,9 @@ const AUDIT_ACTIONS = [
   "clinic.setup",
   "clinic.settings_update",
   "clinic.logo_update",
+  "clinic.hours_update",
+  "clinic.closure_create",
+  "clinic.closure_delete",
 ];
 
 // Defence in depth: callers pass field names and flags, but a key that looks

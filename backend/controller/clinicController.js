@@ -2,6 +2,7 @@ const fs = require("fs/promises");
 const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
 const clinicConfigService = require("../services/clinicConfigService");
+const clinicScheduleService = require("../services/clinicScheduleService");
 
 const sendServiceError = (res, error) => {
   if (error instanceof clinicConfigService.ClinicConfigError) {
@@ -53,4 +54,58 @@ const uploadLogo = async (req, res) => {
   }
 };
 
-module.exports = { getPublic, getSettings, updateSettings, uploadLogo };
+// T28: the service throws ClinicConfigError for every expected failure.
+const handle = (work) => async (req, res) => {
+  try {
+    const data = await work(req);
+    return res.status(data.statusCode || 200).json({
+      status: httpStatusText.SUCCESS,
+      data: data.body,
+    });
+  } catch (error) {
+    return sendServiceError(res, error);
+  }
+};
+
+// GET /clinic/hours (admin)
+const getHours = handle(async () => ({
+  body: { hours: await clinicScheduleService.getClinicHours() },
+}));
+
+// PUT /clinic/hours (admin): returns { hours, conflicts }
+const updateHours = handle(async (req) => ({
+  body: await clinicScheduleService.updateClinicHours({ body: req.body, actorId: req.userId }),
+}));
+
+// GET /clinic/closures?from=&to= (admin)
+const listClosures = handle(async (req) => ({
+  body: {
+    closures: await clinicScheduleService.listClosures({
+      from: typeof req.query.from === "string" ? req.query.from : undefined,
+      to: typeof req.query.to === "string" ? req.query.to : undefined,
+    }),
+  },
+}));
+
+// POST /clinic/closures (admin): returns { closure, conflicts }
+const createClosure = handle(async (req) => ({
+  statusCode: 201,
+  body: await clinicScheduleService.createClosure({ body: req.body, actorId: req.userId }),
+}));
+
+// DELETE /clinic/closures/:id (admin): returns { conflicts }
+const deleteClosure = handle(async (req) => ({
+  body: await clinicScheduleService.deleteClosure({ id: req.params.id, actorId: req.userId }),
+}));
+
+module.exports = {
+  getPublic,
+  getSettings,
+  updateSettings,
+  uploadLogo,
+  getHours,
+  updateHours,
+  listClosures,
+  createClosure,
+  deleteClosure,
+};

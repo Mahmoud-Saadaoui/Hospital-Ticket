@@ -64,6 +64,8 @@ const ERROR_CODE_KEYS = {
   INVALID_TIMEZONE: "errors.invalidTimezone",
   TIMEZONE_LOCKED: "errors.timezoneLocked",
   LOGO_UPLOAD_FAILED: "errors.logoUploadFailed",
+  CLOSURE_EXISTS: "errors.closureExists",
+  CLOSURE_NOT_FOUND: "errors.closureNotFound",
   CANNOT_TARGET_SELF: "errors.cannotTargetSelf",
   ADMIN_NOT_FOUND: "errors.adminNotFound",
   INVALID_STATUS_TRANSITION: "errors.invalidStatusTransition",

@@ -244,7 +244,9 @@
     "timezoneLocked": "The timezone cannot change once an appointment exists.",
     "cannotTargetSelf": "You cannot do this to your own account.",
     "adminNotFound": "Administrator not found.",
-    "logoUploadFailed": "The logo could not be uploaded. Try again later."
+    "logoUploadFailed": "The logo could not be uploaded. Try again later.",
+    "closureExists": "This date is already a closure.",
+    "closureNotFound": "Closure not found."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -458,13 +460,17 @@
       "clinic_timezone": "Clinic timezone changed",
       "clinic_setup": "Initial clinic setup",
       "clinic_settings_update": "Clinic settings changed",
-      "clinic_logo_update": "Clinic logo changed"
+      "clinic_logo_update": "Clinic logo changed",
+      "clinic_hours_update": "Clinic hours changed",
+      "clinic_closure_create": "Closure added",
+      "clinic_closure_delete": "Closure removed"
     },
     "targets": {
       "User": "Account",
       "Doctor": "Doctor",
       "Specialty": "Specialty",
-      "ClinicConfig": "Clinic settings"
+      "ClinicConfig": "Clinic settings",
+      "ClinicClosure": "Clinic closure"
     }
   },
   "clinicSettings": {

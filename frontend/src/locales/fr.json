@@ -244,7 +244,9 @@
     "timezoneLocked": "Le fuseau horaire ne peut plus changer dès qu'un rendez-vous existe.",
     "cannotTargetSelf": "Vous ne pouvez pas effectuer cette action sur votre propre compte.",
     "adminNotFound": "Administrateur introuvable.",
-    "logoUploadFailed": "Le logo n'a pas pu être envoyé. Réessayez plus tard."
+    "logoUploadFailed": "Le logo n'a pas pu être envoyé. Réessayez plus tard.",
+    "closureExists": "Cette date est déjà une fermeture.",
+    "closureNotFound": "Fermeture introuvable."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -458,13 +460,17 @@
       "clinic_timezone": "Fuseau horaire de la clinique modifié",
       "clinic_setup": "Configuration initiale de la clinique",
       "clinic_settings_update": "Modification des paramètres de la clinique",
-      "clinic_logo_update": "Modification du logo de la clinique"
+      "clinic_logo_update": "Modification du logo de la clinique",
+      "clinic_hours_update": "Modification des horaires de la clinique",
+      "clinic_closure_create": "Ajout d'une fermeture",
+      "clinic_closure_delete": "Suppression d'une fermeture"
     },
     "targets": {
       "User": "Compte",
       "Doctor": "Médecin",
       "Specialty": "Spécialité",
-      "ClinicConfig": "Paramètres de la clinique"
+      "ClinicConfig": "Paramètres de la clinique",
+      "ClinicClosure": "Fermeture de la clinique"
     }
   },
   "clinicSettings": {

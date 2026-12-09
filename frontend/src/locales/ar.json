@@ -244,7 +244,9 @@
     "timezoneLocked": "لا يمكن تغيير المنطقة الزمنية بعد وجود موعد.",
     "cannotTargetSelf": "لا يمكنك تنفيذ هذا الإجراء على حسابك الخاص.",
     "adminNotFound": "المسؤول غير موجود.",
-    "logoUploadFailed": "تعذّر رفع الشعار. حاول مرة أخرى لاحقاً."
+    "logoUploadFailed": "تعذّر رفع الشعار. حاول مرة أخرى لاحقاً.",
+    "closureExists": "هذا التاريخ مسجّل بالفعل كيوم إغلاق.",
+    "closureNotFound": "يوم الإغلاق غير موجود."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -458,13 +460,17 @@
       "clinic_timezone": "تغيير المنطقة الزمنية للعيادة",
       "clinic_setup": "إعداد العيادة الأولي",
       "clinic_settings_update": "تعديل إعدادات العيادة",
-      "clinic_logo_update": "تغيير شعار العيادة"
+      "clinic_logo_update": "تغيير شعار العيادة",
+      "clinic_hours_update": "تغيير ساعات عمل العيادة",
+      "clinic_closure_create": "إضافة يوم إغلاق",
+      "clinic_closure_delete": "حذف يوم إغلاق"
     },
     "targets": {
       "User": "حساب",
       "Doctor": "طبيب",
       "Specialty": "تخصص",
-      "ClinicConfig": "إعدادات العيادة"
+      "ClinicConfig": "إعدادات العيادة",
+      "ClinicClosure": "إغلاق العيادة"
     }
   },
   "clinicSettings": {

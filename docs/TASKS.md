@@ -50,7 +50,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T25 | Setup command | done | T20, T24 |
 | T26 | Clinic settings API | done | T24 |
 | T27 | Admin settings UI and branding | done | T26 |
-| T28 | Clinic weekly hours and closures | todo | T24 |
+| T28 | Clinic weekly hours and closures | done | T24 |
 | T29 | Admin UI for clinic hours and closures | todo | T28 |
 | T30 | Doctor weekly schedule and absences | todo | T28 |
 | T31 | Admin UI for doctor schedule and absences | todo | T30 |
@@ -93,11 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T28: Clinic weekly hours and closures
-- **Status:** todo · **Depends:** T24
-- **Files:** `backend/models/ClinicConfig.js` (`weeklyHours`, `defaultSlotDurationMinutes`), new `models/ClinicClosure.js`, `routes/clinicRoutes.js` (`PUT /clinic/hours`, `GET/POST/DELETE /clinic/closures`), service, tests.
-- **Acceptance:** Validation: `HH:mm`, open < close, durations from {10, 15, 20, 30, 45, 60}. Closures are clinic-local dates and unique. Each mutation returns `conflicts` (booked appointments now outside the hours). Changes are audited (T23).
 
 ### T29: Admin UI for clinic hours and closures
 - **Status:** todo · **Depends:** T28

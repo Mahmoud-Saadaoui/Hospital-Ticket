@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
 const {
   DEFAULT_TIMEZONE,
-  CLINIC_OPENING_HOUR,
-  CLINIC_CLOSING_HOUR,
   CLINIC_SLOT_DURATION_MINUTES,
+  SLOT_DURATIONS_MINUTES,
+  defaultWeeklyHours,
 } = require("../config/clinic");
 const { isValidTimeZone } = require("../utils/timezone");
 
@@ -32,10 +32,23 @@ const clinicConfigSchema = new mongoose.Schema(
       ref: "Specialty",
       default: null,
     },
-    slotOpeningHour: { type: Number, default: CLINIC_OPENING_HOUR },
-    slotClosingHour: { type: Number, default: CLINIC_CLOSING_HOUR },
-    slotDurationMinutes: {
+    // T28: one entry per weekday (0 = Sunday), in clinic-local "HH:mm".
+    // Validated by clinicConfigService.parseHoursBody (PUT /clinic/hours).
+    weeklyHours: {
+      type: [
+        {
+          _id: false,
+          weekday: { type: Number, min: 0, max: 6, required: true },
+          closed: { type: Boolean, default: false },
+          open: { type: String, default: null },
+          close: { type: String, default: null },
+        },
+      ],
+      default: defaultWeeklyHours,
+    },
+    defaultSlotDurationMinutes: {
       type: Number,
+      enum: SLOT_DURATIONS_MINUTES,
       default: CLINIC_SLOT_DURATION_MINUTES,
     },
     // Written by the setup command (T25); edited in the admin settings (T26/T27).
