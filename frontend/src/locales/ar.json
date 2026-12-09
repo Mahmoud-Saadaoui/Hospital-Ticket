@@ -246,7 +246,10 @@
     "adminNotFound": "المسؤول غير موجود.",
     "logoUploadFailed": "تعذّر رفع الشعار. حاول مرة أخرى لاحقاً.",
     "closureExists": "هذا التاريخ مسجّل بالفعل كيوم إغلاق.",
-    "closureNotFound": "يوم الإغلاق غير موجود."
+    "closureNotFound": "يوم الإغلاق غير موجود.",
+    "scheduleOutsideClinicHours": "إحدى الفترات خارج ساعات عمل العيادة في ذلك اليوم.",
+    "scheduleOverlap": "فترتان متداخلتان في اليوم نفسه.",
+    "absenceNotFound": "الغياب غير موجود."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -463,7 +466,10 @@
       "clinic_logo_update": "تغيير شعار العيادة",
       "clinic_hours_update": "تغيير ساعات عمل العيادة",
       "clinic_closure_create": "إضافة يوم إغلاق",
-      "clinic_closure_delete": "حذف يوم إغلاق"
+      "clinic_closure_delete": "حذف يوم إغلاق",
+      "doctor_schedule_update": "تعديل جدول عمل طبيب",
+      "doctor_absence_create": "إضافة غياب لطبيب",
+      "doctor_absence_delete": "حذف غياب طبيب"
     },
     "targets": {
       "User": "حساب",

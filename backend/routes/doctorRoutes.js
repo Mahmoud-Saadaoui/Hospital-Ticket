@@ -78,6 +78,23 @@ router
     asyncHandler(doctorController.profilePhotoUpload)
   );
 
+// T30: weekly schedule and absences (admin).
+router
+  .route("/:id/schedule")
+  .get(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.getDoctorSchedule))
+  .put(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.updateDoctorSchedule));
+router
+  .route("/:id/absences")
+  .get(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.listDoctorAbsences))
+  .post(verifyJWT, requireAdmin, validateObjectId, asyncHandler(doctorController.createDoctorAbsence));
+router.delete(
+  "/:id/absences/:absenceId",
+  verifyJWT,
+  requireAdmin,
+  validateObjectId,
+  asyncHandler(doctorController.deleteDoctorAbsence)
+);
+
 // Public directory (safe projection). Declared last so "/:id" never shadows
 // the static admin paths above.
 router.get("/", asyncHandler(doctorController.listPublicDoctors));

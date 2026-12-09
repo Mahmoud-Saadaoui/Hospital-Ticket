@@ -246,7 +246,10 @@
     "adminNotFound": "Administrateur introuvable.",
     "logoUploadFailed": "Le logo n'a pas pu être envoyé. Réessayez plus tard.",
     "closureExists": "Cette date est déjà une fermeture.",
-    "closureNotFound": "Fermeture introuvable."
+    "closureNotFound": "Fermeture introuvable.",
+    "scheduleOutsideClinicHours": "Un créneau dépasse les horaires d'ouverture de la clinique pour ce jour.",
+    "scheduleOverlap": "Deux créneaux se chevauchent le même jour.",
+    "absenceNotFound": "Absence introuvable."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -463,7 +466,10 @@
       "clinic_logo_update": "Modification du logo de la clinique",
       "clinic_hours_update": "Modification des horaires de la clinique",
       "clinic_closure_create": "Ajout d'une fermeture",
-      "clinic_closure_delete": "Suppression d'une fermeture"
+      "clinic_closure_delete": "Suppression d'une fermeture",
+      "doctor_schedule_update": "Modification de l'horaire d'un médecin",
+      "doctor_absence_create": "Ajout d'une absence de médecin",
+      "doctor_absence_delete": "Suppression d'une absence de médecin"
     },
     "targets": {
       "User": "Compte",

@@ -52,7 +52,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T27 | Admin settings UI and branding | done | T26 |
 | T28 | Clinic weekly hours and closures | done | T24 |
 | T29 | Admin UI for clinic hours and closures | done | T28 |
-| T30 | Doctor weekly schedule and absences | todo | T28 |
+| T30 | Doctor weekly schedule and absences | done | T28 |
 | T31 | Admin UI for doctor schedule and absences | todo | T30 |
 | T32 | Availability service and endpoint | todo | T30 |
 | T33 | Every booking path enforces availability without double booking | todo | T14, T32 |
@@ -93,11 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T30: Doctor weekly schedule and absences
-- **Status:** todo · **Depends:** T28
-- **Files:** `backend/models/Doctor.js` (`weeklySchedule`, `slotDurationMinutes`), new `models/DoctorAbsence.js`, `routes/doctorRoutes.js` (`PUT /doctor/:id/schedule`, `GET/POST/DELETE /doctor/:id/absences`), service, tests.
-- **Acceptance:** Intervals must fit inside the clinic hours for that weekday and must not overlap (`SCHEDULE_OUTSIDE_CLINIC_HOURS`, `SCHEDULE_OVERLAP`). Absences are date ranges with start ≤ end. Every mutation returns the affected booked appointments as `conflicts`. Admin only, audited.
 
 ### T31: Admin UI for doctor schedule and absences
 - **Status:** todo · **Depends:** T30

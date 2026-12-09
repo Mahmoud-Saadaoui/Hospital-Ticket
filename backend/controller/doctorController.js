@@ -47,6 +47,8 @@ const buildPagination = (page, limit, total) => ({
 });
 
 const { fail } = require("../utils/apiError");
+const doctorScheduleService = require("../services/doctorScheduleService");
+const { ClinicConfigError } = require("../services/clinicConfigService");
 
 const isBlank = (value) =>
   value === undefined || value === null || (typeof value === "string" && !value.trim());
@@ -549,7 +551,73 @@ const profilePhotoUpload = async (req, res) => {
   }
 };
 
+// T30: schedule and absences (admin). The service throws ClinicConfigError
+// (status, code, details) for every expected failure.
+const handleSchedule = (work) => async (req, res) => {
+  try {
+    const data = await work(req);
+    return res.status(data.statusCode || 200).json({
+      status: httpStatusText.SUCCESS,
+      data: data.body,
+    });
+  } catch (error) {
+    if (error instanceof ClinicConfigError) {
+      return fail(res, error.status, error.message, error.code, error.details);
+    }
+    throw error;
+  }
+};
+
+// GET /doctor/:id/schedule
+const getDoctorSchedule = handleSchedule(async (req) => ({
+  body: { schedule: await doctorScheduleService.getDoctorSchedule({ doctorId: req.params.id }) },
+}));
+
+// PUT /doctor/:id/schedule: returns { schedule, conflicts }
+const updateDoctorSchedule = handleSchedule(async (req) => ({
+  body: await doctorScheduleService.updateDoctorSchedule({
+    doctorId: req.params.id,
+    body: req.body,
+    actorId: req.userId,
+  }),
+}));
+
+// GET /doctor/:id/absences?from=&to=
+const listDoctorAbsences = handleSchedule(async (req) => ({
+  body: {
+    absences: await doctorScheduleService.listAbsences({
+      doctorId: req.params.id,
+      from: typeof req.query.from === "string" ? req.query.from : undefined,
+      to: typeof req.query.to === "string" ? req.query.to : undefined,
+    }),
+  },
+}));
+
+// POST /doctor/:id/absences: returns { absence, conflicts }
+const createDoctorAbsence = handleSchedule(async (req) => ({
+  statusCode: 201,
+  body: await doctorScheduleService.createAbsence({
+    doctorId: req.params.id,
+    body: req.body,
+    actorId: req.userId,
+  }),
+}));
+
+// DELETE /doctor/:id/absences/:absenceId: returns { conflicts }
+const deleteDoctorAbsence = handleSchedule(async (req) => ({
+  body: await doctorScheduleService.deleteAbsence({
+    doctorId: req.params.id,
+    absenceId: req.params.absenceId,
+    actorId: req.userId,
+  }),
+}));
+
 module.exports = {
+  getDoctorSchedule,
+  updateDoctorSchedule,
+  listDoctorAbsences,
+  createDoctorAbsence,
+  deleteDoctorAbsence,
   createDoctor,
   getAllDoctor,
   getDoctorById,

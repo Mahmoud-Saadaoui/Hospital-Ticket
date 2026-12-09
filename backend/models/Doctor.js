@@ -48,6 +48,21 @@ const doctorSchema = new mongoose.Schema(
     status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
     suspendedAt: { type: Date, default: null },
     suspensionReason: { type: String, trim: true, default: null },
+    // T30 (D7): when the doctor works, as clinic-local intervals. Several
+    // intervals per weekday are allowed. Empty means no bookable slots.
+    weeklySchedule: {
+      type: [
+        {
+          _id: false,
+          weekday: { type: Number, min: 0, max: 6, required: true },
+          start: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/, required: true },
+          end: { type: String, match: /^([01]\d|2[0-3]):[0-5]\d$/, required: true },
+        },
+      ],
+      default: [],
+    },
+    // Override of ClinicConfig.defaultSlotDurationMinutes; null = clinic default.
+    slotDurationMinutes: { type: Number, default: null },
   },
   {
     timestamps: true,

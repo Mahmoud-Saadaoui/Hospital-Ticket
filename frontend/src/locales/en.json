@@ -246,7 +246,10 @@
     "adminNotFound": "Administrator not found.",
     "logoUploadFailed": "The logo could not be uploaded. Try again later.",
     "closureExists": "This date is already a closure.",
-    "closureNotFound": "Closure not found."
+    "closureNotFound": "Closure not found.",
+    "scheduleOutsideClinicHours": "An interval is outside the clinic opening hours for that day.",
+    "scheduleOverlap": "Two intervals overlap on the same day.",
+    "absenceNotFound": "Absence not found."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -463,7 +466,10 @@
       "clinic_logo_update": "Clinic logo changed",
       "clinic_hours_update": "Clinic hours changed",
       "clinic_closure_create": "Closure added",
-      "clinic_closure_delete": "Closure removed"
+      "clinic_closure_delete": "Closure removed",
+      "doctor_schedule_update": "Doctor schedule updated",
+      "doctor_absence_create": "Doctor absence added",
+      "doctor_absence_delete": "Doctor absence removed"
     },
     "targets": {
       "User": "Account",
