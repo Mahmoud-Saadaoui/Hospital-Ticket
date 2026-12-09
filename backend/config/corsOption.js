@@ -1,18 +1,13 @@
-const allowedOrigins = require("./allowedOrigins");
+const { isAllowedOrigin } = require("./allowedOrigins");
+
 const corsOption = {
   origin: (origin, callback) => {
-    // cheack if any item in allowedOrigens
-    if (allowedOrigins.includes(origin) || !origin) {
-      // !origin test for postman
-      callback(null, true);
-    } else {
-      //send this error if any one want access this server by domain not found
-      callback(new Error(" Not allowed by CORS"));
-    }
+    // No Origin header: same-origin requests and non-browser clients.
+    // A foreign origin gets no CORS headers, so the browser blocks it.
+    callback(null, !origin || isAllowedOrigin(origin));
   },
-  // To accept any data i send in req
   credentials: true,
-  optionSuccessStatus: 200,
+  optionsSuccessStatus: 200,
 };
 
 module.exports = corsOption;

@@ -17,14 +17,12 @@ const {
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
 const { fail } = require("../utils/apiError");
+const {
+  REFRESH_COOKIE,
+  refreshCookieOptions,
+  refreshCookieClearOptions,
+} = require("../config/cookies");
 
-const isProduction = process.env.NODE_ENV === "production";
-const cookieOptions = {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-};
 
 const userAuthData = (user) => ({
   id: user.id,
@@ -101,7 +99,7 @@ const register = async (req, res, next) => {
     await session.commitTransaction();
     const accessToken = signAccessToken(user);
     const { token: refreshToken } = await createRefreshSession(user._id);
-    res.cookie("jwt", refreshToken, cookieOptions);
+    res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
     return res.json({
       status: httpStatusText.SUCCESS,
       data: {
@@ -158,7 +156,7 @@ const login = async (req, res) => {
 
   const accessToken = signAccessToken(foundUser);
   const { token: refreshToken } = await createRefreshSession(foundUser._id);
-  res.cookie("jwt", refreshToken, cookieOptions);
+  res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
   res.json({
     status: httpStatusText.SUCCESS,
     data: {
@@ -178,10 +176,10 @@ const login = async (req, res) => {
 
 const refresh = async (req, res) => {
   const cookies = req.cookies;
-  if (!cookies?.jwt) {
+  if (!cookies?.[REFRESH_COOKIE]) {
     return fail(res, 401, "Unauthorized", "UNAUTHORIZED");
   }
-  const refreshToken = cookies.jwt;
+  const refreshToken = cookies[REFRESH_COOKIE];
   try {
     const { user: foundUser } = await validateRefreshSession(refreshToken);
     const accessToken = signAccessToken(foundUser);
@@ -207,12 +205,12 @@ const refresh = async (req, res) => {
 
 const logout = async (req, res) => {
   const cookies = req.cookies;
-  if (!cookies?.jwt) {
+  if (!cookies?.[REFRESH_COOKIE]) {
     clearCsrfCookie(res);
     return res.sendStatus(204); //not content
   }
-  await revokeRefreshSession(cookies.jwt, "logout");
-  res.clearCookie("jwt", cookieOptions);
+  await revokeRefreshSession(cookies[REFRESH_COOKIE], "logout");
+  res.clearCookie(REFRESH_COOKIE, refreshCookieClearOptions());
   clearCsrfCookie(res);
   res.json({
     status: httpStatusText.SUCCESS,

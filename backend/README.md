@@ -20,21 +20,23 @@ npm test        # Vitest + Supertest + mongodb-memory-server
 ## Configuration
 
 Settings come from environment variables (a `.env` file in this folder for local work).
-Never commit `.env`. A documented `.env.example` and fail-fast validation arrive with T16.
+Never commit `.env`. Every variable is documented in `.env.example`.
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URI` | MongoDB connection string (replica set) |
-| `PORT` | HTTP port |
-| `NODE_ENV` | `production` enables secure cookies |
-| `ACCESS_TOKEN_SECRET` | Signs the short-lived access token |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Doctor photo uploads |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Outgoing email |
-| `MONGOMS_SYSTEM_BINARY` | Tests only: use a local `mongod` binary |
+`config/env.js` validates the environment at startup. When a required variable is
+missing or a value is invalid, the process prints the list of problems (variable
+names only, never values) and exits with code 1. Required: `DATABASE_URI`,
+`ACCESS_TOKEN_SECRET` (≥ 32 characters in production) and, in production, `APP_ORIGIN`.
+
+The app is deployed same-origin: the reverse proxy serves the frontend on `/` and
+forwards `/api/*` to this server with the prefix stripped. CORS and the CSRF origin
+check allow only `APP_ORIGIN`. Auth cookies are `HttpOnly` (refresh only),
+`SameSite=Lax`, `Path=/api/auth`, and `Secure` in production.
 
 ## Layout
 
 ```
+server.js    entry point: load and validate env, connect, listen
+app.js       Express app (createApp), used by server.js and tests
 routes/      HTTP routes and middleware chains
 controller/  request parsing and responses
 services/    business rules
@@ -46,7 +48,7 @@ tests/       Vitest suites
 ```
 
 Routes are mounted under `/auth`, `/users`, `/doctor`, `/appointment` and `/specialties`.
-`GET /health` is a liveness check.
+`GET /health` is a liveness check; `GET /health/ready` pings the database and returns 503 when it is down.
 
 ## Conventions
 

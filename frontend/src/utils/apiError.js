@@ -37,6 +37,7 @@ const ERROR_CODE_KEYS = {
   INTERNAL_SERVER_ERROR: "errors.generic",
   CONTACT_ALREADY_EXISTS: "errors.contactAlreadyExists",
   CSRF_FAILED: "errors.csrfFailed",
+  SERVICE_UNAVAILABLE: "errors.serviceUnavailable",
   SPECIALTY_NOT_FOUND: "errors.specialtyNotFound",
   SPECIALTY_KEY_EXISTS: "errors.specialtyKeyExists",
   SPECIALTY_REQUIRED_TRANSLATION: "errors.specialtyRequiredTranslation",

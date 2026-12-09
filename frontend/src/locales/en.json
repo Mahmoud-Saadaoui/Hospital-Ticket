@@ -180,6 +180,7 @@
     "invalidFileFormat": "The file format is invalid.",
     "contactAlreadyExists": "This email or phone contact is already in use.",
     "csrfFailed": "The security validation failed. Please try again.",
+    "serviceUnavailable": "The service is temporarily unavailable. Please try again later.",
     "allFieldsRequired": "All required fields must be filled in.",
     "specialtyNotAllowed": "This specialty is not allowed.",
     "doctorNotFound": "Doctor not found.",

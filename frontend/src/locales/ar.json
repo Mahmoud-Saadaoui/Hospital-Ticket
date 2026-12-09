@@ -180,6 +180,7 @@
     "invalidFileFormat": "صيغة الملف غير صالحة.",
     "contactAlreadyExists": "عنوان البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل.",
     "csrfFailed": "فشل التحقق الأمني. يرجى المحاولة مرة أخرى.",
+    "serviceUnavailable": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
     "allFieldsRequired": "يجب ملء جميع الحقول المطلوبة.",
     "specialtyNotAllowed": "هذا التخصص غير مسموح به.",
     "doctorNotFound": "الطبيب غير موجود.",

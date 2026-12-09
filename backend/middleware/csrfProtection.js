@@ -1,6 +1,8 @@
 const crypto = require("node:crypto");
 const { fail } = require("./../utils/apiError");
-const allowedOrigins = require("../config/allowedOrigins");
+const { isAllowedOrigin: isConfiguredOrigin } = require("../config/allowedOrigins");
+const { isProduction } = require("../config/env");
+const { AUTH_COOKIE_PATH } = require("../config/cookies");
 
 const CSRF_COOKIE = "csrfToken";
 const CSRF_HEADER = "x-csrf-token";
@@ -10,10 +12,10 @@ const isAllowedOrigin = (req) => {
   const referer = req.get("referer");
 
   if (!origin && !referer) return false;
-  if (origin && !allowedOrigins.includes(origin)) return false;
+  if (origin && !isConfiguredOrigin(origin)) return false;
   if (referer) {
     try {
-      if (!allowedOrigins.includes(new URL(referer).origin)) return false;
+      if (!isConfiguredOrigin(new URL(referer).origin)) return false;
     } catch {
       return false;
     }
@@ -24,10 +26,13 @@ const isAllowedOrigin = (req) => {
 
 const createCsrfToken = () => crypto.randomBytes(32).toString("hex");
 
+// Same-origin deployment: Lax is enough, and the token is only read by
+// /auth endpoints. The client gets the value from the response body.
 const csrfCookieOptions = () => ({
   httpOnly: false,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  secure: isProduction(),
+  sameSite: "lax",
+  path: AUTH_COOKIE_PATH,
   maxAge: 7 * 24 * 60 * 60 * 1000,
 });
 
@@ -61,7 +66,8 @@ const requireCsrf = (req, res, next) => {
 };
 
 const clearCsrfCookie = (res) => {
-  res.clearCookie(CSRF_COOKIE, csrfCookieOptions());
+  const { maxAge, ...options } = csrfCookieOptions();
+  res.clearCookie(CSRF_COOKIE, options);
 };
 
 module.exports = {

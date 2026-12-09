@@ -38,7 +38,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T13 | Own-profile endpoint fix and photo removal | done | T01 |
 | T14 | Single source of truth for Appointment fields; barcode images on demand | done | T02, T05, T07, T10 |
 | T15 | Remove legacy user, doctor, and utility code | done | T12, T13 |
-| T16 | Validated configuration and production defaults | todo | T01 |
+| T16 | Validated configuration and production defaults | done | T01 |
 | T17 | Login and registration hardening | todo | T16 |
 | T18 | Staff and admin log in with a username | todo | T15, T17 |
 | T19 | Staff cannot change their own password | todo | T18 |
@@ -85,12 +85,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase B: Cleanup before the first sale
-
-### T16: Validated configuration and production defaults
-- **Status:** todo · **Depends:** T01
-- **Goal:** The app is configured entirely by env and fails fast when something is missing.
-- **Files:** new `backend/config/env.js`, `config/allowedOrigins.js` (→ `APP_ORIGIN` list), `server.js` (`trust proxy`, `/health` live plus `/health/ready` with a DB ping), `authcontroller.js` and `csrfProtection.js` cookie options, `backend/.env.example`, `frontend/.env.example`.
-- **Acceptance:** Missing required env makes the process exit with a clear message that does not print values. CORS allows only `APP_ORIGIN`. The refresh cookie is `HttpOnly; Secure (prod); SameSite=Lax; Path=/api/auth` (same-origin deployment). `/health/ready` returns 503 when the DB is down. `.env.example` lists every variable with comments.
 
 ---
 
