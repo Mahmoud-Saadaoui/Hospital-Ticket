@@ -43,7 +43,8 @@
     "noAccount": "Vous n'avez pas de compte ?",
     "hasAccount": "Vous avez déjà un compte ?",
     "signupLink": "Créer un compte",
-    "signinLink": "Se connecter"
+    "signinLink": "Se connecter",
+    "identifierLabel": "Email ou nom d'utilisateur"
   },
   "profile": {
     "title": "Mon Profil",
@@ -79,7 +80,10 @@
     "specialtiesHint": "Choisissez au moins une spécialité.",
     "noSpecialty": "Aucune spécialité",
     "resetPassword": "Réinitialiser le mot de passe",
-    "newPassword": "Nouveau mot de passe"
+    "newPassword": "Nouveau mot de passe",
+    "username": "Nom d'utilisateur",
+    "usernameHint": "3 à 32 caractères : lettres minuscules, chiffres, point, tiret ou tiret bas. Sert à la connexion.",
+    "emailOptional": "Email (optionnel)"
   },
   "scanner": {
     "title": "Scanner un ticket",
@@ -212,7 +216,7 @@
     "patientProfileNotAllowed": "Vous ne pouvez réserver que pour vous-même.",
     "accountInactive": "Ce compte est désactivé.",
     "staffEmailExists": "Cette adresse email est déjà utilisée.",
-    "weakPassword": "Le mot de passe doit contenir au moins 10 caractères, ne pas être composé uniquement de chiffres et ne pas être identique à l'e-mail du compte.",
+    "weakPassword": "Le mot de passe doit contenir au moins 10 caractères, ne pas être composé uniquement de chiffres et être différent de l'e-mail ou du nom d'utilisateur du compte.",
     "staffNotFound": "Personnel introuvable.",
     "passwordNotSet": "Aucun mot de passe n'est défini pour ce compte.",
     "currentPasswordInvalid": "Le mot de passe actuel est incorrect.",
@@ -228,7 +232,9 @@
     "alreadyCancelled": "Ce rendez-vous est déjà annulé.",
     "alreadyNoShow": "Ce rendez-vous est déjà marqué comme absent.",
     "noEmailOnFile": "Aucune adresse email n'est disponible.",
-    "emailSendFailed": "L'envoi de l'email a échoué."
+    "emailSendFailed": "L'envoi de l'email a échoué.",
+    "usernameExists": "Ce nom d'utilisateur est déjà utilisé.",
+    "invalidUsername": "Nom d'utilisateur invalide : 3 à 32 caractères (a-z, 0-9, . _ -)."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",

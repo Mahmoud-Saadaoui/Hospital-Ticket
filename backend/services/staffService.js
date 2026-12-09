@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const { USERNAME_PATTERN } = User;
 const Doctor = require("../models/Doctor");
 const Specialty = require("../models/Specialty");
 const ClinicConfig = require("../models/ClinicConfig");
@@ -43,24 +44,59 @@ const resolveStaffSpecialties = async (specialtyIds) => {
   return active.map(({ _id }) => _id);
 };
 
+const normalizeUsername = (value) => {
+  const username = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!USERNAME_PATTERN.test(username)) {
+    throw staffError(
+      "INVALID_USERNAME",
+      "Username must be 3-32 characters: a-z, 0-9, dot, underscore, or hyphen"
+    );
+  }
+  return username;
+};
+
+// Email is optional for staff (D1). Blank means "no email".
+const normalizeOptionalEmail = (value) => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") {
+    throw staffError("VALIDATION_ERROR", "Email must be a string");
+  }
+  return value.trim().toLowerCase() || undefined;
+};
+
+const assertEmailFree = async (email) => {
+  if (!email) return;
+  const existingUser = await User.findOne({ email }).select("_id");
+  if (existingUser) throw staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
+  const existingDoctor = await Doctor.findOne({
+    $or: [{ email }, { emailNormalized: email }],
+  }).select("_id");
+  if (existingDoctor) throw staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
+};
+
+const duplicateError = (error) =>
+  error.code === 11000 && error.keyPattern?.username
+    ? staffError("USERNAME_EXISTS", "Username already exists")
+    : staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
+
 const createStaff = async ({
   name,
+  username,
   email,
   password,
   specialtyIds,
   createdByUserId,
 }) => {
-  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (typeof name !== "string" || !name.trim() || !normalizedEmail) {
-    throw staffError("VALIDATION_ERROR", "Name and email are required");
+  if (typeof name !== "string" || !name.trim()) {
+    throw staffError("VALIDATION_ERROR", "Name is required");
   }
-  assertPasswordPolicy(password, { email: normalizedEmail });
-  const existingUser = await User.findOne({ email: normalizedEmail });
-  if (existingUser) throw staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
-  const existingDoctor = await Doctor.findOne({
-    $or: [{ email: normalizedEmail }, { emailNormalized: normalizedEmail }],
-  }).select("_id");
-  if (existingDoctor) throw staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
+  const normalizedUsername = normalizeUsername(username);
+  const normalizedEmail = normalizeOptionalEmail(email);
+  assertPasswordPolicy(password, { email: normalizedEmail, username: normalizedUsername });
+  if (await User.exists({ username: normalizedUsername })) {
+    throw staffError("USERNAME_EXISTS", "Username already exists");
+  }
+  await assertEmailFree(normalizedEmail);
 
   const resolvedSpecialtyIds = await resolveStaffSpecialties(specialtyIds);
   const session = await mongoose.startSession();
@@ -68,6 +104,7 @@ const createStaff = async ({
     session.startTransaction();
     const [staff] = await User.create([{
       name: name.trim(),
+      username: normalizedUsername,
       email: normalizedEmail,
       password: await hashPassword(password),
       roles: ["staff"],
@@ -87,9 +124,10 @@ const createStaff = async ({
     return safeStaff(staff);
   } catch (error) {
     if (session.inTransaction()) await session.abortTransaction();
-    if (error instanceof ContactConflictError || error.code === 11000) {
+    if (error instanceof ContactConflictError) {
       throw staffError("STAFF_EMAIL_EXISTS", "Staff email already exists");
     }
+    if (error.code === 11000) throw duplicateError(error);
     throw error;
   } finally {
     await session.endSession();

@@ -16,6 +16,8 @@ const {
 const handleStaffError = (error, res, next) => {
   const statusByCode = {
     STAFF_EMAIL_EXISTS: 409,
+    USERNAME_EXISTS: 409,
+    INVALID_USERNAME: 400,
     WEAK_PASSWORD: 400,
     SCOPE_REQUIRED: 400,
     SPECIALTY_NOT_FOUND: 404,

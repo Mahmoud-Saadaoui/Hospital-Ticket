@@ -33,6 +33,7 @@ describe("TASK-17 direct staff creation", () => {
   it("creates an active staff account with an immediate-login hash and no password output", async () => {
     const result = await createStaff({
       name: "Reception staff",
+      username: "reception",
       email: "staff@example.com",
       password: "StrongPass1",
       specialtyIds: [specialty._id],
@@ -56,6 +57,7 @@ describe("TASK-17 direct staff creation", () => {
   it("rejects weak passwords and missing multi-specialty scope", async () => {
     await expect(createStaff({
       name: "Weak",
+      username: "weak",
       email: "weak@example.com",
       password: "weak",
       specialtyIds: [specialty._id],
@@ -64,6 +66,7 @@ describe("TASK-17 direct staff creation", () => {
 
     await expect(createStaff({
       name: "No scope",
+      username: "noscope",
       email: "noscope@example.com",
       password: "StrongPass1",
       specialtyIds: [],
@@ -79,6 +82,7 @@ describe("TASK-17 direct staff creation", () => {
     });
     await expect(createStaff({
       name: "Duplicate",
+      username: "duplicate",
       email: "duplicate@example.com",
       password: "StrongPass1",
       specialtyIds: [specialty._id],
@@ -94,6 +98,7 @@ describe("TASK-17 direct staff creation", () => {
     });
     await expect(createStaff({
       name: "Doctor duplicate",
+      username: "docdup",
       email: "doctor@example.com",
       password: "StrongPass1",
       specialtyIds: [specialty._id],
@@ -104,6 +109,7 @@ describe("TASK-17 direct staff creation", () => {
   it("lists staff without passwords and can deactivate/reactivate them", async () => {
     const staff = await createStaff({
       name: "Managed staff",
+      username: "managed",
       email: "managed@example.com",
       password: "StrongPass1",
       specialtyIds: [specialty._id],

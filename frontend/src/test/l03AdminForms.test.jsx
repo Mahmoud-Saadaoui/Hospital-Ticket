@@ -29,7 +29,7 @@ vi.mock("../hooks/useUsers", () => ({
     data: {
       data: {
         staff: [
-          { _id: "s1", name: "Sara", email: "sara@clinic.tn", isActive: true, specialtyIds: [] },
+          { _id: "s1", name: "Sara", username: "sara", email: "sara@clinic.tn", isActive: true, specialtyIds: [] },
         ],
       },
     },
@@ -93,17 +93,19 @@ describe("L03 admin forms", () => {
     const { container } = await renderIn(<AdminStaffPage />, language);
     const t = { ar, fr, en }[language].staff;
 
-    expect(container.querySelectorAll(".rt-TextFieldRoot")).toHaveLength(3);
+    expect(container.querySelectorAll(".rt-TextFieldRoot")).toHaveLength(4);
     expect(container.querySelector("form input:not(.rt-TextFieldInput):not([type=checkbox])")).toBeNull();
     expect(screen.getByLabelText(t.name)).toHaveClass("rt-TextFieldInput");
-    expect(screen.getByLabelText(t.email)).toHaveAttribute("dir", "ltr");
+    expect(screen.getByLabelText(t.username)).toHaveAttribute("dir", "ltr");
+    expect(screen.getByLabelText(t.emailOptional)).toHaveAttribute("dir", "ltr");
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
   it("creates staff with the chosen specialties", async () => {
     await renderIn(<AdminStaffPage />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ali" } });
-    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ali@clinic.tn" } });
+    fireEvent.change(screen.getByLabelText("Username"), { target: { value: "Ali.B" } });
+    fireEvent.change(screen.getByLabelText("Email (optional)"), { target: { value: "ali@clinic.tn" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Str0ng!Pass" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Dermatology" }));
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
@@ -111,6 +113,7 @@ describe("L03 admin forms", () => {
     await waitFor(() =>
       expect(mocks.create.mutateAsync).toHaveBeenCalledWith({
         name: "Ali",
+        username: "ali.b",
         email: "ali@clinic.tn",
         password: "Str0ng!Pass",
         specialtyIds: ["sp2"],

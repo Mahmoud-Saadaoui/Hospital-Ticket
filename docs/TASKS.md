@@ -40,7 +40,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T15 | Remove legacy user, doctor, and utility code | done | T12, T13 |
 | T16 | Validated configuration and production defaults | done | T01 |
 | T17 | Login and registration hardening | done | T16 |
-| T18 | Staff and admin log in with a username | todo | T15, T17 |
+| T18 | Staff and admin log in with a username | done | T15, T17 |
 | T19 | Staff cannot change their own password | todo | T18 |
 | T20 | Multiple admins and last-admin guard | todo | T18 |
 | T21 | "All specialties" staff (reception) | todo | T18 |
@@ -89,12 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T18: Staff and admin log in with a username
-- **Status:** todo · **Depends:** T15, T17
-- **Goal:** Decision D1.
-- **Files:** `backend/models/User.js` (`username` unique lowercase sparse; `email` required only for patients), `services/staffService.js`, `controller/userController.js`, `controller/authcontroller.js` (`{identifier,password}`), tests, `frontend/src/pages/Login.jsx`, `pages/admin/AdminStaffPage.jsx`, `api/authApi.js`, locales.
-- **Acceptance:** The admin creates staff with `{name, username, password, specialtyIds, email?}`. Usernames are 3–32 characters from `[a-z0-9._-]` (`USERNAME_EXISTS`, `INVALID_USERNAME`). Login uses username for staff and admin and email for patients. The single login field is labelled "Email or username". A patient cannot log in with a username and staff cannot log in with an email (generic `INVALID_CREDENTIALS`). The password is never returned or logged (test).
 
 ### T19: Staff cannot change their own password
 - **Status:** todo · **Depends:** T18

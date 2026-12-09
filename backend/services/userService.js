@@ -15,7 +15,8 @@ const validationError = (message) => {
 const toOwnProfile = (user) => ({
   id: String(user._id),
   name: user.name,
-  email: user.email,
+  username: user.username || null,
+  email: user.email || null,
   phone: user.phone || "",
   roles: resolveUserRoles(user),
 });

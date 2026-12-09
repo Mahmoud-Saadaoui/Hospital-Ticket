@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { isPrivileged } = User;
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
@@ -31,7 +32,8 @@ const {
 const userAuthData = (user) => ({
   id: user.id,
   name: user.name,
-  email: user.email,
+  username: user.username || null,
+  email: user.email || null,
   roles: resolveUserRoles(user),
   specialtyIds: (user.specialtyIds || []).map(String),
   isActive: user.isActive !== false,
@@ -60,8 +62,8 @@ const hasNonString = (body, fields) =>
 
 const normalizeEmail = (value) => value.trim().toLowerCase();
 
-// T18 adds usernames; until then the identifier is an email. `email` stays
-// accepted for older clients.
+// The identifier is an email (patients) or a username (staff, admin). `email`
+// stays accepted for older clients.
 const loginIdentifier = (body) => {
   const raw = body?.identifier !== undefined ? body.identifier : body?.email;
   return typeof raw === "string" ? normalizeEmail(raw) : null;
@@ -181,7 +183,15 @@ const login = async (req, res) => {
   if (!identifier || !password) {
     return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
   }
-  const foundUser = await User.findOne({ email: identifier }).select("+password").exec();
+  // Usernames cannot contain "@", so the identifier's shape picks the field.
+  // Patients log in only by email, staff and admin only by username (D1);
+  // the wrong pairing looks exactly like an unknown account.
+  const byEmail = identifier.includes("@");
+  const candidate = await User.findOne(byEmail ? { email: identifier } : { username: identifier })
+    .select("+password")
+    .exec();
+  const foundUser =
+    candidate && isPrivileged(resolveUserRoles(candidate)) !== byEmail ? candidate : null;
   if (!foundUser) {
     await bcrypt.compare(password, await dummyHash());
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");

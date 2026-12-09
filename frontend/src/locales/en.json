@@ -43,7 +43,8 @@
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
     "signupLink": "Sign up",
-    "signinLink": "Log in"
+    "signinLink": "Log in",
+    "identifierLabel": "Email or username"
   },
   "profile": {
     "title": "My Profile",
@@ -79,7 +80,10 @@
     "specialtiesHint": "Choose at least one specialty.",
     "noSpecialty": "No specialty",
     "resetPassword": "Reset password",
-    "newPassword": "New password"
+    "newPassword": "New password",
+    "username": "Username",
+    "usernameHint": "3–32 characters: lowercase letters, digits, dot, hyphen, or underscore. Used to log in.",
+    "emailOptional": "Email (optional)"
   },
   "scanner": {
     "title": "Scan a ticket",
@@ -212,7 +216,7 @@
     "patientProfileNotAllowed": "You can only book for yourself.",
     "accountInactive": "This account is inactive.",
     "staffEmailExists": "This email address is already in use.",
-    "weakPassword": "The password must be at least 10 characters, not only digits, and different from the account email.",
+    "weakPassword": "The password must be at least 10 characters, not only digits, and different from the account email or username.",
     "staffNotFound": "Staff member not found.",
     "passwordNotSet": "No password is set for this account.",
     "currentPasswordInvalid": "The current password is incorrect.",
@@ -228,7 +232,9 @@
     "alreadyCancelled": "This appointment is already cancelled.",
     "alreadyNoShow": "This appointment is already marked as no-show.",
     "noEmailOnFile": "No email address is available.",
-    "emailSendFailed": "Email delivery failed."
+    "emailSendFailed": "Email delivery failed.",
+    "usernameExists": "This username is already taken.",
+    "invalidUsername": "Invalid username: 3–32 characters (a-z, 0-9, . _ -)."
   },
   "patient": {
     "homeTitle": "Find the right doctor",

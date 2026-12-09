@@ -29,9 +29,10 @@ export const register = async ({ name, email, phone, password }) => {
   return response.data;
 };
 
-export const login = async ({ email, password }) => {
+// `identifier` is an email (patients) or a username (staff, admin).
+export const login = async ({ identifier, password }) => {
   const response = await axiosInstance.post("/auth/login", {
-    email,
+    identifier,
     password,
   });
 

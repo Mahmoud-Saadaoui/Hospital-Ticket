@@ -20,7 +20,7 @@ import {
 } from "../../hooks/useUsers";
 import { getApiErrorMessage } from "../../utils/apiError";
 
-const emptyForm = { name: "", email: "", password: "", specialtyIds: [] };
+const emptyForm = { name: "", username: "", email: "", password: "", specialtyIds: [] };
 
 const ResetPasswordDialog = ({ staffMember, mutation, onClose }) => {
   const { t } = useTranslation();
@@ -109,14 +109,21 @@ const AdminStaffPage = () => {
 
   const submit = async (event) => {
     event.preventDefault();
-    const payload = {
-      ...form,
-      specialtyIds: mode === "multi" ? form.specialtyIds : [],
-    };
+    const specialtyIds = mode === "multi" ? form.specialtyIds : [];
     if (editingId) {
-      await updateMutation.mutateAsync({ staffId: editingId, payload });
+      await updateMutation.mutateAsync({
+        staffId: editingId,
+        payload: { name: form.name, specialtyIds },
+      });
     } else {
-      await createMutation.mutateAsync(payload);
+      const email = form.email.trim();
+      await createMutation.mutateAsync({
+        name: form.name,
+        username: form.username.trim().toLowerCase(),
+        ...(email ? { email } : {}),
+        password: form.password,
+        specialtyIds,
+      });
     }
     reset();
   };
@@ -125,6 +132,7 @@ const AdminStaffPage = () => {
     setEditingId(staffMember._id);
     setForm({
       name: staffMember.name || "",
+      username: staffMember.username || "",
       email: staffMember.email || "",
       password: "",
       specialtyIds: (staffMember.specialtyIds || []).map((item) =>
@@ -151,8 +159,31 @@ const AdminStaffPage = () => {
                 required
               />
             </Text>
+            <div className="form-field">
+              <Text as="label" htmlFor="staff-username" size="2" weight="medium">
+                {t("staff.username")}
+              </Text>
+              <TextField.Root
+                id="staff-username"
+                dir="ltr"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                minLength={3}
+                maxLength={32}
+                pattern="[A-Za-z0-9._\-]{3,32}"
+                aria-describedby="staff-username-hint"
+                value={form.username}
+                disabled={Boolean(editingId)}
+                onChange={(event) => setForm({ ...form, username: event.target.value })}
+                required
+              />
+              <Text as="p" id="staff-username-hint" size="1" color="gray">
+                {t("staff.usernameHint")}
+              </Text>
+            </div>
             <Text as="label" className="form-field" size="2" weight="medium">
-              {t("staff.email")}
+              {t("staff.emailOptional")}
               <TextField.Root
                 type="email"
                 dir="ltr"
@@ -160,7 +191,6 @@ const AdminStaffPage = () => {
                 value={form.email}
                 disabled={Boolean(editingId)}
                 onChange={(event) => setForm({ ...form, email: event.target.value })}
-                required
               />
             </Text>
             {!editingId && (
@@ -219,9 +249,16 @@ const AdminStaffPage = () => {
             <Flex justify="between" align="center" gap="3" wrap="wrap">
               <div>
                 <Text weight="bold">{staffMember.name}</Text>
-                <Text as="p" size="2">
-                  <bdi dir="ltr">{staffMember.email}</bdi>
-                </Text>
+                {staffMember.username && (
+                  <Text as="p" size="2">
+                    <bdi dir="ltr">{staffMember.username}</bdi>
+                  </Text>
+                )}
+                {staffMember.email && (
+                  <Text as="p" size="2" color="gray">
+                    <bdi dir="ltr">{staffMember.email}</bdi>
+                  </Text>
+                )}
                 {mode === "multi" && (
                   <Text as="p" size="2" color="gray">
                     {(staffMember.specialtyIds || [])

@@ -47,7 +47,7 @@ describe("T13 own-profile endpoint", () => {
     const res = await auth(request(app).get("/users/me"));
     expect(res.status).toBe(200);
     expect(Object.keys(res.body.data.user).sort()).toEqual(
-      ["email", "id", "name", "phone", "roles"]
+      ["email", "id", "name", "phone", "roles", "username"]
     );
     expect(res.body.data.user).toMatchObject({ id: patient.id, name: "Amal" });
   });

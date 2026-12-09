@@ -3,6 +3,11 @@ const {
   applyNormalizedContactFields,
   registerContactUpdateHooks,
 } = require("../services/identityService");
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/;
+const PRIVILEGED_ROLES = ["admin", "staff"];
+const isPrivileged = (roles) =>
+  Array.isArray(roles) && roles.some((role) => PRIVILEGED_ROLES.includes(role));
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -10,10 +15,23 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    // Staff and admin log in with a username (D1); patients never have one.
+    username: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+      match: USERNAME_PATTERN,
+    },
+    // Required only for patients; staff email is optional (D1).
     email: {
       type: String,
-      required: true,
+      required() {
+        return !isPrivileged(this.roles);
+      },
       unique: true,
+      sparse: true,
       lowercase: true,
       trim: true,
     },
@@ -81,3 +99,5 @@ userSchema.pre("validate", function normalizeContacts(next) {
 registerContactUpdateHooks(userSchema); 
 
 module.exports = mongoose.model("User", userSchema);
+module.exports.USERNAME_PATTERN = USERNAME_PATTERN;
+module.exports.isPrivileged = isPrivileged;

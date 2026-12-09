@@ -78,6 +78,7 @@ describe("T17 password policy", () => {
   it("applies the policy to staff creation", async () => {
     await expect(createStaff({
       name: "Digits",
+      username: "digits",
       email: "digits@example.com",
       password: "12345678901234",
     })).rejects.toMatchObject({ code: "WEAK_PASSWORD" });
