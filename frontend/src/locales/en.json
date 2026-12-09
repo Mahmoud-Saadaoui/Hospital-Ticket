@@ -58,7 +58,8 @@
     "changePassword": "Change password",
     "currentPassword": "Current password",
     "newPassword": "New password",
-    "saved": "Profile updated."
+    "saved": "Profile updated.",
+    "passwordManagedByAdmin": "Your password is managed by an administrator. Contact them to change it."
   },
   "roles": {
     "admin": "Administrator",
@@ -220,6 +221,7 @@
     "staffNotFound": "Staff member not found.",
     "passwordNotSet": "No password is set for this account.",
     "currentPasswordInvalid": "The current password is incorrect.",
+    "passwordManagedByAdmin": "Staff passwords are managed by an administrator.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "invalidStatusTransition": "This appointment status transition is not allowed.",
     "invalidBarcode": "Invalid barcode.",

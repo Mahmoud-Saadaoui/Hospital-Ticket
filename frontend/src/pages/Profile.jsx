@@ -106,6 +106,9 @@ const Profile = () => {
   const [newPassword, setNewPassword] = useState("");
 
   const profile = meQuery.data?.data?.user;
+  const roles = user?.roles || [];
+  // D2: an admin manages staff passwords; staff cannot change their own.
+  const canChangePassword = !(roles.includes("staff") && !roles.includes("admin"));
   const displayName = profile?.name || user?.name || "";
   const initials =
     displayName
@@ -181,45 +184,56 @@ const Profile = () => {
 
             <Separator size="4" />
 
-            {localError && (
+            {!canChangePassword && (
+              <Flex direction="column" gap="2">
+                <Text size="5" weight="bold">
+                  {t("profile.changePassword")}
+                </Text>
+                <Text color="gray">{t("profile.passwordManagedByAdmin")}</Text>
+              </Flex>
+            )}
+
+            {canChangePassword && localError && (
               <Text color="red" role="alert">
                 {localError}
               </Text>
             )}
 
-            <form onSubmit={handlePasswordChange}>
-              <Flex direction="column" gap="4">
-                <Text size="5" weight="bold">
-                  {t("profile.changePassword")}
-                </Text>
-                <label>
-                  <Text size="2" weight="medium">{t("profile.currentPassword")}</Text>
-                  <TextField.Root
-                    type="password"
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-                <label>
-                  <Text size="2" weight="medium">{t("profile.newPassword")}</Text>
-                  <TextField.Root
-                    type="password"
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                    autoComplete="new-password"
-                    required
-                  />
-                </label>
-                <LoadingButton
-                  type="submit"
-                  loading={changePasswordMutation.isPending}
-                >
-                  {t("profile.changePassword")}
-                </LoadingButton>
-              </Flex>
-            </form>
+            {canChangePassword && (
+              <form onSubmit={handlePasswordChange}>
+                <Flex direction="column" gap="4">
+                  <Text size="5" weight="bold">
+                    {t("profile.changePassword")}
+                  </Text>
+                  <label>
+                    <Text size="2" weight="medium">{t("profile.currentPassword")}</Text>
+                    <TextField.Root
+                      type="password"
+                      value={currentPassword}
+                      onChange={(event) => setCurrentPassword(event.target.value)}
+                      autoComplete="current-password"
+                      required
+                    />
+                  </label>
+                  <label>
+                    <Text size="2" weight="medium">{t("profile.newPassword")}</Text>
+                    <TextField.Root
+                      type="password"
+                      value={newPassword}
+                      onChange={(event) => setNewPassword(event.target.value)}
+                      autoComplete="new-password"
+                      required
+                    />
+                  </label>
+                  <LoadingButton
+                    type="submit"
+                    loading={changePasswordMutation.isPending}
+                  >
+                    {t("profile.changePassword")}
+                  </LoadingButton>
+                </Flex>
+              </form>
+            )}
           </Flex>
         </Card>
       </Flex>

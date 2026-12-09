@@ -271,7 +271,17 @@ const logout = async (req, res) => {
   });
 };
 
+// D2: an admin sets and resets staff passwords; staff cannot change their own.
 const changePassword = async (req, res, next) => {
+  const roles = req.roles || [];
+  if (roles.includes("staff") && !roles.includes("admin")) {
+    return fail(
+      res,
+      403,
+      "Staff passwords are managed by an administrator",
+      "PASSWORD_MANAGED_BY_ADMIN"
+    );
+  }
   try {
     const user = await changeUserPassword(
       req.userId,

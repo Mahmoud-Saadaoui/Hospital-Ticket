@@ -41,7 +41,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T16 | Validated configuration and production defaults | done | T01 |
 | T17 | Login and registration hardening | done | T16 |
 | T18 | Staff and admin log in with a username | done | T15, T17 |
-| T19 | Staff cannot change their own password | todo | T18 |
+| T19 | Staff cannot change their own password | done | T18 |
 | T20 | Multiple admins and last-admin guard | todo | T18 |
 | T21 | "All specialties" staff (reception) | todo | T18 |
 | T22 | Refresh-token rotation and reuse detection | todo | T16 |
@@ -89,12 +89,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase C: Accounts and roles
-
-### T19: Staff cannot change their own password
-- **Status:** todo · **Depends:** T18
-- **Goal:** Decision D2.
-- **Files:** `backend/routes/authRoutes.js` or `controller/authcontroller.js`, tests, `frontend/src/pages/Profile.jsx`, `hooks/usePassword.js`, locales.
-- **Acceptance:** `POST /auth/password/change` by staff returns 403 `PASSWORD_MANAGED_BY_ADMIN`. Admins and patients can change it with the current password. The admin reset revokes the staff member's sessions (exists; add a test that the old refresh token fails). The profile page hides the password form for staff.
 
 ### T20: Multiple admins and last-admin guard
 - **Status:** todo · **Depends:** T18

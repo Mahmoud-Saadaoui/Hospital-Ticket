@@ -58,7 +58,8 @@
     "changePassword": "تغيير كلمة المرور",
     "currentPassword": "كلمة المرور الحالية",
     "newPassword": "كلمة المرور الجديدة",
-    "saved": "تم تحديث الملف الشخصي."
+    "saved": "تم تحديث الملف الشخصي.",
+    "passwordManagedByAdmin": "كلمة مرورك يديرها المسؤول. تواصل معه لتغييرها."
   },
   "roles": {
     "admin": "مسؤول",
@@ -220,6 +221,7 @@
     "staffNotFound": "الموظف غير موجود.",
     "passwordNotSet": "لا توجد كلمة مرور مضبوطة لهذا الحساب.",
     "currentPasswordInvalid": "كلمة المرور الحالية غير صحيحة.",
+    "passwordManagedByAdmin": "كلمات مرور الموظفين يديرها المسؤول.",
     "sessionExpired": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
     "invalidStatusTransition": "انتقال حالة الموعد هذا غير مسموح.",
     "invalidBarcode": "الباركود غير صالح.",

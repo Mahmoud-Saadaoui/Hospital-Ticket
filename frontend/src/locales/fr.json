@@ -58,7 +58,8 @@
     "changePassword": "Changer le mot de passe",
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe",
-    "saved": "Profil mis à jour."
+    "saved": "Profil mis à jour.",
+    "passwordManagedByAdmin": "Votre mot de passe est géré par un administrateur. Contactez-le pour le modifier."
   },
   "roles": {
     "admin": "Administrateur",
@@ -220,6 +221,7 @@
     "staffNotFound": "Personnel introuvable.",
     "passwordNotSet": "Aucun mot de passe n'est défini pour ce compte.",
     "currentPasswordInvalid": "Le mot de passe actuel est incorrect.",
+    "passwordManagedByAdmin": "Le mot de passe du personnel est géré par un administrateur.",
     "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
     "invalidStatusTransition": "Cette transition de rendez-vous n'est pas autorisée.",
     "invalidBarcode": "Code-barres invalide.",

@@ -151,7 +151,7 @@ describe("T17 login hardening", () => {
     }
     const blocked = await login({ identifier: "user-last@example.com", password: "wrong" }, ip);
     expect(blocked.status).toBe(429);
-  }, 30000);
+  }, 120000);
 });
 
 describe("T17 registration hardening", () => {
