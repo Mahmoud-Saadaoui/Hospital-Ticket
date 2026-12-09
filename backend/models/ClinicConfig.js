@@ -64,6 +64,8 @@ const clinicConfigSchema = new mongoose.Schema(
     },
     // Set once by the setup command; a rerun reports the state and changes nothing.
     setupCompletedAt: { type: Date, default: null },
+    // T32: a slot is offered only if it starts at least this long from now.
+    minBookingLeadMinutes: { type: Number, default: 0, min: 0 },
     // A patient can cancel their own appointment only this many hours before it.
     cancellationCutoffHours: { type: Number, default: 24, min: 0 },
     // The no-show job marks a booked appointment only this long after its start.

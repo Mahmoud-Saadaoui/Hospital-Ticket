@@ -98,6 +98,8 @@ router.delete(
 // Public directory (safe projection). Declared last so "/:id" never shadows
 // the static admin paths above.
 router.get("/", asyncHandler(doctorController.listPublicDoctors));
+// T32: free slots (no patient data), used by every booking path.
+router.get("/:id/availability", validateObjectId, asyncHandler(doctorController.getDoctorAvailability));
 router.get("/:id", validateObjectId, asyncHandler(doctorController.getPublicDoctor));
 
 module.exports = router;

@@ -48,6 +48,7 @@ const buildPagination = (page, limit, total) => ({
 
 const { fail } = require("../utils/apiError");
 const doctorScheduleService = require("../services/doctorScheduleService");
+const availabilityService = require("../services/availabilityService");
 const { ClinicConfigError } = require("../services/clinicConfigService");
 
 const isBlank = (value) =>
@@ -612,7 +613,17 @@ const deleteDoctorAbsence = handleSchedule(async (req) => ({
   }),
 }));
 
+// T32: GET /doctor/:id/availability?from=&to= (public): { days: [{date, slots}] }
+const getDoctorAvailability = handleSchedule(async (req) => ({
+  body: await availabilityService.getDoctorAvailability({
+    doctorId: req.params.id,
+    from: typeof req.query.from === "string" ? req.query.from : undefined,
+    to: typeof req.query.to === "string" ? req.query.to : undefined,
+  }),
+}));
+
 module.exports = {
+  getDoctorAvailability,
   getDoctorSchedule,
   updateDoctorSchedule,
   listDoctorAbsences,

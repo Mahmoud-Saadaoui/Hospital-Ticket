@@ -54,7 +54,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T29 | Admin UI for clinic hours and closures | done | T28 |
 | T30 | Doctor weekly schedule and absences | done | T28 |
 | T31 | Admin UI for doctor schedule and absences | done | T30 |
-| T32 | Availability service and endpoint | todo | T30 |
+| T32 | Availability service and endpoint | done | T30 |
 | T33 | Every booking path enforces availability without double booking | todo | T14, T32 |
 | T34 | Availability-driven booking UI | todo | T33 |
 | T35 | Email verification | todo | T17, T27 |
@@ -93,12 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T32: Availability service and endpoint
-- **Status:** todo · **Depends:** T30
-- **Goal:** One function computes free slots (PLAN §5).
-- **Files:** new `backend/services/availabilityService.js`, `GET /doctor/:id/availability?from=&to=` (max 31 days), tests.
-- **Acceptance:** It respects clinic hours, closures, doctor schedule, absences, duration override, past slots plus lead time, occupied slots (overlap aware), and suspended doctors or inactive specialties. The response is `{days:[{date, slots:[{start (ISO UTC), label (clinic-local HH:mm)}]}]}`. Table-driven tests include a DST timezone.
 
 ### T33: Every booking path enforces availability without double booking
 - **Status:** todo · **Depends:** T14, T32
