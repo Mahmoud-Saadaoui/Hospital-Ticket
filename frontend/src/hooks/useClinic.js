@@ -1,8 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
+  createClinicClosure,
+  deleteClinicClosure,
+  getClinicClosures,
+  getClinicHours,
   getClinicSettings,
   getPublicClinic,
+  updateClinicHours,
   updateClinicSettings,
   uploadClinicLogo,
 } from "../api/clinicApi";
@@ -11,6 +16,8 @@ import { setClinicTimeZone } from "../utils/date";
 
 export const CLINIC_QUERY_KEY = ["clinic", "public"];
 export const CLINIC_SETTINGS_QUERY_KEY = ["clinic", "settings"];
+export const CLINIC_HOURS_QUERY_KEY = ["clinic", "hours"];
+export const CLINIC_CLOSURES_QUERY_KEY = ["clinic", "closures"];
 
 // Public clinic settings. The timezone is applied to utils/date.js before the
 // data reaches any component, so every date renders in the clinic zone (D8).
@@ -66,5 +73,34 @@ const useClinicMutation = (mutationFn) => {
 
 export const useUpdateClinicSettings = () => useClinicMutation(updateClinicSettings);
 export const useUploadClinicLogo = () => useClinicMutation(uploadClinicLogo);
+
+// T29: weekly hours and closures (admin).
+export const useClinicHours = () =>
+  useQuery({
+    queryKey: CLINIC_HOURS_QUERY_KEY,
+    queryFn: getClinicHours,
+  });
+
+export const useClinicClosures = ({ from, to } = {}) =>
+  useQuery({
+    queryKey: [...CLINIC_CLOSURES_QUERY_KEY, from || "", to || ""],
+    queryFn: () => getClinicClosures({ from, to }),
+    placeholderData: (previous) => previous,
+  });
+
+const useScheduleMutation = (mutationFn, queryKey) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+  });
+};
+
+export const useUpdateClinicHours = () =>
+  useScheduleMutation(updateClinicHours, CLINIC_HOURS_QUERY_KEY);
+export const useCreateClinicClosure = () =>
+  useScheduleMutation(createClinicClosure, CLINIC_CLOSURES_QUERY_KEY);
+export const useDeleteClinicClosure = () =>
+  useScheduleMutation(deleteClinicClosure, CLINIC_CLOSURES_QUERY_KEY);
 
 export default useClinic;

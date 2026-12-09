@@ -22,3 +22,30 @@ export const uploadClinicLogo = async (file) => {
   const response = await axiosInstance.post("/clinic/logo", formData);
   return response.data;
 };
+
+// Admin only (T28): weekly hours and closures. Each mutation returns the
+// booked appointments that now fall outside the rules, as `conflicts`.
+export const getClinicHours = async () => {
+  const response = await axiosInstance.get("/clinic/hours");
+  return response.data;
+};
+
+export const updateClinicHours = async (hours) => {
+  const response = await axiosInstance.put("/clinic/hours", hours);
+  return response.data;
+};
+
+export const getClinicClosures = async ({ from, to } = {}) => {
+  const response = await axiosInstance.get("/clinic/closures", { params: { from, to } });
+  return response.data;
+};
+
+export const createClinicClosure = async (closure) => {
+  const response = await axiosInstance.post("/clinic/closures", closure);
+  return response.data;
+};
+
+export const deleteClinicClosure = async (id) => {
+  const response = await axiosInstance.delete(`/clinic/closures/${encodeURIComponent(id)}`);
+  return response.data;
+};

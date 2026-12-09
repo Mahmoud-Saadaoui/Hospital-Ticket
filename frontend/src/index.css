@@ -835,3 +835,70 @@ select:focus-visible {
 .workspace-phone {
   color: var(--color-text-muted);
 }
+
+/* T29: clinic closures calendar. Logical properties only (RTL). */
+[dir="rtl"] .rtl-flip {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
+.closure-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-block-end: var(--space-4);
+}
+
+.closure-calendar__head {
+  text-align: center;
+  font-size: var(--font-size-1);
+  color: var(--gray-11);
+  padding-block: var(--space-1);
+}
+
+.closure-calendar__day {
+  min-block-size: 2.25rem;
+  border: 1px solid var(--gray-a5);
+  border-radius: var(--radius-2);
+  background: var(--color-panel-solid);
+  color: var(--gray-12);
+  font: inherit;
+  cursor: pointer;
+}
+
+.closure-calendar__day.is-today {
+  font-weight: 700;
+}
+
+.closure-calendar__day.is-closure {
+  background: var(--red-a4);
+  border-color: var(--red-a8);
+  color: var(--red-11);
+}
+
+.closure-calendar__day.is-selected {
+  outline: 2px solid var(--accent-9);
+  outline-offset: 1px;
+}
+
+.closure-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.closure-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--gray-a4);
+}
+
+.weekly-hours input[type="time"] {
+  min-inline-size: 7rem;
+}

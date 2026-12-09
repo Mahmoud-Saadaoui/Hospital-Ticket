@@ -51,7 +51,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T26 | Clinic settings API | done | T24 |
 | T27 | Admin settings UI and branding | done | T26 |
 | T28 | Clinic weekly hours and closures | done | T24 |
-| T29 | Admin UI for clinic hours and closures | todo | T28 |
+| T29 | Admin UI for clinic hours and closures | done | T28 |
 | T30 | Doctor weekly schedule and absences | todo | T28 |
 | T31 | Admin UI for doctor schedule and absences | todo | T30 |
 | T32 | Availability service and endpoint | todo | T30 |
@@ -93,11 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T29: Admin UI for clinic hours and closures
-- **Status:** todo · **Depends:** T28
-- **Files:** `frontend/src/pages/admin/AdminHoursPage.jsx`, `components/schedule/*`, `api/clinicApi.js`, `hooks/useClinic.js`, locales.
-- **Acceptance:** A weekly grid has one row per weekday (closed toggle, open and close times) and a closure calendar with add and remove. Conflicts are listed after saving. The page works in RTL.
 
 ### T30: Doctor weekly schedule and absences
 - **Status:** todo · **Depends:** T28
