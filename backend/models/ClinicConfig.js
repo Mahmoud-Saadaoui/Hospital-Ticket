@@ -38,6 +38,19 @@ const clinicConfigSchema = new mongoose.Schema(
       type: Number,
       default: CLINIC_SLOT_DURATION_MINUTES,
     },
+    // Written by the setup command (T25); edited in the admin settings (T26/T27).
+    name: {
+      fr: { type: String, trim: true, default: "" },
+      en: { type: String, trim: true, default: "" },
+      ar: { type: String, trim: true, default: "" },
+    },
+    defaultLanguage: {
+      type: String,
+      enum: ["fr", "en", "ar"],
+      default: "fr",
+    },
+    // Set once by the setup command; a rerun reports the state and changes nothing.
+    setupCompletedAt: { type: Date, default: null },
     // A patient can cancel their own appointment only this many hours before it.
     cancellationCutoffHours: { type: Number, default: 24, min: 0 },
     // The no-show job marks a booked appointment only this long after its start.

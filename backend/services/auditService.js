@@ -26,6 +26,7 @@ const AUDIT_ACTIONS = [
   "specialty.delete",
   "clinic.specialty_mode",
   "clinic.timezone",
+  "clinic.setup",
 ];
 
 // Defence in depth: callers pass field names and flags, but a key that looks

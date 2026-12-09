@@ -454,7 +454,8 @@
       "specialty_update": "Specialty updated",
       "specialty_delete": "Specialty deleted",
       "clinic_specialty_mode": "Specialty mode changed",
-      "clinic_timezone": "Clinic timezone changed"
+      "clinic_timezone": "Clinic timezone changed",
+      "clinic_setup": "Initial clinic setup"
     },
     "targets": {
       "User": "Account",

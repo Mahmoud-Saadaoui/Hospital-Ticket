@@ -47,7 +47,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T22 | Refresh-token rotation and reuse detection | done | T16 |
 | T23 | Admin audit log | done | T20 |
 | T24 | Install-time timezone and public clinic endpoint | done | T16 |
-| T25 | Setup command | todo | T20, T24 |
+| T25 | Setup command | done | T20, T24 |
 | T26 | Clinic settings API | todo | T24 |
 | T27 | Admin settings UI and branding | todo | T26 |
 | T28 | Clinic weekly hours and closures | todo | T24 |
@@ -91,12 +91,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase C: Accounts and roles
 
 ## Phase D: Clinic configuration
-
-### T25: Setup command
-- **Status:** todo · **Depends:** T20, T24
-- **Goal:** Onboard a new installation without editing the DB.
-- **Files:** new `backend/scripts/setup.js`, `package.json` script `setup`, tests.
-- **Acceptance:** `npm run setup -- --timezone --language --mode --clinic-name --admin-username --admin-name` prompts for the password (or reads `SETUP_ADMIN_PASSWORD`). It creates the ClinicConfig and the first admin. It is idempotent: rerunning does not duplicate the admin and reports the existing state. It sets `setupCompletedAt`.
 
 ### T26: Clinic settings API
 - **Status:** todo · **Depends:** T24

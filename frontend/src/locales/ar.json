@@ -454,7 +454,8 @@
       "specialty_update": "تعديل تخصص",
       "specialty_delete": "حذف تخصص",
       "clinic_specialty_mode": "تغيير وضع التخصصات",
-      "clinic_timezone": "تغيير المنطقة الزمنية للعيادة"
+      "clinic_timezone": "تغيير المنطقة الزمنية للعيادة",
+      "clinic_setup": "إعداد العيادة الأولي"
     },
     "targets": {
       "User": "حساب",
