@@ -279,7 +279,8 @@
     "update": "Edit doctor",
     "delete": "Delete doctor",
     "suspend": "Suspend",
-    "reactivate": "Reactivate"
+    "reactivate": "Reactivate",
+    "schedule": "Schedule"
   },
   "appointment": {
     "date": "Appointment date",
@@ -545,7 +546,46 @@
     "reason": {
       "closure": "Closure day",
       "closed_day": "Clinic closed that weekday",
-      "outside_hours": "Outside opening hours"
+      "outside_hours": "Outside opening hours",
+      "absence": "Doctor absent",
+      "outside_schedule": "Outside the doctor's schedule"
     }
+  },
+  "doctorSchedule": {
+    "title": "Doctor schedule",
+    "titleFor": "Schedule: {{name}}",
+    "back": "Back to doctors",
+    "description": "Weekly working hours and absences for this doctor. Booked appointments are never moved or cancelled automatically.",
+    "weeklyTitle": "Weekly schedule",
+    "weeklyHint": "Add one or more intervals per day. Each interval must fit within the clinic hours of that day.",
+    "clinicHours": "Clinic: {{open}}–{{close}}",
+    "clinicClosed": "Clinic closed",
+    "notWorking": "Not working",
+    "addInterval": "Add interval",
+    "addIntervalFor": "Add an interval on {{day}}",
+    "removeInterval": "Remove",
+    "removeIntervalFor": "Remove interval {{n}} on {{day}}",
+    "startFor": "{{day}} interval {{n}} start",
+    "endFor": "{{day}} interval {{n}} end",
+    "invalidTime": "Enter a time as HH:mm.",
+    "startBeforeEnd": "The start time must be before the end time.",
+    "slotDuration": "Slot duration",
+    "clinicDefault": "Clinic default",
+    "clinicDefaultDuration": "Clinic default ({{duration}})",
+    "saved": "Schedule saved.",
+    "absencesTitle": "Absences",
+    "absencesHint": "Dates are inclusive. The doctor takes no appointment on these days.",
+    "absenceStart": "From",
+    "absenceEnd": "To",
+    "absenceReason": "Reason (optional)",
+    "absenceReasonPlaceholder": "Leave, training…",
+    "addAbsence": "Add absence",
+    "upcomingAbsences": "Current and upcoming absences",
+    "noAbsences": "No upcoming absence.",
+    "absenceRange": "{{start}} to {{end}}",
+    "removeAbsence": "Remove the absence {{range}}",
+    "invalidDate": "Enter valid dates.",
+    "endBeforeStart": "The end date must be on or after the start date.",
+    "conflictsHint": "These booked appointments of this doctor now fall outside the schedule or on an absence. They were not moved or cancelled."
   }
 }

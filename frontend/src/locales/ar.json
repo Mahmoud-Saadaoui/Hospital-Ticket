@@ -279,7 +279,8 @@
     "update": "تعديل الطبيب",
     "delete": "حذف الطبيب",
     "suspend": "إيقاف",
-    "reactivate": "إعادة التفعيل"
+    "reactivate": "إعادة التفعيل",
+    "schedule": "المواعيد"
   },
   "appointment": {
     "date": "تاريخ الموعد",
@@ -545,7 +546,46 @@
     "reason": {
       "closure": "يوم إغلاق",
       "closed_day": "العيادة مغلقة في هذا اليوم من الأسبوع",
-      "outside_hours": "خارج ساعات العمل"
+      "outside_hours": "خارج ساعات العمل",
+      "absence": "الطبيب غائب",
+      "outside_schedule": "خارج مواعيد عمل الطبيب"
     }
+  },
+  "doctorSchedule": {
+    "title": "مواعيد عمل الطبيب",
+    "titleFor": "مواعيد العمل: {{name}}",
+    "back": "العودة إلى الأطباء",
+    "description": "ساعات العمل الأسبوعية وفترات غياب هذا الطبيب. لا تُنقل المواعيد المحجوزة ولا تُلغى تلقائياً أبداً.",
+    "weeklyTitle": "الجدول الأسبوعي",
+    "weeklyHint": "أضف فترة أو أكثر لكل يوم. يجب أن تقع كل فترة ضمن ساعات عمل العيادة في ذلك اليوم.",
+    "clinicHours": "العيادة: {{open}}–{{close}}",
+    "clinicClosed": "العيادة مغلقة",
+    "notWorking": "لا يعمل",
+    "addInterval": "إضافة فترة",
+    "addIntervalFor": "إضافة فترة يوم {{day}}",
+    "removeInterval": "إزالة",
+    "removeIntervalFor": "إزالة الفترة {{n}} يوم {{day}}",
+    "startFor": "بداية الفترة {{n}} يوم {{day}}",
+    "endFor": "نهاية الفترة {{n}} يوم {{day}}",
+    "invalidTime": "أدخل الوقت بصيغة HH:mm.",
+    "startBeforeEnd": "يجب أن يكون وقت البداية قبل وقت النهاية.",
+    "slotDuration": "مدة الموعد",
+    "clinicDefault": "القيمة الافتراضية للعيادة",
+    "clinicDefaultDuration": "القيمة الافتراضية للعيادة ({{duration}})",
+    "saved": "تم حفظ المواعيد.",
+    "absencesTitle": "فترات الغياب",
+    "absencesHint": "التواريخ شاملة. لا يستقبل الطبيب أي موعد في هذه الأيام.",
+    "absenceStart": "من",
+    "absenceEnd": "إلى",
+    "absenceReason": "السبب (اختياري)",
+    "absenceReasonPlaceholder": "إجازة، تدريب…",
+    "addAbsence": "إضافة غياب",
+    "upcomingAbsences": "فترات الغياب الحالية والقادمة",
+    "noAbsences": "لا يوجد غياب قادم.",
+    "absenceRange": "من {{start}} إلى {{end}}",
+    "removeAbsence": "حذف الغياب {{range}}",
+    "invalidDate": "أدخل تواريخ صحيحة.",
+    "endBeforeStart": "يجب أن يكون تاريخ النهاية في تاريخ البداية أو بعده.",
+    "conflictsHint": "هذه المواعيد المحجوزة لهذا الطبيب أصبحت خارج مواعيد عمله أو خلال فترة غياب. لم يتم نقلها ولا إلغاؤها."
   }
 }

@@ -53,7 +53,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T28 | Clinic weekly hours and closures | done | T24 |
 | T29 | Admin UI for clinic hours and closures | done | T28 |
 | T30 | Doctor weekly schedule and absences | done | T28 |
-| T31 | Admin UI for doctor schedule and absences | todo | T30 |
+| T31 | Admin UI for doctor schedule and absences | done | T30 |
 | T32 | Availability service and endpoint | todo | T30 |
 | T33 | Every booking path enforces availability without double booking | todo | T14, T32 |
 | T34 | Availability-driven booking UI | todo | T33 |
@@ -93,11 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T31: Admin UI for doctor schedule and absences
-- **Status:** todo · **Depends:** T30
-- **Files:** `frontend/src/pages/admin/AdminDoctorSchedulePage.jsx`, `components/schedule/*`, `AdminDoctorsPage.jsx` (link), `api/doctorsApi.js`, `hooks/useDoctors.js`, locales.
-- **Acceptance:** A per-weekday interval editor (add or remove interval), an optional slot-duration override, an absence list with add and remove, and conflicts shown after saving. The page works in RTL.
 
 ### T32: Availability service and endpoint
 - **Status:** todo · **Depends:** T30

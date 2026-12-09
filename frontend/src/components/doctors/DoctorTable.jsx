@@ -88,6 +88,12 @@ function DoctorTable({ doctors, onEdit, onDelete, onSuspend, onReactivate, isDel
                     >
                       {t("doctor.patients")}
                     </Link>
+                    <Link
+                      className="admin-button admin-button--small admin-button--muted"
+                      to={`/admin/doctors/${doctorId}/schedule`}
+                    >
+                      {t("doctor.schedule")}
+                    </Link>
                   </div>
                 </td>
               </tr>

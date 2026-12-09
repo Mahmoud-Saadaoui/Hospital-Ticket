@@ -279,7 +279,8 @@
     "update": "Modifier le médecin",
     "delete": "Supprimer le médecin",
     "suspend": "Suspendre",
-    "reactivate": "Réactiver"
+    "reactivate": "Réactiver",
+    "schedule": "Horaires"
   },
   "appointment": {
     "date": "Date du rendez-vous",
@@ -545,7 +546,46 @@
     "reason": {
       "closure": "Jour de fermeture",
       "closed_day": "Clinique fermée ce jour de la semaine",
-      "outside_hours": "Hors des horaires d'ouverture"
+      "outside_hours": "Hors des horaires d'ouverture",
+      "absence": "Médecin absent",
+      "outside_schedule": "Hors des horaires du médecin"
     }
+  },
+  "doctorSchedule": {
+    "title": "Horaires du médecin",
+    "titleFor": "Horaires : {{name}}",
+    "back": "Retour aux médecins",
+    "description": "Horaires de travail hebdomadaires et absences de ce médecin. Les rendez-vous réservés ne sont jamais déplacés ni annulés automatiquement.",
+    "weeklyTitle": "Horaires hebdomadaires",
+    "weeklyHint": "Ajoutez un ou plusieurs créneaux par jour. Chaque créneau doit être compris dans les horaires de la clinique ce jour-là.",
+    "clinicHours": "Clinique : {{open}}–{{close}}",
+    "clinicClosed": "Clinique fermée",
+    "notWorking": "Ne travaille pas",
+    "addInterval": "Ajouter un créneau",
+    "addIntervalFor": "Ajouter un créneau le {{day}}",
+    "removeInterval": "Retirer",
+    "removeIntervalFor": "Retirer le créneau {{n}} du {{day}}",
+    "startFor": "{{day}} créneau {{n}} début",
+    "endFor": "{{day}} créneau {{n}} fin",
+    "invalidTime": "Saisissez une heure au format HH:mm.",
+    "startBeforeEnd": "L'heure de début doit précéder l'heure de fin.",
+    "slotDuration": "Durée d'un créneau",
+    "clinicDefault": "Valeur de la clinique",
+    "clinicDefaultDuration": "Valeur de la clinique ({{duration}})",
+    "saved": "Horaires enregistrés.",
+    "absencesTitle": "Absences",
+    "absencesHint": "Les dates sont incluses. Le médecin ne prend aucun rendez-vous ces jours-là.",
+    "absenceStart": "Du",
+    "absenceEnd": "Au",
+    "absenceReason": "Motif (facultatif)",
+    "absenceReasonPlaceholder": "Congé, formation…",
+    "addAbsence": "Ajouter une absence",
+    "upcomingAbsences": "Absences en cours et à venir",
+    "noAbsences": "Aucune absence à venir.",
+    "absenceRange": "du {{start}} au {{end}}",
+    "removeAbsence": "Supprimer l'absence {{range}}",
+    "invalidDate": "Saisissez des dates valides.",
+    "endBeforeStart": "La date de fin doit être égale ou postérieure à la date de début.",
+    "conflictsHint": "Ces rendez-vous réservés de ce médecin tombent désormais hors de ses horaires ou pendant une absence. Ils n'ont été ni déplacés ni annulés."
   }
 }

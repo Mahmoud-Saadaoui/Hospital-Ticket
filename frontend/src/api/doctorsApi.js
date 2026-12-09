@@ -85,3 +85,40 @@ export const uploadDoctorImage = async (doctorId, file) => {
 
   return response.data;
 };
+
+// Admin only (T30): weekly schedule and absences. Each mutation returns the
+// doctor's booked appointments that now fall outside the rules, as `conflicts`.
+export const getDoctorSchedule = async (doctorId) => {
+  const response = await axiosInstance.get(`/doctor/${encodeURIComponent(doctorId)}/schedule`);
+  return response.data;
+};
+
+export const updateDoctorSchedule = async (doctorId, schedule) => {
+  const response = await axiosInstance.put(
+    `/doctor/${encodeURIComponent(doctorId)}/schedule`,
+    schedule
+  );
+  return response.data;
+};
+
+export const getDoctorAbsences = async (doctorId, { from, to } = {}) => {
+  const response = await axiosInstance.get(`/doctor/${encodeURIComponent(doctorId)}/absences`, {
+    params: { from: from || undefined, to: to || undefined },
+  });
+  return response.data;
+};
+
+export const createDoctorAbsence = async (doctorId, absence) => {
+  const response = await axiosInstance.post(
+    `/doctor/${encodeURIComponent(doctorId)}/absences`,
+    absence
+  );
+  return response.data;
+};
+
+export const deleteDoctorAbsence = async (doctorId, absenceId) => {
+  const response = await axiosInstance.delete(
+    `/doctor/${encodeURIComponent(doctorId)}/absences/${encodeURIComponent(absenceId)}`
+  );
+  return response.data;
+};

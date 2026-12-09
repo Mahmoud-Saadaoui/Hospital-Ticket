@@ -4,9 +4,10 @@ import AppointmentStatusBadge from "../appointments/AppointmentStatusBadge";
 import { formatDateTime } from "../../utils/date";
 import { getUiLanguage } from "./scheduleUtils";
 
-// Booked appointments that the saved hours or closures no longer allow.
+// Booked appointments that the saved hours, closures, doctor schedule or
+// absences no longer allow.
 // `conflicts` is null until something is saved. Nothing is moved or cancelled.
-const ScheduleConflicts = ({ conflicts }) => {
+const ScheduleConflicts = ({ conflicts, hint }) => {
   const { t, i18n } = useTranslation();
   if (!conflicts) return null;
   const language = getUiLanguage(i18n);
@@ -25,7 +26,7 @@ const ScheduleConflicts = ({ conflicts }) => {
         {t("clinicHours.conflictsTitle", { count: conflicts.length })}
       </Heading>
       <Text as="p" size="2" color="gray" mb="3">
-        {t("clinicHours.conflictsHint")}
+        {hint || t("clinicHours.conflictsHint")}
       </Text>
       <Table.Root variant="surface">
         <Table.Header>

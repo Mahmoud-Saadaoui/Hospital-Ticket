@@ -899,6 +899,30 @@ select:focus-visible {
   border-block-end: 1px solid var(--gray-a4);
 }
 
+.doctor-schedule {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doctor-schedule__day {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--gray-a4);
+}
+
+.doctor-schedule__day input[type="time"] {
+  min-inline-size: 7rem;
+}
+
+@media (max-width: 640px) {
+  .doctor-schedule__day {
+    grid-template-columns: 1fr;
+  }
+}
+
 .weekly-hours input[type="time"] {
   min-inline-size: 7rem;
 }
