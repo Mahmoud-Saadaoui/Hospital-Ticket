@@ -5,7 +5,7 @@ The project plan is in `docs/PLAN.md` and the work queue in `docs/TASKS.md`.
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 22 (20.19 at least, required by the MongoDB driver)
 - MongoDB running as a **replica set** (bookings and status changes use transactions)
 
 ## Run
