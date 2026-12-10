@@ -1,20 +1,17 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button, Callout, Dialog, Flex, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { useCompleteAppointment } from "../../hooks/useAppointments";
+import { isSlotConflict, useRefreshAvailability } from "../../hooks/useAvailability";
 import { useDoctorsBySpecialty } from "../../hooks/useDoctors";
 import { usePrintAppointment } from "../../hooks/usePrint";
 import { useResendTicket } from "../../hooks/useTicket";
 import { getApiErrorMessage } from "../../utils/apiError";
-// Until T34 delivers availability, slots come from the local generator.
-import { getAppointmentSlots } from "../../utils/appointmentSlots";
-import { formatDateTime, getClinicDateKey } from "../../utils/date";
+import { formatDateTime } from "../../utils/date";
+import SlotPicker from "../appointments/SlotPicker";
 import PrintableTicket from "./PrintableTicket";
 
 const DOCTOR_OPTIONS_LIMIT = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const tomorrow = () => getClinicDateKey(new Date(Date.now() + DAY_MS));
 
 /**
  * Completes a checked-in visit, optionally booking a follow-up in the same call.
@@ -25,7 +22,6 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
   const { t, i18n } = useTranslation();
   const [withFollowUp, setWithFollowUp] = useState(false);
   const [doctorId, setDoctorId] = useState("");
-  const [date, setDate] = useState(tomorrow);
   const [slot, setSlot] = useState("");
   const [followUp, setFollowUp] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -34,6 +30,7 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
   const completeMutation = useCompleteAppointment();
   const printMutation = usePrintAppointment();
   const resendMutation = useResendTicket();
+  const refreshAvailability = useRefreshAvailability();
   const doctorsQuery = useDoctorsBySpecialty(
     appointment?.specialtyId || null,
     1,
@@ -43,10 +40,6 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
     (doctor) => doctor.status !== "suspended"
   );
   const selectedDoctorId = doctorId || appointment?.doctorId || "";
-  const slots = useMemo(
-    () => (date ? getAppointmentSlots(date, new Date(), i18n.language) : []),
-    [date, i18n.language]
-  );
 
   const errorText = (error) => getApiErrorMessage(error, t("common.error"), t);
 
@@ -68,8 +61,12 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
       } else {
         close();
       }
-    } catch {
+    } catch (error) {
       // The error is shown from completeMutation.error.
+      if (withFollowUp && isSlotConflict(error)) {
+        setSlot("");
+        refreshAvailability(selectedDoctorId);
+      }
     }
   };
 
@@ -157,7 +154,10 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
                   <select
                     value={selectedDoctorId}
                     required
-                    onChange={(event) => setDoctorId(event.target.value)}
+                    onChange={(event) => {
+                      setDoctorId(event.target.value);
+                      setSlot("");
+                    }}
                   >
                     <option value="">{t("walkIn.chooseDoctor")}</option>
                     {doctors.map((doctor) => (
@@ -167,39 +167,11 @@ function CompleteDialog({ appointment, onClose, onCompleted }) {
                     ))}
                   </select>
                 </Text>
-                <Text as="label" size="2" className="form-field">
-                  {t("appointment.date")}
-                  <input
-                    type="date"
-                    value={date}
-                    min={getClinicDateKey(new Date())}
-                    required
-                    onChange={(event) => {
-                      setDate(event.target.value);
-                      setSlot("");
-                    }}
-                  />
-                </Text>
-                <Flex direction="column" gap="2" role="group" aria-label={t("appointment.time")}>
-                  <Text size="2">{t("appointment.time")}</Text>
-                  <div className="responsive-grid">
-                    {slots.map((item) => (
-                      <Button
-                        key={item.value}
-                        type="button"
-                        size="1"
-                        variant={slot === item.value ? "solid" : "soft"}
-                        aria-pressed={slot === item.value}
-                        onClick={() => setSlot(item.value)}
-                      >
-                        {item.label}
-                      </Button>
-                    ))}
-                  </div>
-                  {slots.length === 0 && (
-                    <Text size="2" color="gray">{t("appointment.invalidTime")}</Text>
-                  )}
-                </Flex>
+                <SlotPicker
+                  doctorId={selectedDoctorId}
+                  value={slot}
+                  onChange={setSlot}
+                />
               </Flex>
             )}
 

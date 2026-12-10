@@ -292,7 +292,6 @@
     "cancel": "Annuler le rendez-vous",
     "cancelConfirm": "Voulez-vous vraiment annuler ce rendez-vous ?",
     "noAppointments": "Vous n'avez aucun rendez-vous.",
-    "invalidTime": "Choisissez un créneau entre 08:00 et 15:30.",
     "alreadyBooked": "Vous avez déjà un ticket pour ce médecin.",
     "booked": "Ce créneau est déjà réservé.",
     "resendTicket": "Renvoyer le ticket",
@@ -586,5 +585,13 @@
     "invalidDate": "Saisissez des dates valides.",
     "endBeforeStart": "La date de fin doit être égale ou postérieure à la date de début.",
     "conflictsHint": "Ces rendez-vous réservés de ce médecin tombent désormais hors de ses horaires ou pendant une absence. Ils n'ont été ni déplacés ni annulés."
+  },
+  "availability": {
+    "chooseDoctorFirst": "Choisissez un médecin pour voir les créneaux libres.",
+    "loading": "Chargement des créneaux libres…",
+    "noDays": "Aucun créneau libre sur ces dates. Essayez les dates suivantes.",
+    "previous": "Dates précédentes",
+    "next": "Dates suivantes",
+    "range": "{{from}} – {{to}}"
   }
 }

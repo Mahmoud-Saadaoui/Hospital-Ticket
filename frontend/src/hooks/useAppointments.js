@@ -31,6 +31,7 @@ export const useCreateAppointment = () => {
     mutationFn: createAppointment,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["availability"] });
     },
   });
 };
@@ -42,6 +43,7 @@ export const useCancelAppointment = () => {
     mutationFn: cancelAppointment,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["availability"] });
     },
   });
 };
@@ -53,6 +55,7 @@ export const useCompleteAppointment = () => {
     mutationFn: completeAppointment,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["availability"] });
     },
   });
 };

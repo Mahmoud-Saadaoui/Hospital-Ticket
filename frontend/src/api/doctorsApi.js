@@ -122,3 +122,14 @@ export const deleteDoctorAbsence = async (doctorId, absenceId) => {
   );
   return response.data;
 };
+
+// T34: a doctor's free slots (public, no patient data). `from` and `to` are
+// clinic-local "YYYY-MM-DD" keys, at most 31 days apart.
+// Returns { data: { days: [{ date, slots: [{ start, label }] }] } }.
+export const getDoctorAvailability = async (doctorId, { from, to }) => {
+  const response = await axiosInstance.get(
+    `/doctor/${encodeURIComponent(doctorId)}/availability`,
+    { skipAuth: true, params: { from, to } }
+  );
+  return response.data;
+};

@@ -13,7 +13,6 @@ import {
   getClinicTimeZone,
   setClinicTimeZone,
 } from "../utils/date";
-import { getAppointmentSlots } from "../utils/appointmentSlots";
 
 const mocks = vi.hoisted(() => ({ getPublicClinic: vi.fn() }));
 vi.mock("../api/clinicApi", () => ({ getPublicClinic: mocks.getPublicClinic }));
@@ -56,10 +55,6 @@ describe("T24 clinic timezone on the frontend", () => {
   it("builds slots in clinic local time across DST", () => {
     expect(clinicLocalToUtc("2030-03-09", 9, 0).toISOString()).toBe("2030-03-09T14:00:00.000Z");
     expect(clinicLocalToUtc("2030-03-11", 9, 0).toISOString()).toBe("2030-03-11T13:00:00.000Z");
-    const slots = getAppointmentSlots("2030-03-11", new Date("2030-01-01T00:00:00.000Z"), "en-GB");
-    expect(slots).toHaveLength(16);
-    expect(slots[0]).toMatchObject({ value: "2030-03-11T12:00:00.000Z", label: "08:00" });
-    expect(slots.at(-1).label).toBe("15:30");
   });
 
   it("ClinicGate applies the timezone from GET /clinic/public before rendering", async () => {

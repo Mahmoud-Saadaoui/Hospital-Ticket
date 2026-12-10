@@ -32,8 +32,13 @@ vi.mock("../hooks/useTicket", () => ({
     data: appointmentId === "a1" ? { qr: QR, code128: CODE128 }[format] : undefined,
   }),
 }));
-vi.mock("../utils/appointmentSlots", () => ({
-  getAppointmentSlots: () => [{ value: "2099-01-02T08:00:00.000Z", label: "08:00" }],
+vi.mock("../hooks/useAvailability", () => ({
+  useAvailability: () => ({
+    isSuccess: true,
+    data: { data: { days: [{ date: "2099-01-02", slots: [{ start: "2099-01-02T08:00:00.000Z", label: "08:00" }] }] } },
+  }),
+  useRefreshAvailability: () => vi.fn(),
+  isSlotConflict: () => false,
 }));
 
 const { default: AppointmentBookingForm } = await import("../components/appointments/AppointmentBookingForm");

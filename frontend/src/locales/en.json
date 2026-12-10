@@ -292,7 +292,6 @@
     "cancel": "Cancel appointment",
     "cancelConfirm": "Are you sure you want to cancel this appointment?",
     "noAppointments": "You have no appointments.",
-    "invalidTime": "Choose a slot between 08:00 and 15:30.",
     "alreadyBooked": "You already have a ticket for this doctor.",
     "booked": "This slot is already booked.",
     "resendTicket": "Resend ticket",
@@ -586,5 +585,13 @@
     "invalidDate": "Enter valid dates.",
     "endBeforeStart": "The end date must be on or after the start date.",
     "conflictsHint": "These booked appointments of this doctor now fall outside the schedule or on an absence. They were not moved or cancelled."
+  },
+  "availability": {
+    "chooseDoctorFirst": "Choose a doctor to see free slots.",
+    "loading": "Loading free slots…",
+    "noDays": "No free slots in these dates. Try the next dates.",
+    "previous": "Previous dates",
+    "next": "Next dates",
+    "range": "{{from}} – {{to}}"
   }
 }

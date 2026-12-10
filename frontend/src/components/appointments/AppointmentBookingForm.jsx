@@ -1,38 +1,22 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button, Card, Flex, Text } from "@radix-ui/themes";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
 import { useCreateAppointment } from "../../hooks/useAppointments";
-import { getAppointmentSlots } from "../../utils/appointmentSlots";
-import { getClinicDateKey } from "../../utils/date";
+import { isSlotConflict, useRefreshAvailability } from "../../hooks/useAvailability";
 import { getApiErrorMessage } from "../../utils/apiError";
 import LoadingButton from "../common/LoadingButton";
 import AppointmentTicket from "./AppointmentTicket";
-
-const getTodayValue = () => {
-  return getClinicDateKey(new Date());
-};
+import SlotPicker from "./SlotPicker";
 
 const AppointmentBookingForm = ({ doctorId }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const createAppointment = useCreateAppointment();
-  const [date, setDate] = useState(getTodayValue);
+  const refreshAvailability = useRefreshAvailability();
   const [selectedSlot, setSelectedSlot] = useState("");
   const [successAppointment, setSuccessAppointment] = useState(null);
-
-  const slots = useMemo(() => {
-    if (!date) {
-      return [];
-    }
-
-    return getAppointmentSlots(
-      date,
-      new Date(),
-      i18n.language
-    );
-  }, [date, i18n.language]);
 
   if (!isAuthenticated) {
     return (
@@ -68,8 +52,12 @@ const AppointmentBookingForm = ({ doctorId }) => {
       });
       setSuccessAppointment(response?.data?.appointment ?? null);
       setSelectedSlot("");
-    } catch {
+    } catch (error) {
       // The mutation error is rendered below without exposing technical details.
+      if (isSlotConflict(error)) {
+        setSelectedSlot("");
+        refreshAvailability(doctorId);
+      }
     }
   };
 
@@ -87,50 +75,14 @@ const AppointmentBookingForm = ({ doctorId }) => {
 
         <form onSubmit={handleSubmit}>
           <Flex direction="column" gap="4">
-            <label style={{ display: "grid", gap: "0.5rem" }}>
-              <Text size="2" weight="medium">
-                {t("appointment.date")}
-              </Text>
-              <input
-                type="date"
-                value={date}
-                min={getTodayValue()}
-                onChange={(event) => {
-                  setDate(event.target.value);
-                  setSelectedSlot("");
-                }}
-                required
-                style={{
-                  minHeight: "2.5rem",
-                  paddingInline: "0.75rem",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: "0.5rem",
-                  backgroundColor: "var(--color-surface)",
-                  color: "var(--color-text)",
-                }}
-              />
-            </label>
-
-            <Flex direction="column" gap="2">
-              <Text size="2" weight="medium">
-                {t("appointment.time")}
-              </Text>
-              <div className="responsive-grid">
-                {slots.map((slot) => (
-                  <Button
-                    key={slot.value}
-                    type="button"
-                    variant={selectedSlot === slot.value ? "solid" : "soft"}
-                    onClick={() => setSelectedSlot(slot.value)}
-                  >
-                    {slot.label}
-                  </Button>
-                ))}
-              </div>
-              {slots.length === 0 && (
-                <Text color="gray">{t("appointment.invalidTime")}</Text>
-              )}
-            </Flex>
+            <SlotPicker
+              doctorId={doctorId}
+              value={selectedSlot}
+              onChange={(slot) => {
+                setSelectedSlot(slot);
+                if (slot) createAppointment.reset?.();
+              }}
+            />
 
             {createAppointment.isError && (
               <Text color="red" role="alert">

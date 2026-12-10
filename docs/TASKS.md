@@ -56,7 +56,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T31 | Admin UI for doctor schedule and absences | done | T30 |
 | T32 | Availability service and endpoint | done | T30 |
 | T33 | Every booking path enforces availability without double booking | done | T14, T32 |
-| T34 | Availability-driven booking UI | todo | T33 |
+| T34 | Availability-driven booking UI | done | T33 |
 | T35 | Email verification | todo | T17, T27 |
 | T36 | Forgot and reset password (patients and admins) | todo | T35 |
 | T37 | Google login | todo | T35 |
@@ -93,11 +93,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ## Phase D: Clinic configuration
 
 ## Phase E: Schedules and availability (D7)
-
-### T34: Availability-driven booking UI
-- **Status:** todo · **Depends:** T33
-- **Files:** `frontend/src/components/appointments/AppointmentBookingForm.jsx`, walk-in page, complete dialog (T09), `api/doctorsApi.js`, new `hooks/useAvailability.js`, delete the local slot generator `utils/appointmentSlots.js`, locales.
-- **Acceptance:** Only days with free slots can be selected and only free slots are shown. On `SLOT_BOOKED` or `SLOT_NOT_AVAILABLE` the availability refreshes and a translated message appears. The same component serves patient, walk-in, and follow-up bookings.
 
 ---
 

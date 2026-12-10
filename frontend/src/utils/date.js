@@ -151,3 +151,11 @@ export const getClinicDateKey = (value, timeZone = clinicTimeZone) => {
     "0"
   )}-${String(parts.day).padStart(2, "0")}`;
 };
+
+// Adds whole days to a clinic-local "YYYY-MM-DD" key (calendar arithmetic, no timezone).
+export const addDaysToDateKey = (dateKey, days) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
+  if (!match) return null;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
+  return date.toISOString().slice(0, 10);
+};

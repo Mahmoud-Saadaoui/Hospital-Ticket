@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   resolve: vi.fn(),
   completeState: { isError: false, error: null },
   doctorsFor: vi.fn(),
+  availabilityFor: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("../hooks/useWorkspace", () => ({
@@ -80,6 +82,27 @@ vi.mock("../hooks/useAppointments", () => ({
     ...mocks.completeState,
   }),
 }));
+vi.mock("../hooks/useAvailability", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useAvailability: (doctorId, range) => {
+      mocks.availabilityFor(doctorId, range);
+      return {
+        isSuccess: true,
+        data: {
+          data: {
+            days: [
+              { date: "2099-01-01", slots: [] },
+              { date: "2099-01-02", slots: [{ start: "2099-01-02T07:00:00.000Z", label: "08:00" }] },
+            ],
+          },
+        },
+      };
+    },
+    useRefreshAvailability: () => mocks.refresh,
+  };
+});
 vi.mock("../hooks/usePrint", () => ({ usePrintAppointment: () => ({ mutateAsync: mocks.print }) }));
 vi.mock("../hooks/useTicket", () => ({ useResendTicket: () => ({ mutateAsync: mocks.resend }) }));
 
@@ -148,8 +171,10 @@ describe("T09 complete and follow-up dialog", () => {
     const doctor = within(dialog).getByLabelText(en.workspace.doctor);
     expect(doctor).toHaveValue("d1");
     fireEvent.change(doctor, { target: { value: "d2" } });
-    fireEvent.change(within(dialog).getByLabelText(en.appointment.date), { target: { value: "2099-01-02" } });
+    expect(mocks.availabilityFor).toHaveBeenLastCalledWith("d2", expect.objectContaining({ from: expect.any(String) }));
     expect(submit).toBeDisabled();
+    const days = within(within(dialog).getByRole("group", { name: en.appointment.date })).getAllByRole("button");
+    expect(days).toHaveLength(1);
     const slots = within(within(dialog).getByRole("group", { name: en.appointment.time })).getAllByRole("button");
     fireEvent.click(slots[0]);
     fireEvent.click(submit);
@@ -166,6 +191,20 @@ describe("T09 complete and follow-up dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: en.workspace.resend }));
     await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith("f1"));
     expect(await screen.findByText(en.workspace.resent)).toBeInTheDocument();
+  });
+
+  it("clears the slot and refreshes availability when the follow-up slot was just taken", async () => {
+    const taken = { response: { status: 409, data: { status: "fail", data: { code: "FOLLOW_UP_SLOT_BOOKED" } } } };
+    mocks.complete.mockRejectedValue(taken);
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByLabelText(en.complete.bookFollowUp));
+    const slot = within(within(dialog).getByRole("group", { name: en.appointment.time })).getByRole("button");
+    fireEvent.click(slot);
+    expect(slot).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: en.complete.submit }));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith("d1"));
+    expect(slot).toHaveAttribute("aria-pressed", "false");
+    expect(within(dialog).getByRole("button", { name: en.complete.submit })).toBeDisabled();
   });
 
   it("shows a translated error when the follow-up slot is taken", async () => {

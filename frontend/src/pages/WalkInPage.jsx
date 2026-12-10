@@ -10,6 +10,8 @@ import {
   usePatientProfileSearch,
 } from "../hooks/useWalkIn";
 import useAuth from "../hooks/useAuth";
+import { isSlotConflict, useRefreshAvailability } from "../hooks/useAvailability";
+import SlotPicker from "../components/appointments/SlotPicker";
 import { getApiErrorMessage } from "../utils/apiError";
 
 const EMPTY_PATIENT = { firstName: "", lastName: "", phone: "", email: "" };
@@ -62,14 +64,21 @@ const WalkInPage = () => {
   const results = searchQuery.data?.data?.profiles || [];
   const checkMutation = useCheckPatientDuplicates();
   const createMutation = useCreateWalkIn();
+  const refreshAvailability = useRefreshAvailability();
   const error = createMutation.error || checkMutation.error;
 
   const updatePatient = (name, value) => {
     setDuplicates(null);
     setPatient((current) => ({ ...current, [name]: value }));
   };
+  // Changing the specialty or doctor drops the chosen slot (it belongs to one doctor).
   const updateBooking = (name, value) =>
-    setBooking((current) => ({ ...current, [name]: value }));
+    setBooking((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "date" ? {} : { date: "" }),
+      ...(name === "specialtyId" ? { doctorId: "" } : {}),
+    }));
 
   const selectProfile = (profile) => {
     setSelectedProfile(profile);
@@ -91,15 +100,15 @@ const WalkInPage = () => {
   };
 
   const book = async () => {
-    const appointmentDate = new Date(booking.date).toISOString();
     const patientFields = selectedProfile
       ? { patientProfileId: selectedProfile._id }
       : patient;
     await createMutation.mutateAsync({
       ...patientFields,
       doctorId: booking.doctorId,
-      appointmentDate,
+      appointmentDate: booking.date,
     });
+    setBooking((current) => ({ ...current, date: "" }));
     resetPatient();
   };
 
@@ -115,8 +124,12 @@ const WalkInPage = () => {
         if (found.length > 0) return;
       }
       await book();
-    } catch {
+    } catch (err) {
       // The error is shown from the mutation state.
+      if (isSlotConflict(err)) {
+        updateBooking("date", "");
+        refreshAvailability(booking.doctorId);
+      }
     }
   };
 
@@ -217,7 +230,12 @@ const WalkInPage = () => {
                 ))}
               </select>
             </label>
-            <label>{t("walkIn.date")}<input type="datetime-local" value={booking.date} onChange={(e) => updateBooking("date", e.target.value)} required /></label>
+            <SlotPicker
+              key={booking.doctorId}
+              doctorId={booking.doctorId}
+              value={booking.date}
+              onChange={(slot) => updateBooking("date", slot)}
+            />
 
             {awaitingConfirmation && (
               <div role="alert" className="walk-in-duplicates">
@@ -237,7 +255,7 @@ const WalkInPage = () => {
             <Button
               type="submit"
               color={awaitingConfirmation ? "orange" : undefined}
-              disabled={createMutation.isPending || checkMutation.isPending}
+              disabled={createMutation.isPending || checkMutation.isPending || !booking.date}
             >
               {awaitingConfirmation
                 ? t("walkIn.createAnyway")

@@ -24,6 +24,7 @@ export const useCreateWalkIn = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["patientProfiles"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["availability"] });
     },
   });
 };

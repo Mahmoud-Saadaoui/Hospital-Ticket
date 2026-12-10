@@ -7,12 +7,15 @@ import ar from "../locales/ar.json";
 import en from "../locales/en.json";
 import fr from "../locales/fr.json";
 
+const SLOT = "2099-01-02T08:00:00.000Z";
+
 const mocks = vi.hoisted(() => ({
   searchFor: vi.fn(),
   searchResults: [],
   check: vi.fn(),
   create: vi.fn(),
   createState: { isSuccess: false, error: null },
+  refresh: vi.fn(),
 }));
 
 vi.mock("../hooks/useWalkIn", () => ({
@@ -43,6 +46,20 @@ vi.mock("../hooks/useDoctors", () => ({
   useDoctorsBySpecialty: () => ({ data: { data: { doctors: [{ id: "d1", fullName: "Dr Amal" }] } } }),
 }));
 
+vi.mock("../hooks/useAvailability", async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useAvailability: (doctorId) => ({
+      isSuccess: Boolean(doctorId),
+      data: doctorId
+        ? { data: { days: [{ date: "2099-01-02", slots: [{ start: SLOT, label: "09:00" }] }] } }
+        : undefined,
+    }),
+    useRefreshAvailability: () => mocks.refresh,
+  };
+});
+
 const { default: WalkInPage } = await import("../pages/WalkInPage");
 
 const renderPage = async (language = "en") => {
@@ -61,11 +78,10 @@ const renderPage = async (language = "en") => {
 };
 
 const karim = { _id: "p1", firstName: "Karim", lastName: "Ben Ali", phone: "********456", hasAccount: false };
-const LOCAL_DATE = "2099-01-02T09:00";
 
 const fillBooking = () => {
   fireEvent.change(screen.getByLabelText(en.walkIn.doctor), { target: { value: "d1" } });
-  fireEvent.change(screen.getByLabelText(en.walkIn.date), { target: { value: LOCAL_DATE } });
+  fireEvent.click(within(screen.getByRole("group", { name: en.appointment.time })).getByRole("button", { name: "09:00" }));
 };
 
 beforeEach(() => {
@@ -95,7 +111,7 @@ describe("T10 walk-in page", () => {
     expect(mocks.create).toHaveBeenCalledWith({
       patientProfileId: "p1",
       doctorId: "d1",
-      appointmentDate: new Date(LOCAL_DATE).toISOString(),
+      appointmentDate: SLOT,
     });
   });
 
@@ -147,6 +163,22 @@ describe("T10 walk-in page", () => {
     fillBooking();
     fireEvent.click(screen.getByRole("button", { name: en.walkIn.book }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+  });
+
+  it("only offers slots once a doctor is chosen and refreshes them when the slot is taken", async () => {
+    mocks.searchResults = [karim];
+    mocks.create.mockRejectedValue({ response: { status: 409, data: { data: { code: "SLOT_BOOKED" } } } });
+    await renderPage();
+    fireEvent.change(screen.getByLabelText(en.walkIn.searchLabel), { target: { value: "karim" } });
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.search }));
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.select }));
+
+    expect(screen.getByText(en.availability.chooseDoctorFirst)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: en.walkIn.bookExisting })).toBeDisabled();
+    fillBooking();
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.bookExisting }));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith("d1"));
+    expect(screen.getByRole("button", { name: "09:00" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows the past-date error in Arabic", async () => {

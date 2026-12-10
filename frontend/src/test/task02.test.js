@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  clinicLocalToUtc,
-  getClinicDateKey,
-  getClinicParts,
-} from "../utils/date";
-import { getAppointmentSlots } from "../utils/appointmentSlots";
+import { addDaysToDateKey, clinicLocalToUtc, getClinicParts } from "../utils/date";
 
 describe("TASK-02 clinic timezone utilities", () => {
   it("creates a slot at the requested Tunis local time", () => {
@@ -19,22 +14,10 @@ describe("TASK-02 clinic timezone utilities", () => {
     });
   });
 
-  it("generates 16 clinic-local slots independent of browser timezone", () => {
-    const slots = getAppointmentSlots(
-      "2030-01-02",
-      new Date("2030-01-01T00:00:00.000Z"),
-      "ar"
-    );
-
-    expect(slots).toHaveLength(16);
-    expect(getClinicDateKey(slots[0].date)).toBe("2030-01-02");
-    expect(getClinicParts(slots[0].date)).toMatchObject({
-      hour: 8,
-      minute: 0,
-    });
-    expect(getClinicParts(slots.at(-1).date)).toMatchObject({
-      hour: 15,
-      minute: 30,
-    });
+  it("adds calendar days to a clinic date key across month and year ends", () => {
+    expect(addDaysToDateKey("2030-01-31", 1)).toBe("2030-02-01");
+    expect(addDaysToDateKey("2030-12-25", 13)).toBe("2031-01-07");
+    expect(addDaysToDateKey("2030-03-01", -1)).toBe("2030-02-28");
+    expect(addDaysToDateKey("bad", 1)).toBeNull();
   });
 });
