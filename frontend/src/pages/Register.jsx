@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Container, Flex, Box, Text, TextField, Card, Link as RadixLink } from '@radix-ui/themes';
+import { Container, Flex, Box, Text, TextField, Card, Checkbox, Link as RadixLink } from '@radix-ui/themes';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PersonIcon, EnvelopeClosedIcon, LockClosedIcon } from '@radix-ui/react-icons';
@@ -16,16 +16,22 @@ const Register = () => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  // T42: explicit consent, required by the API for both sign-up paths.
+  const [acceptPrivacy, setAcceptPrivacy] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setErrorMessage('');
+    if (!acceptPrivacy) {
+      setErrorMessage(t('errors.consentRequired'));
+      return;
+    }
+    setIsSubmitting(true);
 
     try {
-      await register({ name, email, phone, password, locale: i18n.resolvedLanguage });
+      await register({ name, email, phone, password, locale: i18n.resolvedLanguage, acceptPrivacy });
       navigate('/', { replace: true });
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));
@@ -37,8 +43,12 @@ const Register = () => {
   // T37: a Google account is already verified, so no email step follows.
   const handleGoogleCredential = async (credential) => {
     setErrorMessage('');
+    if (!acceptPrivacy) {
+      setErrorMessage(t('errors.consentRequired'));
+      return;
+    }
     try {
-      await loginWithGoogle({ credential });
+      await loginWithGoogle({ credential, acceptPrivacy });
       navigate('/', { replace: true });
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));
@@ -167,6 +177,25 @@ const Register = () => {
                     {t('auth.passwordHint')}
                   </Text>
                 </Box>
+
+                <Text as="label" size="2" htmlFor="register-privacy">
+                  <Flex gap="2" align="start">
+                    <Checkbox
+                      id="register-privacy"
+                      checked={acceptPrivacy}
+                      onCheckedChange={(checked) => setAcceptPrivacy(checked === true)}
+                      aria-required="true"
+                    />
+                    <span>
+                      {t('privacy.registerConsent')}{' '}
+                      <RadixLink asChild>
+                        <Link to="/privacy" target="_blank" rel="noopener">
+                          {t('privacy.readPolicy')}
+                        </Link>
+                      </RadixLink>
+                    </span>
+                  </Flex>
+                </Text>
 
                 <LoadingButton
                   type="submit"

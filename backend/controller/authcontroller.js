@@ -29,6 +29,7 @@ const {
   verifyEmailToken,
 } = require("../services/authTokenService");
 const { signInWithGoogle } = require("../services/googleAuthService");
+const { getPrivacyPolicyVersion } = require("../services/clinicConfigService");
 const { fail } = require("../utils/apiError");
 const {
   REFRESH_COOKIE,
@@ -48,6 +49,8 @@ const userAuthData = (user) => ({
   isActive: user.isActive !== false,
   emailVerified: user.emailVerified !== false,
   patientProfileId: user.patientProfileId ? String(user.patientProfileId) : null,
+  // T42: compared on the client with the public policy version.
+  consentVersion: user.consent?.version ?? null,
 });
 
 // Only the id is trusted server-side (verifyJWT reloads the user); roles and
@@ -111,6 +114,10 @@ const register = async (req, res, next) => {
     if (!name || !email || !phone || !password) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
     }
+    // T42: the privacy policy must be accepted explicitly (a strict boolean).
+    if (req.body.acceptPrivacy !== true) {
+      return fail(res, 400, "You must accept the privacy policy", "CONSENT_REQUIRED");
+    }
     try {
       assertPasswordPolicy(password, { email });
     } catch {
@@ -123,6 +130,7 @@ const register = async (req, res, next) => {
       return fail(res, 409, "User already exists", "USER_ALREADY_EXISTS");
     }
     const hashedPassword = await hashPassword(password);
+    const consentVersion = await getPrivacyPolicyVersion();
     const [user] = await User.create(
       [
         {
@@ -134,6 +142,7 @@ const register = async (req, res, next) => {
           emailVerified: false,
           roles: ["patient"],
           specialtyIds: [],
+          consent: { version: consentVersion, acceptedAt: new Date() },
         },
       ],
       { session }
@@ -417,6 +426,7 @@ const GOOGLE_ERRORS = {
   GOOGLE_LOGIN_NOT_ALLOWED: [403, "This account cannot sign in with Google"],
   ACCOUNT_LINK_REQUIRED: [409, "Verify this email before using Google"],
   ACCOUNT_INACTIVE: [403, "Account is inactive"],
+  CONSENT_REQUIRED: [400, "You must accept the privacy policy"],
 };
 
 /**
@@ -430,7 +440,11 @@ const googleLogin = async (req, res, next) => {
     return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
   }
   try {
-    const { user, created } = await signInWithGoogle({ credential: req.body?.credential });
+    const { user, created } = await signInWithGoogle({
+      credential: req.body?.credential,
+      // T42: required only when this sign-in creates the account.
+      acceptPrivacy: req.body?.acceptPrivacy === true,
+    });
     const accessToken = signAccessToken(user);
     const { token: refreshToken } = await createRefreshSession(user._id);
     res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());

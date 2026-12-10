@@ -12,7 +12,7 @@ const {
   sendAppointmentConfirmation,
 } = require("./notifications/notificationService");
 const { getClinicDateKey } = require("../utils/timezone");
-const { getClinicTimezone } = require("./clinicConfigService");
+const { getClinicTimezone, getPrivacyPolicyVersion } = require("./clinicConfigService");
 const { generateBarcodeToken } = require("./barcodeService");
 const { computeDoctorAvailability } = require("./availabilityService");
 
@@ -182,9 +182,13 @@ const bookAppointment = async ({
 
   // T35: a patient books only after proving the email address the ticket goes to.
   if (isPatientActor) {
-    const user = actor.user ?? (await User.findById(actor.userId).select("emailVerified"));
+    const user = actor.user ?? (await User.findById(actor.userId).select("emailVerified consent"));
     if (user?.emailVerified !== true) {
       throw new BookingError(403, "EMAIL_NOT_VERIFIED", "Verify your email address before booking");
+    }
+    // T42: a raised policy version must be accepted again before booking.
+    if (user?.consent?.version !== (await getPrivacyPolicyVersion())) {
+      throw new BookingError(403, "CONSENT_REQUIRED", "Accept the current privacy policy before booking");
     }
   }
 

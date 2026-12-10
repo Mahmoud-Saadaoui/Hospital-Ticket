@@ -13,6 +13,7 @@ router
   .route("/me")
   .get(asyncHandler(userController.getMe))
   .patch(asyncHandler(userController.updateMe));
+router.post("/me/consent", asyncHandler(userController.acceptConsent));
 router
   .route("/staff")
   .post(requireAdmin, asyncHandler(userController.createStaff))

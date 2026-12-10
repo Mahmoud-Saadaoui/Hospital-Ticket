@@ -10,6 +10,7 @@ import {
   getAllAppointments,
   getMyAppointments,
 } from "../api/appointmentsApi";
+import { CLINIC_QUERY_KEY } from "./useClinic";
 
 export const useMyAppointments = ({ enabled = true } = {}) =>
   useQuery({
@@ -32,6 +33,13 @@ export const useCreateAppointment = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
       queryClient.invalidateQueries({ queryKey: ["availability"] });
+    },
+    onError: (error) => {
+      // T42: the policy version was raised since the page loaded; reloading
+      // the clinic data shows the re-accept banner.
+      if (error?.response?.data?.data?.code === "CONSENT_REQUIRED") {
+        queryClient.invalidateQueries({ queryKey: CLINIC_QUERY_KEY });
+      }
     },
   });
 };

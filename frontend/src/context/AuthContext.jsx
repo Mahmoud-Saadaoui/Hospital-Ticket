@@ -32,6 +32,8 @@ const getUserFromResponse = (response) => {
     roles: roles.length ? roles : ["patient"],
     specialtyIds: Array.isArray(data.specialtyIds) ? data.specialtyIds : [],
     patientProfileId: data.patientProfileId ?? null,
+    // T42: the privacy policy version this user accepted (null: never).
+    consentVersion: Number.isInteger(data.consentVersion) ? data.consentVersion : null,
     isActive: data.isActive !== false,
   };
 };
@@ -180,9 +182,9 @@ export const AuthProvider = ({ children }) => {
     }
   }, [startSession]);
 
-  const loginWithGoogle = useCallback(async ({ credential }) => {
+  const loginWithGoogle = useCallback(async ({ credential, acceptPrivacy }) => {
     try {
-      const response = await googleLoginRequest({ credential });
+      const response = await googleLoginRequest({ credential, acceptPrivacy });
       startSession(response);
       return response;
     } catch (error) {

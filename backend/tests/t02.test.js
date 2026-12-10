@@ -109,6 +109,7 @@ describe("T02 booking for any patient profile", () => {
       password: "x",
       roles: ["patient"],
       emailVerified: true,
+      consent: { version: 1, acceptedAt: new Date() },
     });
   });
 

@@ -64,7 +64,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T39 | Day-before reminder job | done | T04, T38 |
 | T40 | Simple delivery retry and failure view | done | T39 |
 | T41 | Schedule-conflict resolution UI | done | T08, T31, T38 |
-| T42 | Consent and privacy policy | todo | T26, T35 |
+| T42 | Consent and privacy policy | done | T26, T35 |
 | T43 | Data export and account deletion (anonymization) | todo | T42 |
 | T44 | Retention job | todo | T04, T43 |
 | T45 | Admin overview and setup checklist | todo | T08, T25, T27, T31 |
@@ -105,11 +105,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase H: Personal data protection (D13)
-
-### T42: Consent and privacy policy
-- **Status:** todo · **Depends:** T26, T35
-- **Files:** `ClinicConfig.privacyPolicy {fr,en,ar,version}`, `User.consent`, `register` and Google signup require `acceptPrivacy:true` (`CONSENT_REQUIRED`), the admin editor in settings, public `frontend/src/pages/PrivacyPage.jsx`, a checkbox on the Register page, footer link, locales.
-- **Acceptance:** The consent version and timestamp are stored. Raising the policy version prompts logged-in patients to re-accept before booking. A default template text ships for fr/en/ar.
 
 ### T43: Data export and account deletion (anonymization)
 - **Status:** todo · **Depends:** T42

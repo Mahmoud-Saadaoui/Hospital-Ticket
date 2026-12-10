@@ -4,6 +4,7 @@ const { fail } = require("../utils/apiError");
 const staffService = require("../services/staffService");
 const adminService = require("../services/adminService");
 const {
+  acceptPrivacyPolicy,
   deactivateUser,
   getOwnProfile,
   updateOwnProfile,
@@ -82,7 +83,11 @@ const getUser = async (req, res) => {
   });
 };
 
-const OWN_PROFILE_STATUS = { VALIDATION_ERROR: 400, USER_NOT_FOUND: 404 };
+const OWN_PROFILE_STATUS = {
+  VALIDATION_ERROR: 400,
+  USER_NOT_FOUND: 404,
+  POLICY_VERSION_CHANGED: 409,
+};
 
 const handleOwnProfileError = (error, res, next) => {
   const status = OWN_PROFILE_STATUS[error.code];
@@ -113,6 +118,20 @@ const updateMe = async (req, res, next) => {
   try {
     const user = await updateOwnProfile(req.userId, req.body);
     return res.status(200).json({ status: httpStatusText.SUCCESS, data: { user } });
+  } catch (error) {
+    return handleOwnProfileError(error, res, next);
+  }
+};
+
+/**
+ * @desc Accept the current privacy policy version (T42)
+ * @rout POST /users/me/consent {version}
+ * @access private (any authenticated user)
+ */
+const acceptConsent = async (req, res, next) => {
+  try {
+    const data = await acceptPrivacyPolicy(req.userId, req.body);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data });
   } catch (error) {
     return handleOwnProfileError(error, res, next);
   }
@@ -391,6 +410,7 @@ module.exports = {
   getAllUsers,
   getUser,
   getMe,
+  acceptConsent,
   updateMe,
   deleteUser,
   createStaff,

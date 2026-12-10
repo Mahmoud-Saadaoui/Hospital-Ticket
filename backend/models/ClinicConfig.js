@@ -83,6 +83,15 @@ const clinicConfigSchema = new mongoose.Schema(
     },
     emailSenderName: { type: String, trim: true, default: "" },
     remindersEnabled: { type: Boolean, default: false },
+    // T42: the privacy notice per language (empty = the shipped template in
+    // config/privacyPolicy.js) and its version. Raising the version makes
+    // every patient accept again before the next booking.
+    privacyPolicy: {
+      fr: { type: String, default: "" },
+      en: { type: String, default: "" },
+      ar: { type: String, default: "" },
+      version: { type: Number, default: 1, min: 1 },
+    },
   },
   { timestamps: true },
 );

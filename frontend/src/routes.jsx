@@ -34,6 +34,7 @@ import WalkInPage from "./pages/WalkInPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import PrivacyPage from "./pages/PrivacyPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -91,6 +92,7 @@ function Router() {
         },
         // Open while logged in too: the link comes from an email.
         { path: "/reset-password", element: <ResetPasswordPage /> },
+        { path: "/privacy", element: <PrivacyPage /> },
         {
           path: "/profile",
           element: (

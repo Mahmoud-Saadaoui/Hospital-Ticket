@@ -53,6 +53,7 @@ describe("TASK-08 pilot authentication compatibility", () => {
           email: "new-patient@example.com",
           phone: "+21622654321",
           password: "Secret123!",
+          acceptPrivacy: true,
         },
       },
       res,

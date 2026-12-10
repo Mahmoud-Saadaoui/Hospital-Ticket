@@ -8,6 +8,13 @@ import ar from "../locales/ar.json";
 import en from "../locales/en.json";
 import fr from "../locales/fr.json";
 
+// jsdom has no ResizeObserver; Radix Checkbox (T42 consent) measures itself with it.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 const mocks = vi.hoisted(() => ({ register: null }));
 
 // T37: the Google button reads the clinic query; it has its own test.
@@ -65,6 +72,7 @@ describe("T17 register page", () => {
     fireEvent.change(screen.getByLabelText(fr.auth.phoneLabel), { target: { value: "+21698765432" } });
     fireEvent.change(screen.getByLabelText(fr.auth.emailLabel), { target: { value: "sami@example.com" } });
     fireEvent.change(screen.getByLabelText(fr.auth.passwordLabel), { target: { value: "12345678901" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.submit(screen.getByLabelText(fr.auth.passwordLabel).closest("form"));
     expect(await screen.findByRole("alert")).toHaveTextContent(fr.errors.weakPassword);
   });

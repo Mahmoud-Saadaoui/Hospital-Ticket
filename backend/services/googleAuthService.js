@@ -6,6 +6,7 @@ const { isPrivileged } = User;
 const { resolveUserRoles } = require("./scopeService");
 const { ensurePatientProfileForUser } = require("./patientProfileService");
 const { syncOwnerContacts } = require("./contactRegistryService");
+const { getPrivacyPolicyVersion } = require("./clinicConfigService");
 
 // T37: Google sign-in for patients (D6). The ID token from Google Identity
 // Services is verified server-side; staff and admin can never sign in this way.
@@ -80,7 +81,7 @@ const assertCanSignIn = (user) => {
   }
 };
 
-const createGooglePatient = async ({ sub, email, name }) => {
+const createGooglePatient = async ({ sub, email, name }, { consentVersion }) => {
   const session = await mongoose.startSession();
   try {
     let user;
@@ -94,6 +95,7 @@ const createGooglePatient = async ({ sub, email, name }) => {
             emailVerified: true,
             roles: ["patient"],
             specialtyIds: [],
+            consent: { version: consentVersion, acceptedAt: new Date() },
           },
         ],
         { session }
@@ -112,7 +114,6 @@ const createGooglePatient = async ({ sub, email, name }) => {
         [{ provider: "google", providerUserId: sub, userId: user._id, emailAtLink: email }],
         { session }
       );
-      // T42 adds the consent record here.
     });
     return user;
   } finally {
@@ -120,7 +121,7 @@ const createGooglePatient = async ({ sub, email, name }) => {
   }
 };
 
-const resolveGoogleUser = async (identity) => {
+const resolveGoogleUser = async (identity, { acceptPrivacy = false } = {}) => {
   const linked = await AuthIdentity.findOne({ provider: "google", providerUserId: identity.sub });
   if (linked) {
     const user = await User.findById(linked.userId);
@@ -146,19 +147,24 @@ const resolveGoogleUser = async (identity) => {
     return { user: existing, created: false };
   }
 
-  return { user: await createGooglePatient(identity), created: true };
+  // T42: a new account needs the privacy policy accepted, as on /register.
+  if (acceptPrivacy !== true) {
+    throw googleError("CONSENT_REQUIRED", "You must accept the privacy policy");
+  }
+  const consentVersion = await getPrivacyPolicyVersion();
+  return { user: await createGooglePatient(identity, { consentVersion }), created: true };
 };
 
 // Returns the user to start a session for. Throws an error with a `code`:
 // GOOGLE_LOGIN_DISABLED, GOOGLE_TOKEN_INVALID, GOOGLE_LOGIN_NOT_ALLOWED,
-// ACCOUNT_LINK_REQUIRED, ACCOUNT_INACTIVE.
-const signInWithGoogle = async ({ credential }) => {
+// ACCOUNT_LINK_REQUIRED, ACCOUNT_INACTIVE, CONSENT_REQUIRED.
+const signInWithGoogle = async ({ credential, acceptPrivacy = false }) => {
   const identity = await verifyGoogleCredential(credential);
   try {
-    return await resolveGoogleUser(identity);
+    return await resolveGoogleUser(identity, { acceptPrivacy });
   } catch (error) {
     // Two first sign-ins at once: the loser finds what the winner created.
-    if (error?.code === 11000) return resolveGoogleUser(identity);
+    if (error?.code === 11000) return resolveGoogleUser(identity, { acceptPrivacy });
     throw error;
   }
 };

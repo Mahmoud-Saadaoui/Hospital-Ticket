@@ -23,6 +23,12 @@ export const updateMe = async (payload) => {
   return response.data;
 };
 
+// T42: accept the privacy policy version the user was shown.
+export const acceptPrivacyPolicy = async ({ version }) => {
+  const response = await axiosInstance.post("/users/me/consent", { version });
+  return response.data;
+};
+
 export const deleteUser = async (userId) => {
   const response = await axiosInstance.delete(`/users/${userId}`);
   return response.data;

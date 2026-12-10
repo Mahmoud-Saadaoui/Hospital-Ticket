@@ -56,6 +56,11 @@ const Login = () => {
       setSessionExpired(false);
       navigate(location.state?.from?.pathname || "/", { replace: true });
     } catch (error) {
+      // T42: no account yet for this Google user; consent is given on sign-up.
+      if (error?.response?.data?.data?.code === "CONSENT_REQUIRED") {
+        setErrorMessage(t("privacy.googleSignupFirst"));
+        return;
+      }
       setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));
     }
   };

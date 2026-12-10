@@ -259,7 +259,9 @@
     "googleLoginNotAllowed": "This account cannot sign in with Google. Use your username and password.",
     "accountLinkRequired": "An account with this email exists but is not verified yet. Log in with your password and verify your email, then you can use Google.",
     "notificationNotFound": "This email record no longer exists.",
-    "notificationNotResendable": "This email can no longer be resent."
+    "notificationNotResendable": "This email can no longer be resent.",
+    "consentRequired": "You must accept the privacy policy.",
+    "policyVersionChanged": "The privacy policy has just changed. Read the new version, then accept it."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -541,7 +543,12 @@
     "logoHint": "PNG, JPEG, GIF or WebP, 1 MB maximum.",
     "uploadLogo": "Upload logo",
     "logoSaved": "Logo updated.",
-    "logoTooLarge": "The image is larger than 1 MB."
+    "logoTooLarge": "The image is larger than 1 MB.",
+    "privacyTitle": "Privacy policy",
+    "privacyHint": "Current version: {{version}}. An empty text shows the shipped template.",
+    "privacyText": "Text ({{language}})",
+    "privacyNewVersion": "Publish as a new version ({{version}}): patients must accept it again before booking",
+    "privacySaved": "Privacy policy saved."
   },
   "clinicHours": {
     "title": "Hours and closures",
@@ -673,5 +680,15 @@
     "successText": "Your password has been changed. You have been signed out on all devices.",
     "requestNewLink": "Request a new link",
     "backToLogin": "Back to login"
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "version": "Version {{version}}",
+    "unavailable": "The privacy policy is not available right now.",
+    "readPolicy": "Read the privacy policy",
+    "registerConsent": "I have read and accept the privacy policy.",
+    "bannerText": "The privacy policy has been updated. Accept it to keep booking.",
+    "acceptButton": "I accept",
+    "googleSignupFirst": "There is no account for this Google account yet. Sign up and accept the privacy policy."
   }
 }

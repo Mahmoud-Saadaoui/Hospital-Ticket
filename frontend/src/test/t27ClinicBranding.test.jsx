@@ -179,7 +179,8 @@ describe("T27 admin settings page", () => {
     fireEvent.change(screen.getByLabelText(en.clinicSettings.cancellationCutoffHours), {
       target: { value: "12" },
     });
-    fireEvent.click(screen.getByRole("button", { name: en.common.save }));
+    // The first Save belongs to the general settings; the second to the T42 privacy policy.
+    fireEvent.click(screen.getAllByRole("button", { name: en.common.save })[0]);
 
     expect(await screen.findByText(en.clinicSettings.saved)).toBeInTheDocument();
     const patch = mocks.updateClinicSettings.mock.calls[0][0];
@@ -209,7 +210,7 @@ describe("T27 admin settings page", () => {
     renderWith(<AdminSettingsPage />);
     const email = await screen.findByLabelText(en.clinicSettings.email);
     fireEvent.change(email, { target: { value: "not-an-email" } });
-    fireEvent.click(screen.getByRole("button", { name: en.common.save }));
+    fireEvent.click(screen.getAllByRole("button", { name: en.common.save })[0]);
 
     await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
     expect(screen.getByText(en.clinicSettings.invalidField)).toBeInTheDocument();

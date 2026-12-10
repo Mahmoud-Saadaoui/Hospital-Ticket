@@ -18,14 +18,16 @@ const ensureCsrfToken = async () => {
   return csrfToken;
 };
 
-// `locale` picks the language of the verification email.
-export const register = async ({ name, email, phone, password, locale }) => {
+// `locale` picks the language of the verification email. `acceptPrivacy`
+// must be true (T42), or the API answers CONSENT_REQUIRED.
+export const register = async ({ name, email, phone, password, locale, acceptPrivacy }) => {
   const response = await axiosInstance.post("/auth/register", {
     name,
     email,
     phone,
     password,
     locale,
+    acceptPrivacy: acceptPrivacy === true,
   });
 
   return response.data;
@@ -81,10 +83,11 @@ export const login = async ({ identifier, password }) => {
 };
 
 // T37: `credential` is the Google ID token from Google Identity Services.
-export const googleLogin = async ({ credential }) => {
+// `acceptPrivacy` matters only when the sign-in creates the account (T42).
+export const googleLogin = async ({ credential, acceptPrivacy = false }) => {
   const response = await axiosInstance.post(
     "/auth/google",
-    { credential },
+    { credential, acceptPrivacy: acceptPrivacy === true },
     { skipAuth: true, skipAuthRefresh: true }
   );
   return response.data;

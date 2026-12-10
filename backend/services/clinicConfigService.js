@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const ClinicConfig = require("../models/ClinicConfig");
 const { DEFAULT_TIMEZONE } = require("../config/clinic");
+const { DEFAULT_PRIVACY_POLICY, MAX_PRIVACY_POLICY_LENGTH } = require("../config/privacyPolicy");
 const { isValidTimeZone } = require("../utils/timezone");
 const { recordAdminAction } = require("./auditService");
 const cloudinary = require("../utils/cloudinary");
@@ -22,13 +23,24 @@ class ClinicConfigError extends Error {
 
 const LOCALES = ["fr", "en", "ar"];
 
+// T42: the stored text per language, or the shipped template when empty.
+const toPrivacyPolicy = (config) => ({
+  ...Object.fromEntries(
+    LOCALES.map((locale) => [
+      locale,
+      config?.privacyPolicy?.[locale]?.trim() ? config.privacyPolicy[locale] : DEFAULT_PRIVACY_POLICY[locale],
+    ])
+  ),
+  version: config?.privacyPolicy?.version || 1,
+});
+
 const invalidateClinicConfigCache = () => {
   cache = null;
 };
 
 const loadConfig = async () => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" })
-    .select("timezone specialtyMode defaultSpecialtyId name logo.url contact defaultLanguage emailSenderName")
+    .select("timezone specialtyMode defaultSpecialtyId name logo.url contact defaultLanguage emailSenderName privacyPolicy")
     .lean();
   return {
     timezone: config?.timezone || DEFAULT_TIMEZONE,
@@ -44,6 +56,7 @@ const loadConfig = async () => {
     defaultLanguage: config?.defaultLanguage || "fr",
     // Admin-only; never part of getPublicClinic.
     emailSenderName: config?.emailSenderName || "",
+    privacyPolicy: toPrivacyPolicy(config),
   };
 };
 
@@ -65,9 +78,18 @@ const getClinicTimezone = async () => (await getCachedClinicConfig()).timezone;
 // Fields anyone may read (GET /clinic/public). An explicit list: admin-only
 // settings (sender name, cutoffs, reminders, logo publicId) never leak here.
 const getPublicClinic = async () => {
-  const { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage } =
+  const { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage, privacyPolicy } =
     await getCachedClinicConfig();
-  return { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage };
+  return { timezone, specialtyMode, defaultSpecialtyId, name, logo, contact, defaultLanguage, privacyPolicy };
+};
+
+// T42: the version a patient must have accepted to book. Read without the
+// cache so a version raised on another instance applies at once.
+const getPrivacyPolicyVersion = async () => {
+  const config = await ClinicConfig.findOne({ singletonKey: "default" })
+    .select("privacyPolicy.version")
+    .lean();
+  return config?.privacyPolicy?.version || 1;
 };
 
 // T27: what outgoing emails show. The name is in the requested locale, falling
@@ -122,8 +144,13 @@ const SETTINGS_RULES = {
   cancellationCutoffHours: intRule(0, 720),
   noShowGraceMinutes: intRule(0, 1440),
   remindersEnabled: (v) => (typeof v === "boolean" ? null : "Must be true or false"),
+  // T42: an empty text falls back to the shipped template.
+  "privacyPolicy.fr": textRule(MAX_PRIVACY_POLICY_LENGTH),
+  "privacyPolicy.en": textRule(MAX_PRIVACY_POLICY_LENGTH),
+  "privacyPolicy.ar": textRule(MAX_PRIVACY_POLICY_LENGTH),
+  "privacyPolicy.version": intRule(1, 1000000),
 };
-const GROUPS = ["name", "contact"];
+const GROUPS = ["name", "contact", "privacyPolicy"];
 
 const normalize = (value) => (typeof value === "string" ? value.trim() : value);
 
@@ -174,6 +201,7 @@ const toAdminSettings = (config) => ({
   cancellationCutoffHours: config?.cancellationCutoffHours ?? 24,
   noShowGraceMinutes: config?.noShowGraceMinutes ?? 60,
   remindersEnabled: Boolean(config?.remindersEnabled),
+  privacyPolicy: toPrivacyPolicy(config),
   // Read-only here: changed only through setClinicTimezone (D8).
   timezone: config?.timezone || DEFAULT_TIMEZONE,
 });
@@ -200,7 +228,21 @@ const updateClinicSettings = async ({ patch, actorId = null }) => {
     let result;
     await session.withTransaction(async () => {
       const config = await findOrCreateConfig(session);
-      const changed = Object.keys(values).filter((path) => config.get(path) !== values[path]);
+      const currentVersion = config.get("privacyPolicy.version") || 1;
+      if (values["privacyPolicy.version"] !== undefined && values["privacyPolicy.version"] < currentVersion) {
+        throw validationError([
+          { field: "privacyPolicy.version", message: "The policy version can only go up" },
+        ]);
+      }
+      // Saving the shipped template unchanged keeps the field empty, so a
+      // later template update still reaches this clinic.
+      for (const locale of LOCALES) {
+        const path = `privacyPolicy.${locale}`;
+        if (values[path] !== undefined && values[path] === DEFAULT_PRIVACY_POLICY[locale].trim()) {
+          values[path] = "";
+        }
+      }
+      const changed = Object.keys(values).filter((path) => (config.get(path) ?? "") !== values[path]);
       for (const path of changed) config.set(path, values[path]);
       if (LOCALES.every((locale) => !config.get(`name.${locale}`))) {
         throw validationError([{ field: "name", message: "At least one language needs a name" }]);
@@ -325,6 +367,7 @@ module.exports = {
   CACHE_TTL_MS,
   getClinicTimezone,
   getPublicClinic,
+  getPrivacyPolicyVersion,
   getClinicBranding,
   getClinicSettings,
   updateClinicSettings,

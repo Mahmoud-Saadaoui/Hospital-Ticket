@@ -188,6 +188,7 @@ describe("T26 GET /clinic/public", () => {
       "googleClientId",
       "logo",
       "name",
+      "privacyPolicy",
       "specialtyMode",
       "timezone",
     ]);

@@ -5,6 +5,7 @@ const { normalizePhone } = require("../utils/normalizePhone");
 const { DEFAULT_PHONE_COUNTRY } = require("./identityService");
 const { assertNotSelf, withLastAdminGuard } = require("./adminService");
 const { recordAdminAction } = require("./auditService");
+const { getPrivacyPolicyVersion } = require("./clinicConfigService");
 
 const OWN_PROFILE_FIELDS = ["name", "phone"];
 
@@ -73,6 +74,28 @@ const updateOwnProfile = async (userId, body) => {
   return toOwnProfile(user);
 };
 
+// T42: records that the caller accepted the policy version they were shown.
+// A version that is no longer current is refused, so nobody accepts a text
+// they did not see.
+const acceptPrivacyPolicy = async (userId, body) => {
+  const version = body?.version;
+  if (!Number.isInteger(version) || version < 1) throw validationError("Invalid version");
+  const current = await getPrivacyPolicyVersion();
+  if (version !== current) {
+    const error = new Error("The privacy policy has changed; read the new version");
+    error.code = "POLICY_VERSION_CHANGED";
+    throw error;
+  }
+  const consent = { version, acceptedAt: new Date() };
+  const user = await User.findByIdAndUpdate(userId, { $set: { consent } }, { new: true });
+  if (!user) {
+    const error = new Error("User not found");
+    error.code = "USER_NOT_FOUND";
+    throw error;
+  }
+  return { consent: { version: user.consent.version, acceptedAt: user.consent.acceptedAt } };
+};
+
 // Generic deactivation (DELETE /users/:id). Admin targets go through the
 // last-admin guard so this route cannot bypass it (D3).
 const deactivateUser = async (userId, { actorId } = {}) => {
@@ -106,4 +129,4 @@ const deactivateUser = async (userId, { actorId } = {}) => {
   return safeUser;
 };
 
-module.exports = { deactivateUser, getOwnProfile, updateOwnProfile };
+module.exports = { acceptPrivacyPolicy, deactivateUser, getOwnProfile, updateOwnProfile };

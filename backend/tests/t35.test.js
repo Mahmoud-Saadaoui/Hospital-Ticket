@@ -79,6 +79,7 @@ describe("T35 email verification", () => {
       phone: "+21622123456",
       password: PASSWORD,
       locale: "ar",
+      acceptPrivacy: true,
     });
     expect(res.status).toBe(200);
     expect(res.body.data.emailVerified).toBe(false);
@@ -232,7 +233,10 @@ describe("T35 email verification", () => {
   it("a verified patient passes the check; staff and admins never need it", async () => {
     const doctorId = new mongoose.Types.ObjectId().toString();
     const appointmentDate = "2099-01-05T08:00:00.000Z";
-    const verified = await createPatient({ emailVerified: true });
+    const verified = await createPatient({
+      emailVerified: true,
+      consent: { version: 1, acceptedAt: new Date() },
+    });
     const admin = await User.create({
       name: "Admin",
       username: "admin-t35",

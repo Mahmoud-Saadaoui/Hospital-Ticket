@@ -88,6 +88,17 @@ const userSchema = new mongoose.Schema(
       ref: "PatientProfile",
       default: null,
     },
+    // T42: the privacy policy version the user accepted, and when.
+    consent: {
+      type: new mongoose.Schema(
+        {
+          version: { type: Number, required: true, min: 1 },
+          acceptedAt: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: null,
+    },
   },
   {
     timestamps: true,

@@ -28,7 +28,9 @@ const claims = (overrides = {}) => ({
   ...overrides,
 });
 const credential = (overrides) => JSON.stringify(claims(overrides));
-const googleLogin = (overrides) => post("/auth/google", { credential: credential(overrides) });
+// acceptPrivacy is required only when the sign-in creates the account (T42).
+const googleLogin = (overrides) =>
+  post("/auth/google", { credential: credential(overrides), acceptPrivacy: true });
 
 const createUser = async (overrides = {}) =>
   User.create({

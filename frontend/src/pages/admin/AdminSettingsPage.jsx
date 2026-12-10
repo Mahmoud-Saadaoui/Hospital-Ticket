@@ -287,6 +287,86 @@ const SettingsForm = ({ settings }) => {
   );
 };
 
+// T42: the privacy notice per language. Saving with "new version" checked
+// raises the version, so every patient must accept again before booking.
+const PrivacyPolicySection = ({ policy }) => {
+  const { t } = useTranslation();
+  const updateMutation = useUpdateClinicSettings();
+  const [texts, setTexts] = useState(() => ({
+    fr: policy?.fr || "",
+    en: policy?.en || "",
+    ar: policy?.ar || "",
+  }));
+  const [bumpVersion, setBumpVersion] = useState(false);
+  const version = policy?.version || 1;
+
+  const submit = async (event) => {
+    event.preventDefault();
+    try {
+      await updateMutation.mutateAsync({
+        privacyPolicy: { ...texts, ...(bumpVersion ? { version: version + 1 } : {}) },
+      });
+      setBumpVersion(false);
+    } catch {
+      // Shown from updateMutation.error.
+    }
+  };
+
+  return (
+    <Card mt="5">
+      <Heading size="4" as="h2" mb="1">
+        {t("clinicSettings.privacyTitle")}
+      </Heading>
+      <Text as="p" size="2" color="gray" mb="3">
+        {t("clinicSettings.privacyHint", { version })}
+      </Text>
+      <form onSubmit={submit} noValidate>
+        <fieldset className="form-reset" disabled={updateMutation.isPending}>
+          <Flex direction="column" gap="3">
+            {LANGUAGES.map(({ code, label }) => (
+              <Text as="label" key={code} size="2" weight="medium">
+                {t("clinicSettings.privacyText", { language: label })}
+                <TextArea
+                  name={`privacy-${code}`}
+                  dir={code === "ar" ? "rtl" : "ltr"}
+                  rows={10}
+                  maxLength={20000}
+                  value={texts[code]}
+                  onChange={(event) => setTexts((current) => ({ ...current, [code]: event.target.value }))}
+                />
+              </Text>
+            ))}
+            <Text as="label" size="2">
+              <Flex gap="2" align="center">
+                <Checkbox
+                  checked={bumpVersion}
+                  onCheckedChange={(checked) => setBumpVersion(checked === true)}
+                />
+                {t("clinicSettings.privacyNewVersion", { version: version + 1 })}
+              </Flex>
+            </Text>
+            <Flex>
+              <Button type="submit" loading={updateMutation.isPending}>
+                {t("common.save")}
+              </Button>
+            </Flex>
+          </Flex>
+        </fieldset>
+      </form>
+      {updateMutation.isSuccess && (
+        <Text as="p" color="green" role="status" mt="3">
+          {t("clinicSettings.privacySaved")}
+        </Text>
+      )}
+      {updateMutation.error && (
+        <Text as="p" color="red" role="alert" mt="3">
+          {getApiErrorMessage(updateMutation.error, t("common.error"), t)}
+        </Text>
+      )}
+    </Card>
+  );
+};
+
 const AdminSettingsPage = () => {
   const { t } = useTranslation();
   const settingsQuery = useClinicSettings();
@@ -304,6 +384,10 @@ const AdminSettingsPage = () => {
         <>
           <LogoSection currentUrl={settings.logo?.url} />
           <SettingsForm settings={settings} />
+          <PrivacyPolicySection
+            key={settings.privacyPolicy?.version || 1}
+            policy={settings.privacyPolicy}
+          />
         </>
       )}
     </section>

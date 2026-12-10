@@ -259,7 +259,9 @@
     "googleLoginNotAllowed": "Ce compte ne peut pas se connecter avec Google. Utilisez votre nom d'utilisateur et votre mot de passe.",
     "accountLinkRequired": "Un compte existe avec cet e-mail mais il n'est pas encore vérifié. Connectez-vous avec votre mot de passe et vérifiez votre e-mail, puis vous pourrez utiliser Google.",
     "notificationNotFound": "Cet envoi n'existe plus.",
-    "notificationNotResendable": "Cet email ne peut plus être renvoyé."
+    "notificationNotResendable": "Cet email ne peut plus être renvoyé.",
+    "consentRequired": "Vous devez accepter la politique de confidentialité.",
+    "policyVersionChanged": "La politique de confidentialité vient de changer. Relisez la nouvelle version puis acceptez-la."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -541,7 +543,12 @@
     "logoHint": "PNG, JPEG, GIF ou WebP, 1 Mo maximum.",
     "uploadLogo": "Envoyer le logo",
     "logoSaved": "Logo mis à jour.",
-    "logoTooLarge": "L'image dépasse 1 Mo."
+    "logoTooLarge": "L'image dépasse 1 Mo.",
+    "privacyTitle": "Politique de confidentialité",
+    "privacyHint": "Version actuelle : {{version}}. Un texte vide affiche le modèle fourni.",
+    "privacyText": "Texte ({{language}})",
+    "privacyNewVersion": "Publier comme nouvelle version ({{version}}) : les patients devront l'accepter à nouveau avant de réserver",
+    "privacySaved": "Politique de confidentialité enregistrée."
   },
   "clinicHours": {
     "title": "Horaires et fermetures",
@@ -673,5 +680,15 @@
     "successText": "Votre mot de passe a été modifié. Vous avez été déconnecté de tous vos appareils.",
     "requestNewLink": "Demander un nouveau lien",
     "backToLogin": "Retour à la connexion"
+  },
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "version": "Version {{version}}",
+    "unavailable": "La politique de confidentialité n'est pas disponible pour le moment.",
+    "readPolicy": "Lire la politique de confidentialité",
+    "registerConsent": "J'ai lu et j'accepte la politique de confidentialité.",
+    "bannerText": "La politique de confidentialité a été mise à jour. Acceptez-la pour pouvoir réserver.",
+    "acceptButton": "J'accepte",
+    "googleSignupFirst": "Aucun compte n'existe encore pour ce compte Google. Inscrivez-vous et acceptez la politique de confidentialité."
   }
 }

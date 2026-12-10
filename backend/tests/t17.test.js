@@ -22,7 +22,10 @@ const app = () => createApp({ trustProxy: 1 });
 const login = (body, ip) =>
   request(app()).post("/auth/login").set("X-Forwarded-For", ip).send(body);
 const register = (body, ip) =>
-  request(app()).post("/auth/register").set("X-Forwarded-For", ip).send(body);
+  request(app())
+    .post("/auth/register")
+    .set("X-Forwarded-For", ip)
+    .send({ acceptPrivacy: true, ...body });
 
 const createUser = async (overrides = {}) =>
   User.create({

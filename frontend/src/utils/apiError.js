@@ -91,6 +91,8 @@ const ERROR_CODE_KEYS = {
   GOOGLE_TOKEN_INVALID: "errors.googleTokenInvalid",
   GOOGLE_LOGIN_NOT_ALLOWED: "errors.googleLoginNotAllowed",
   ACCOUNT_LINK_REQUIRED: "errors.accountLinkRequired",
+  CONSENT_REQUIRED: "errors.consentRequired",
+  POLICY_VERSION_CHANGED: "errors.policyVersionChanged",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

@@ -1,5 +1,5 @@
 import i18next from "i18next";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,6 +9,12 @@ import ar from "../locales/ar.json";
 import en from "../locales/en.json";
 import fr from "../locales/fr.json";
 import { CLINIC_QUERY_KEY } from "../hooks/useClinic";
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 const mocks = vi.hoisted(() => ({ loginWithGoogle: null, register: null, login: null }));
 
@@ -97,6 +103,7 @@ describe("T37 Google sign-in button", () => {
     await renderPage(Register, { language: "ar" });
     await waitFor(() => expect(gsi.renderButton).toHaveBeenCalled());
     expect(gsi.renderButton.mock.calls.at(-1)[1]).toMatchObject({ text: "signup_with", locale: "ar" });
+    fireEvent.click(screen.getByRole("checkbox")); // T42 consent
     await signInWithGoogle();
     expect(await screen.findByRole("alert")).toHaveTextContent(ar.errors.accountLinkRequired);
     expect(document.documentElement.dir).toBe("rtl");

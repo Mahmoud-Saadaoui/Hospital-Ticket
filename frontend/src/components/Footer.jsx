@@ -1,5 +1,6 @@
 import { Container, Flex, Box, Text, Link, Separator } from '@radix-ui/themes';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router-dom';
 import { useClinicBranding } from '../hooks/useClinic';
 
 const Footer = () => {
@@ -43,8 +44,8 @@ const Footer = () => {
 
             {/* Liens utiles */}
             <Flex align="center" gap="4">
-              <Link href="#" size="2" color="gray" underline="hover">
-                {t('footer.privacy')}
+              <Link asChild size="2" color="gray" underline="hover">
+                <RouterLink to="/privacy">{t('footer.privacy')}</RouterLink>
               </Link>
               <Separator orientation="vertical" size="1" />
               <Link href="#" size="2" color="gray" underline="hover">
