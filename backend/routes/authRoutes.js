@@ -29,6 +29,14 @@ router.route("/register").post(registerRateLimit, asyncHandler(authController.re
 router
   .route("/login")
   .post(loginIpRateLimit, loginIdentifierRateLimit, asyncHandler(authController.login));
+const emailVerifyRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 20, message: MESSAGE });
+const emailResendRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 10, message: MESSAGE });
+router
+  .route("/email/verify")
+  .post(emailVerifyRateLimit, asyncHandler(authController.verifyEmail));
+router
+  .route("/email/resend")
+  .post(emailResendRateLimit, asyncHandler(authController.resendEmailVerification));
 router.route("/csrf").get(issueCsrfToken);
 router.route("/refresh").get(requireCsrf, asyncHandler(authController.refresh));
 router.route("/logout").post(requireCsrf, authController.logout);

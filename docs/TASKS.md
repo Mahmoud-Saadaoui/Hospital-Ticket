@@ -57,7 +57,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T32 | Availability service and endpoint | done | T30 |
 | T33 | Every booking path enforces availability without double booking | done | T14, T32 |
 | T34 | Availability-driven booking UI | done | T33 |
-| T35 | Email verification | todo | T17, T27 |
+| T35 | Email verification | done | T17, T27 |
 | T36 | Forgot and reset password (patients and admins) | todo | T35 |
 | T37 | Google login | todo | T35 |
 | T38 | Cancellation emails | todo | T03, T27 |
@@ -97,11 +97,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase F: Patient authentication (D6)
-
-### T35: Email verification
-- **Status:** todo · **Depends:** T17, T27
-- **Files:** new `backend/models/AuthToken.js`, `services/authTokenService.js`, `controller/authcontroller.js` (`register` sets `emailVerified:false`; `POST /auth/email/verify`, `POST /auth/email/resend`), `bookingService` (requires verified email for patients: `EMAIL_NOT_VERIFIED`), email template, tests, `frontend/src/pages/VerifyEmailPage.jsx`, a banner in the patient area, locales.
-- **Acceptance:** The token is hashed, single-use, valid 24 h, with a TTL index. Resend has a 60 s cooldown and 5 per day, with a generic response. A patient can log in unverified but cannot book. Admin-created staff and admins do not need verification.
 
 ### T36: Forgot and reset password (patients and admins)
 - **Status:** todo · **Depends:** T35

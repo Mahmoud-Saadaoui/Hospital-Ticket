@@ -11,7 +11,7 @@ describe("TASK-08 pilot authentication compatibility", () => {
       password: "hashed-value",
     });
 
-    // Model default stays false; register() sets true until T35 adds verification.
+    // Model default stays false; T35 verifies patients by email.
     expect(user.emailVerified).toBe(false);
     expect(user.password).toBe("hashed-value");
     expect(user.roles).toEqual(["patient"]);
@@ -30,7 +30,7 @@ describe("TASK-08 pilot authentication compatibility", () => {
     }
   });
 
-  it("register marks the new patient as verified until T35", async () => {
+  it("register leaves the new patient unverified (T35)", async () => {
     process.env.ACCESS_TOKEN_SECRET = "task08-test-secret";
     const res = {
       statusCode: 200,
@@ -62,8 +62,8 @@ describe("TASK-08 pilot authentication compatibility", () => {
     );
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.data.emailVerified).toBe(true);
+    expect(res.body.data.emailVerified).toBe(false);
     const stored = await User.findOne({ email: "new-patient@example.com" });
-    expect(stored.emailVerified).toBe(true);
+    expect(stored.emailVerified).toBe(false);
   });
 });

@@ -249,7 +249,9 @@
     "closureNotFound": "Closure not found.",
     "scheduleOutsideClinicHours": "An interval is outside the clinic opening hours for that day.",
     "scheduleOverlap": "Two intervals overlap on the same day.",
-    "absenceNotFound": "Absence not found."
+    "absenceNotFound": "Absence not found.",
+    "emailNotVerified": "Confirm your email address before booking. Use the link we sent you.",
+    "emailTokenInvalid": "This confirmation link is invalid or has expired."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -593,5 +595,15 @@
     "previous": "Previous dates",
     "next": "Next dates",
     "range": "{{from}} – {{to}}"
+  },
+  "emailVerification": {
+    "pageTitle": "Email confirmation",
+    "verifying": "Confirming your email address…",
+    "successText": "Your email address is confirmed. You can now book appointments.",
+    "bookNow": "Book an appointment",
+    "bannerText": "Confirm your email address ({{email}}) to book appointments. Check your inbox and spam folder for the link we sent.",
+    "resendButton": "Resend the email",
+    "resendSent": "If this address still needs confirmation, a new email is on its way. It can take a few minutes.",
+    "resendHint": "Enter your email address to receive a new confirmation link."
   }
 }

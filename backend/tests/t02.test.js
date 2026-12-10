@@ -108,6 +108,7 @@ describe("T02 booking for any patient profile", () => {
       email: `p-${uid()}@example.com`,
       password: "x",
       roles: ["patient"],
+      emailVerified: true,
     });
   });
 

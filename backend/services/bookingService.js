@@ -180,6 +180,14 @@ const bookAppointment = async ({
     );
   }
 
+  // T35: a patient books only after proving the email address the ticket goes to.
+  if (isPatientActor) {
+    const user = actor.user ?? (await User.findById(actor.userId).select("emailVerified"));
+    if (user?.emailVerified !== true) {
+      throw new BookingError(403, "EMAIL_NOT_VERIFIED", "Verify your email address before booking");
+    }
+  }
+
   const appointmentTime = validateBookingInput({ doctorId, appointmentDate, now });
   const timeZone = await getClinicTimezone();
   const clinicLocalDateKey = getClinicDateKey(appointmentTime, timeZone);

@@ -30,6 +30,7 @@ import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffRoute from "./components/auth/StaffRoute";
 import StaffScannerPage from "./pages/StaffScannerPage";
 import WalkInPage from "./pages/WalkInPage";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -79,6 +80,8 @@ function Router() {
           path: "/register",
           element: publicElement(<Register />),
         },
+        // Open whether or not the user is logged in: the link comes from an email.
+        { path: "/verify-email", element: <VerifyEmailPage /> },
         {
           path: "/profile",
           element: (

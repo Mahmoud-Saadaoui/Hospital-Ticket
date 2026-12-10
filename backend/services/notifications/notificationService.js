@@ -3,6 +3,7 @@ const { createEmailAdapter } = require("./emailAdapter");
 const {
   renderAppointmentConfirmation,
   renderDoctorSuspension,
+  renderEmailVerification,
 } = require("./emailTemplates");
 const { getClinicTimezone, getClinicBranding } = require("../clinicConfigService");
 const { BARCODE_FORMATS, generateBarcodePng } = require("../barcodeService");
@@ -35,105 +36,18 @@ const classifyEmailError = () => "EMAIL_DELIVERY_FAILED";
 const createNotificationService = ({
   emailAdapter = createEmailAdapter(),
   DeliveryModel = NotificationDelivery,
-} = {}) => ({
-  async sendAppointmentConfirmation({
-    to,
-    recipientUserId,
-    appointmentId,
-    barcodeText,
-    appointmentDate,
-    locale = "fr",
-  }) {
-    const branding = await getClinicBranding(locale);
-    const template = renderAppointmentConfirmation({
-      locale,
-      branding,
-      barcodeText,
-      imageSources: Object.fromEntries(
-        BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`])
-      ),
-      appointmentDate,
-      timeZone: await getClinicTimezone(),
-    });
-
-    let delivery;
-    try {
-      const attachments = await buildTicketAttachments(barcodeText);
-      delivery = await DeliveryModel.create({
-        type: "appointment_confirmation",
-        channel: "email",
-        recipientUserId,
-        recipientEmail: to,
-        templateKey: "appointment_confirmation",
-        locale,
-        appointmentId,
-        status: "pending",
-        attempts: 1,
-      });
-
-      const result = await emailAdapter.send({
-        from: formatSender(branding.senderName),
-        to,
-        subject: template.subject,
-        text: template.text,
-        html: template.html,
-        attachments,
-      });
-
-      await DeliveryModel.updateOne(
-        { _id: delivery._id },
-        {
-          $set: {
-            status: "sent",
-            providerMessageId: result.providerMessageId,
-          },
-        }
-      );
-
-      return { status: "sent", deliveryId: delivery._id };
-    } catch (error) {
-      if (delivery?._id) {
-        await DeliveryModel.updateOne(
-          { _id: delivery._id },
-          {
-            $set: {
-              status: "failed",
-              lastErrorCode: classifyEmailError(error),
-            },
-          }
-        ).catch(() => {});
-      }
-
-      return {
-        status: "failed",
-        errorCode: classifyEmailError(error),
-      };
-    }
-  },
-  async sendDoctorSuspension({
-    to,
-    recipientUserId,
-    appointmentId,
-    doctorName,
-    appointmentDate,
-    locale = "fr",
-  }) {
-    const branding = await getClinicBranding(locale);
-    const template = renderDoctorSuspension({
-      locale,
-      branding,
-      doctorName,
-      appointmentDate,
-      timeZone: await getClinicTimezone(),
-    });
+} = {}) => {
+  // Records a delivery, sends one email without attachments, and marks the
+  // delivery sent or failed. Never throws.
+  const deliverEmail = async ({ type, to, recipientUserId, appointmentId, locale, branding, template }) => {
     let delivery;
     try {
       delivery = await DeliveryModel.create({
-        type: "doctor_suspension",
+        type,
         channel: "email",
         recipientUserId,
         recipientEmail: to,
-        templateKey: "doctor_suspension",
+        templateKey: type,
         locale,
         appointmentId,
         status: "pending",
@@ -160,8 +74,123 @@ const createNotificationService = ({
       }
       return { status: "failed", errorCode: classifyEmailError(error) };
     }
-  },
-});
+  };
+
+  return {
+    async sendAppointmentConfirmation({
+      to,
+      recipientUserId,
+      appointmentId,
+      barcodeText,
+      appointmentDate,
+      locale = "fr",
+    }) {
+      const branding = await getClinicBranding(locale);
+      const template = renderAppointmentConfirmation({
+        locale,
+        branding,
+        barcodeText,
+        imageSources: Object.fromEntries(
+          BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`])
+        ),
+        appointmentDate,
+        timeZone: await getClinicTimezone(),
+      });
+
+      let delivery;
+      try {
+        const attachments = await buildTicketAttachments(barcodeText);
+        delivery = await DeliveryModel.create({
+          type: "appointment_confirmation",
+          channel: "email",
+          recipientUserId,
+          recipientEmail: to,
+          templateKey: "appointment_confirmation",
+          locale,
+          appointmentId,
+          status: "pending",
+          attempts: 1,
+        });
+
+        const result = await emailAdapter.send({
+          from: formatSender(branding.senderName),
+          to,
+          subject: template.subject,
+          text: template.text,
+          html: template.html,
+          attachments,
+        });
+
+        await DeliveryModel.updateOne(
+          { _id: delivery._id },
+          {
+            $set: {
+              status: "sent",
+              providerMessageId: result.providerMessageId,
+            },
+          }
+        );
+
+        return { status: "sent", deliveryId: delivery._id };
+      } catch (error) {
+        if (delivery?._id) {
+          await DeliveryModel.updateOne(
+            { _id: delivery._id },
+            {
+              $set: {
+                status: "failed",
+                lastErrorCode: classifyEmailError(error),
+              },
+            }
+          ).catch(() => {});
+        }
+
+        return {
+          status: "failed",
+          errorCode: classifyEmailError(error),
+        };
+      }
+    },
+    async sendDoctorSuspension({
+      to,
+      recipientUserId,
+      appointmentId,
+      doctorName,
+      appointmentDate,
+      locale = "fr",
+    }) {
+      const branding = await getClinicBranding(locale);
+      const template = renderDoctorSuspension({
+        locale,
+        branding,
+        doctorName,
+        appointmentDate,
+        timeZone: await getClinicTimezone(),
+      });
+      return deliverEmail({
+        type: "doctor_suspension",
+        to,
+        recipientUserId,
+        appointmentId,
+        locale,
+        branding,
+        template,
+      });
+    },
+    // T35: the link carries the raw token; it is never stored or logged.
+    async sendEmailVerification({ to, recipientUserId, link, locale = "fr" }) {
+      const branding = await getClinicBranding(locale);
+      return deliverEmail({
+        type: "email_verification",
+        to,
+        recipientUserId,
+        locale,
+        branding,
+        template: renderEmailVerification({ locale, link, branding }),
+      });
+    },
+  };
+};
 
 const notificationService = createNotificationService();
 

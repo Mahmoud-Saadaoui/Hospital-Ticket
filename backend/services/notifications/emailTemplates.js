@@ -44,6 +44,30 @@ const suspensionLabels = {
   },
 };
 
+const verificationLabels = {
+  fr: {
+    subject: "Confirmez votre adresse e-mail",
+    heading: "Confirmez votre adresse e-mail",
+    message: "Cliquez sur le lien ci-dessous pour confirmer votre adresse e-mail. Vous pourrez ensuite prendre rendez-vous.",
+    action: "Confirmer mon e-mail",
+    expiry: "Ce lien est valable 24 heures. Si vous n'avez pas créé de compte, ignorez cet e-mail.",
+  },
+  en: {
+    subject: "Confirm your email address",
+    heading: "Confirm your email address",
+    message: "Click the link below to confirm your email address. You can then book appointments.",
+    action: "Confirm my email",
+    expiry: "This link is valid for 24 hours. If you did not create an account, ignore this email.",
+  },
+  ar: {
+    subject: "تأكيد بريدك الإلكتروني",
+    heading: "تأكيد بريدك الإلكتروني",
+    message: "اضغط على الرابط أدناه لتأكيد بريدك الإلكتروني. بعد ذلك يمكنك حجز المواعيد.",
+    action: "تأكيد بريدي الإلكتروني",
+    expiry: "هذا الرابط صالح لمدة 24 ساعة. إذا لم تقم بإنشاء حساب، تجاهل هذه الرسالة.",
+  },
+};
+
 const escapeHtml = (value) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -109,8 +133,19 @@ const renderAppointmentConfirmation = ({
   };
 };
 
+const renderEmailVerification = ({ locale = "fr", link, branding }) => {
+  const copy = verificationLabels[locale] || verificationLabels.fr;
+  const dir = locale === "ar" ? "rtl" : "ltr";
+  return {
+    subject: copy.subject,
+    html: `<!doctype html><html lang="${locale}" dir="${dir}"><body>${renderBrandHeader(branding)}<main><h2>${copy.heading}</h2><p>${copy.message}</p><p><a href="${escapeHtml(link)}">${copy.action}</a></p><p>${copy.expiry}</p></main></body></html>`,
+    text: `${brandTextLine(branding)}${copy.heading}\n${copy.message}\n${link}\n${copy.expiry}`,
+  };
+};
+
 module.exports = {
   escapeHtml,
+  renderEmailVerification,
   renderBrandHeader,
   renderAppointmentConfirmation,
   renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate, timeZone, branding }) => {

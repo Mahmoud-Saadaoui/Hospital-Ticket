@@ -8,7 +8,7 @@ import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 
 const Register = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { register } = useAuth();
   const [name, setName] = useState('');
@@ -24,7 +24,7 @@ const Register = () => {
     setErrorMessage('');
 
     try {
-      await register({ name, email, phone, password });
+      await register({ name, email, phone, password, locale: i18n.resolvedLanguage });
       navigate('/', { replace: true });
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));

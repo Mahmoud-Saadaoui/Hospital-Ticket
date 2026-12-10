@@ -249,7 +249,9 @@
     "closureNotFound": "Fermeture introuvable.",
     "scheduleOutsideClinicHours": "Un créneau dépasse les horaires d'ouverture de la clinique pour ce jour.",
     "scheduleOverlap": "Deux créneaux se chevauchent le même jour.",
-    "absenceNotFound": "Absence introuvable."
+    "absenceNotFound": "Absence introuvable.",
+    "emailNotVerified": "Confirmez votre adresse e-mail avant de prendre rendez-vous. Utilisez le lien que nous vous avons envoyé.",
+    "emailTokenInvalid": "Ce lien de confirmation est invalide ou a expiré."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -593,5 +595,15 @@
     "previous": "Dates précédentes",
     "next": "Dates suivantes",
     "range": "{{from}} – {{to}}"
+  },
+  "emailVerification": {
+    "pageTitle": "Confirmation de l'adresse e-mail",
+    "verifying": "Confirmation de votre adresse e-mail…",
+    "successText": "Votre adresse e-mail est confirmée. Vous pouvez maintenant prendre rendez-vous.",
+    "bookNow": "Prendre rendez-vous",
+    "bannerText": "Confirmez votre adresse e-mail ({{email}}) pour prendre rendez-vous. Le lien se trouve dans votre boîte de réception ou vos courriers indésirables.",
+    "resendButton": "Renvoyer l'e-mail",
+    "resendSent": "Si cette adresse doit encore être confirmée, un nouvel e-mail est en route. Cela peut prendre quelques minutes.",
+    "resendHint": "Saisissez votre adresse e-mail pour recevoir un nouveau lien de confirmation."
   }
 }

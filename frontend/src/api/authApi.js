@@ -18,14 +18,35 @@ const ensureCsrfToken = async () => {
   return csrfToken;
 };
 
-export const register = async ({ name, email, phone, password }) => {
+// `locale` picks the language of the verification email.
+export const register = async ({ name, email, phone, password, locale }) => {
   const response = await axiosInstance.post("/auth/register", {
     name,
     email,
     phone,
     password,
+    locale,
   });
 
+  return response.data;
+};
+
+export const verifyEmail = async ({ token }) => {
+  const response = await axiosInstance.post(
+    "/auth/email/verify",
+    { token },
+    { skipAuth: true, skipAuthRefresh: true }
+  );
+  return response.data;
+};
+
+// The answer is the same whether or not an email was sent.
+export const resendVerificationEmail = async ({ email, locale }) => {
+  const response = await axiosInstance.post(
+    "/auth/email/resend",
+    { email, locale },
+    { skipAuth: true, skipAuthRefresh: true }
+  );
   return response.data;
 };
 

@@ -21,6 +21,11 @@ const {
   revokeRefreshSession,
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
+const {
+  resendVerificationEmail,
+  sendVerificationEmail,
+  verifyEmailToken,
+} = require("../services/authTokenService");
 const { fail } = require("../utils/apiError");
 const {
   REFRESH_COOKIE,
@@ -62,6 +67,11 @@ const hasNonString = (body, fields) =>
   fields.some((field) => body?.[field] !== undefined && typeof body[field] !== "string");
 
 const normalizeEmail = (value) => value.trim().toLowerCase();
+
+// Language of the emails sent from auth flows: the client's UI language.
+const LOCALES = ["fr", "en", "ar"];
+const requestLocale = (req) =>
+  LOCALES.includes(req.body?.locale) ? req.body.locale : req.language || "fr";
 
 // The identifier is an email (patients) or a username (staff, admin). `email`
 // stays accepted for older clients.
@@ -117,8 +127,8 @@ const register = async (req, res, next) => {
           email,
           phone,
           password: hashedPassword,
-          // T35: keep true until email verification exists.
-          emailVerified: true,
+          // T35: a patient proves the address before booking.
+          emailVerified: false,
           roles: ["patient"],
           specialtyIds: [],
         },
@@ -136,6 +146,10 @@ const register = async (req, res, next) => {
       session,
     });
     await session.commitTransaction();
+    // The account exists either way; a failed email can be resent.
+    await sendVerificationEmail(user, { locale: requestLocale(req) }).catch((error) => {
+      console.error("Verification email failed:", error?.name, error?.code);
+    });
     const accessToken = signAccessToken(user);
     const { token: refreshToken } = await createRefreshSession(user._id);
     res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
@@ -314,8 +328,43 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc Confirm an email address with the one-time token from the email
+ * @route POST /auth/email/verify {token}
+ * @access public
+ */
+const verifyEmail = async (req, res) => {
+  if (hasNonString(req.body, ["token"]) || !req.body?.token) {
+    return fail(res, 400, "Invalid or expired link", "EMAIL_TOKEN_INVALID");
+  }
+  const user = await verifyEmailToken({ token: req.body.token });
+  if (!user) {
+    return fail(res, 400, "Invalid or expired link", "EMAIL_TOKEN_INVALID");
+  }
+  return res.json({ status: httpStatusText.SUCCESS, data: { emailVerified: true } });
+};
+
+/**
+ * @desc Send a new verification email. The response never reveals whether
+ *       the address exists, is verified, or hit the cooldown.
+ * @route POST /auth/email/resend {email}
+ * @access public
+ */
+const resendEmailVerification = async (req, res) => {
+  if (hasNonString(req.body, ["email"])) {
+    return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+  }
+  await resendVerificationEmail({ email: req.body?.email, locale: requestLocale(req) });
+  return res.json({
+    status: httpStatusText.SUCCESS,
+    data: { title: "If this address needs verification, an email has been sent" },
+  });
+};
+
 module.exports = {
   loginIdentifier,
+  verifyEmail,
+  resendEmailVerification,
   register,
   login,
   refresh,
