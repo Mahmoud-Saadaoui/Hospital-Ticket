@@ -142,6 +142,53 @@ backup path and these instructions:
    version normally runs on the migrated database, and a restore would lose
    bookings made since the backup. The CHANGELOG flags releases that need it.
 
+## End-to-end smoke test
+
+One Playwright scenario (`e2e/tests/smoke.spec.js`) runs the main flow in
+Chromium: a patient registers, opens the verification link from the email, and
+books today's first slot. A staff member logs in by username, scans the ticket,
+marks the patient present, and completes the visit with a follow-up. The
+patient then sees the new ticket.
+
+```bash
+cd backend && npm ci && cd ../frontend && npm ci && cd ../e2e && npm ci
+npx playwright install chromium    # once per Playwright version
+npm test                           # in e2e/
+```
+
+By default `npm test` starts a throwaway local stack (`e2e/stack.js`) and removes
+it at the end. The stack has:
+
+- a one-node replica set from `mongodb-memory-server` (it uses `/usr/bin/mongod`
+  or `MONGOMS_SYSTEM_BINARY` when present);
+- the SMTP sink `e2e/smtp-sink.js`;
+- migrations, then `npm run setup` with a random admin password;
+- the backend in production mode;
+- the frontend built and served by `vite preview`, which proxies `/api` like the
+  reverse proxy.
+
+The stack never reads `backend/.env`. The clinic timezone is an `Etc/GMT` zone
+where it is about 10:00, so "today" always has slots left for the check-in. The
+data is added through the admin API (`e2e/seed.js`). Process logs go to
+`e2e/test-results/stack-logs/`, and a failed run keeps a trace in
+`e2e/test-results/`.
+
+**Against a deployed stack** (for example the compose stack): run the sink there
+as a service (`SMTP_PORT=2525 HTTP_PORT=8025 SINK_HOST=0.0.0.0 node smtp-sink.js`).
+Point the backend's `EMAIL_HOST`/`EMAIL_PORT` at it with `EMAIL_SECURE=false`,
+then:
+
+```bash
+E2E_BASE_URL=https://staging.example E2E_MAIL_URL=http://<sink>:8025 \
+E2E_ADMIN_USERNAME=<admin> E2E_ADMIN_PASSWORD=<password> npm test
+```
+
+This adds a specialty, a doctor and a staff account, and sets the clinic hours
+to all day, so use a throwaway stack only. Never point a real clinic's email at
+the sink.
+
+CI runs this test (job `e2e`) only on tags.
+
 ## Logs
 
 The backend writes one JSON line per event to stdout (info, debug) and stderr

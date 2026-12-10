@@ -74,7 +74,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T49 | Containers and reference deployment | done | T16, T48 |
 | T50 | Backup, restore, update scripts, and the operations guide | done | T49 |
 | T51 | Continuous integration | done | T49 |
-| T52 | End-to-end smoke test | todo | T09, T18, T34, T35, T49 |
+| T52 | End-to-end smoke test | done | T09, T18, T34, T35, T49 |
 | T53 | Onboarding guide, versioning, changelog | todo | T50 |
 | T54 | Security review pass before the first sale | todo | T01 to T53 |
 
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T52: End-to-end smoke test
-- **Status:** todo · **Depends:** T09, T18, T34, T35, T49
-- **Files:** `e2e/` (Playwright, dev dependency justified), SMTP sink service in a compose override.
-- **Acceptance:** One scenario runs green against the compose stack: register, verify, book, staff logs in by username, scan, complete with follow-up, and the patient sees the new ticket. It runs in CI on tags.
 
 ### T53: Onboarding guide, versioning, changelog
 - **Status:** todo · **Depends:** T50

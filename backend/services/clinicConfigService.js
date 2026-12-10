@@ -338,7 +338,11 @@ const setClinicTimezone = async ({ timezone, actorId = null }) => {
         result = config;
         return;
       }
-      const hasAppointment = await mongoose.model("Appointment").exists({}).session(session);
+      // Required here, not at the top: models/Appointment requires this file.
+      // mongoose.model("Appointment") alone failed (MissingSchemaError) when
+      // nothing had loaded the model yet, e.g. `npm run setup` (found by T52).
+      const Appointment = require("../models/Appointment");
+      const hasAppointment = await Appointment.exists({}).session(session);
       if (hasAppointment) {
         throw new ClinicConfigError(
           409,

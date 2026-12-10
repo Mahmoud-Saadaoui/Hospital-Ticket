@@ -68,30 +68,18 @@ const completeAppointment = async (
         throw errorWithCode("COMPLETION_NOT_ALLOWED", "Appointment cannot be completed");
       }
 
+      let followDoctor = null;
       if (followUp) {
-        const followDoctor = await Doctor.findById(followUp.doctorId).session(session);
+        followDoctor = await Doctor.findById(followUp.doctorId).session(session);
         if (!followDoctor || followDoctor.status === "suspended") {
           throw errorWithCode("DOCTOR_OUT_OF_SCOPE", "Follow-up doctor is unavailable");
         }
         if (!scope.canAccessSpecialty(followDoctor.specialtyId)) {
           throw errorWithCode("DOCTOR_OUT_OF_SCOPE", "Follow-up doctor is outside your scope");
         }
-        followUpAppointment = await reserveSlot({
-          session,
-          doctor: followDoctor,
-          appointmentTime: followUpDate,
-          dateKey: followUpDateKey,
-          now,
-          fields: {
-            patientProfileId: appointment.patientProfileId,
-            bookedByUserId: actorUserId,
-            source: "follow_up",
-            followUpOf: appointment._id,
-          },
-        });
       }
 
-    // Guarded on the status so two concurrent completions cannot both win.
+      // Guarded on the status so two concurrent completions cannot both win.
       completed = await Appointment.findOneAndUpdate(
         { _id: appointment._id, status: "checked_in" },
         { $set: { status: "completed", occupiesSlot: false, completedAt: now, completedBy: actorUserId } },
@@ -109,6 +97,26 @@ const completeAppointment = async (
         createdAt: now,
         updatedAt: now,
       }], { session });
+
+      // Reserved after the completion frees the visit (occupiesSlot: false):
+      // otherwise a same-day follow-up with the same doctor hit the unique
+      // {patientProfileId, doctorId, clinicLocalDateKey} index (found by T52).
+      // A failure here rolls the completion back with the transaction.
+      if (followDoctor) {
+        followUpAppointment = await reserveSlot({
+          session,
+          doctor: followDoctor,
+          appointmentTime: followUpDate,
+          dateKey: followUpDateKey,
+          now,
+          fields: {
+            patientProfileId: appointment.patientProfileId,
+            bookedByUserId: actorUserId,
+            source: "follow_up",
+            followUpOf: appointment._id,
+          },
+        });
+      }
     });
 
     if (followUpAppointment) {

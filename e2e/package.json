@@ -1,0 +1,12 @@
+{
+  "name": "hospital-ticket-app-e2e",
+  "private": true,
+  "description": "End-to-end smoke test (T52)",
+  "scripts": {
+    "test": "playwright test",
+    "smtp-sink": "node smtp-sink.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

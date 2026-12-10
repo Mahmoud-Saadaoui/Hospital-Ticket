@@ -139,6 +139,21 @@ describe("T05 completion and follow-up", () => {
     expect(sent[0].to).toBe(patient.email);
   });
 
+  it("books a same-day follow-up with the same doctor (T52)", async () => {
+    const appointment = await createAppointment();
+    const sameDay = "2099-01-02T09:00:00.000Z";
+    const result = await completeAppointment(appointment._id, {
+      actorUserId: staff._id,
+      actor: staff,
+      followUp: { doctorId: doctor._id, date: sameDay },
+      notificationService: stubNotifications().service,
+    });
+
+    expect(result.appointment.status).toBe("completed");
+    expect(result.followUp.appointmentDateUtc.toISOString()).toBe(sameDay);
+    expect(result.followUp.clinicLocalDateKey).toBe(appointment.clinicLocalDateKey);
+  });
+
   it("sends the follow-up email to the profile email when there is no user", async () => {
     const walkIn = await PatientProfile.create({
       firstName: "Walk",
