@@ -7,6 +7,7 @@
     "start": "node server",
     "dev": "nodemon server",
     "setup": "node scripts/setup.js",
+    "migrate": "node migrations/runner.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

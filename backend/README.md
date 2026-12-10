@@ -12,10 +12,22 @@ The project plan is in `docs/PLAN.md` and the work queue in `docs/TASKS.md`.
 
 ```bash
 npm install
+npm run migrate # apply pending database migrations (indexes, data changes)
 npm run dev     # nodemon
 npm start       # plain node
 npm test        # Vitest + Supertest + mongodb-memory-server
 ```
+
+## Migrations
+
+`migrations/NNNN-name.js` files export an idempotent `up({ connection, mongoose })`.
+`npm run migrate` runs the pending ones in order and records each in the
+`schema_migrations` collection; rerunning it is safe. The first failure stops the
+run (it is not recorded) and the command exits with code 1.
+
+`0001-baseline-indexes` creates every collection and syncs the schema indexes.
+In production the app does not build indexes itself and refuses to start while a
+migration is pending; in development it builds them and only logs a warning.
 
 ## Configuration
 

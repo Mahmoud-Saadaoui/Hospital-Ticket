@@ -70,7 +70,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T45 | Admin overview and setup checklist | done | T08, T25, T27, T31 |
 | T46 | i18n parity, RTL pass, bundle split | done | T45 |
 | T47 | Structured logging | done | T16 |
-| T48 | Migrations runner | todo | T16 |
+| T48 | Migrations runner | done | T16 |
 | T49 | Containers and reference deployment | deferred | T16, T48 |
 | T50 | Backup, restore, update scripts, and the operations guide | todo | T49 |
 | T51 | Continuous integration | todo | T49 |
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T48: Migrations runner
-- **Status:** todo · **Depends:** T16
-- **Files:** `backend/migrations/runner.js`, `migrations/0001-baseline-indexes.js`, `package.json` script `migrate`, tests.
-- **Acceptance:** It records applied migrations in `schema_migrations`, is safe to rerun, runs in order, and exits non-zero on failure. `syncIndexes` lives in the baseline migration, not in app start.
 
 ### T49: Containers and reference deployment
 - **Status:** deferred: the product owner builds Docker and docker-compose personally, after local testing and a deployment discussion. Do not implement without an explicit request. · **Depends:** T16, T48

@@ -24,6 +24,18 @@ const start = async () => {
     process.exit(1);
   }
   logger.info("database connected");
+  // Indexes come from `npm run migrate` (T48); production refuses to start without them.
+  try {
+    const ready = await require("./migrations/runner").checkPendingAtStart({
+      connection: mongoose.connection,
+      production: config.nodeEnv === "production",
+      logger,
+    });
+    if (!ready) process.exit(1);
+  } catch (err) {
+    logger.error("migration check failed", { error: safeErrorMetadata(err) });
+    process.exit(1);
+  }
   // Heal databases created before the specialty mode was derived (L01).
   require("./services/specialtyService")
     .syncSpecialtyMode()
