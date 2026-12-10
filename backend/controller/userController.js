@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
+const { REFRESH_COOKIE, refreshCookieClearOptions } = require("../config/cookies");
 const staffService = require("../services/staffService");
 const adminService = require("../services/adminService");
 const {
@@ -10,6 +11,11 @@ const {
   updateOwnProfile,
 } = require("../services/userService");
 const { listAuditLogs } = require("../services/auditService");
+const {
+  anonymizePatientProfileByAdmin,
+  deleteOwnAccount,
+  exportOwnData,
+} = require("../services/privacyService");
 const {
   listFailedDeliveries,
   resendDelivery,
@@ -134,6 +140,69 @@ const acceptConsent = async (req, res, next) => {
     return res.status(200).json({ status: httpStatusText.SUCCESS, data });
   } catch (error) {
     return handleOwnProfileError(error, res, next);
+  }
+};
+
+// T43: re-authentication failures are 400, not 401, so the client does not
+// mistake a wrong password for an expired session.
+const PRIVACY_STATUS = {
+  USER_NOT_FOUND: 404,
+  PATIENT_NOT_FOUND: 404,
+  FORBIDDEN: 403,
+  REAUTH_REQUIRED: 400,
+  CURRENT_PASSWORD_INVALID: 400,
+  GOOGLE_TOKEN_INVALID: 400,
+  GOOGLE_LOGIN_DISABLED: 503,
+};
+
+const handlePrivacyError = (error, res, next) => {
+  const status = PRIVACY_STATUS[error.code];
+  if (status) return fail(res, status, error.message, error.code);
+  return next(error);
+};
+
+/**
+ * @desc Download everything the clinic holds about the caller (T43)
+ * @rout GET /users/me/export
+ * @access private (patient)
+ */
+const exportMe = async (req, res, next) => {
+  try {
+    const data = await exportOwnData(req.userId);
+    res.set("Content-Disposition", 'attachment; filename="my-data.json"');
+    res.set("Cache-Control", "no-store");
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+  } catch (error) {
+    return handlePrivacyError(error, res, next);
+  }
+};
+
+/**
+ * @desc Delete (anonymize) the caller's account after re-authentication (T43)
+ * @rout DELETE /users/me {password} | {googleCredential}
+ * @access private (patient)
+ */
+const deleteMe = async (req, res, next) => {
+  try {
+    const result = await deleteOwnAccount(req.userId, req.body);
+    res.clearCookie(REFRESH_COOKIE, refreshCookieClearOptions());
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: result });
+  } catch (error) {
+    return handlePrivacyError(error, res, next);
+  }
+};
+
+/**
+ * @desc Anonymize a patient profile and its account (T43)
+ * @rout POST /users/patient-profiles/:id/anonymize
+ * @access private (admin)
+ */
+const anonymizePatientProfile = async (req, res, next) => {
+  try {
+    const data = await anonymizePatientProfileByAdmin(req.params.id, { actorId: req.userId });
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+  } catch (error) {
+    return handlePrivacyError(error, res, next);
   }
 };
 
@@ -410,6 +479,9 @@ module.exports = {
   getAllUsers,
   getUser,
   getMe,
+  exportMe,
+  deleteMe,
+  anonymizePatientProfile,
   acceptConsent,
   updateMe,
   deleteUser,

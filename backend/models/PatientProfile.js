@@ -21,6 +21,8 @@ const patientProfileSchema = new mongoose.Schema(
     claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     claimMethod: { type: String, default: null },
     duplicateReviewStatus: { type: String, default: "unreviewed" },
+    // T43: set when the profile was anonymized; it then names nobody.
+    anonymizedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

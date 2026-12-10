@@ -60,7 +60,18 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "saved": "Profile updated.",
-    "passwordManagedByAdmin": "Your password is managed by an administrator. Contact them to change it."
+    "passwordManagedByAdmin": "Your password is managed by an administrator. Contact them to change it.",
+    "data": {
+      "title": "My data",
+      "intro": "Download a copy of your data, or delete your account. Deletion removes your name, email and phone, cancels your upcoming appointments and cannot be undone.",
+      "exportButton": "Download my data",
+      "deleteButton": "Delete my account",
+      "deleteTitle": "Delete my account",
+      "deleteWarning": "Your name, email and phone will be erased, your upcoming appointments cancelled, and you will be logged out. This cannot be undone.",
+      "confirmPassword": "Enter your password to confirm",
+      "confirmGoogle": "Sign in with Google again to confirm.",
+      "confirmButton": "Delete permanently"
+    }
   },
   "roles": {
     "admin": "Administrator",
@@ -261,7 +272,8 @@
     "notificationNotFound": "This email record no longer exists.",
     "notificationNotResendable": "This email can no longer be resent.",
     "consentRequired": "You must accept the privacy policy.",
-    "policyVersionChanged": "The privacy policy has just changed. Read the new version, then accept it."
+    "policyVersionChanged": "The privacy policy has just changed. Read the new version, then accept it.",
+    "reauthRequired": "Confirm your password or your Google account."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -480,7 +492,8 @@
       "clinic_closure_delete": "Closure removed",
       "doctor_schedule_update": "Doctor schedule updated",
       "doctor_absence_create": "Doctor absence added",
-      "doctor_absence_delete": "Doctor absence removed"
+      "doctor_absence_delete": "Doctor absence removed",
+      "patient_anonymize": "Patient anonymized"
     },
     "targets": {
       "User": "Account",

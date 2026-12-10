@@ -65,7 +65,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T40 | Simple delivery retry and failure view | done | T39 |
 | T41 | Schedule-conflict resolution UI | done | T08, T31, T38 |
 | T42 | Consent and privacy policy | done | T26, T35 |
-| T43 | Data export and account deletion (anonymization) | todo | T42 |
+| T43 | Data export and account deletion (anonymization) | done | T42 |
 | T44 | Retention job | todo | T04, T43 |
 | T45 | Admin overview and setup checklist | todo | T08, T25, T27, T31 |
 | T46 | i18n parity, RTL pass, bundle split | todo | T45 |
@@ -105,11 +105,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase H: Personal data protection (D13)
-
-### T43: Data export and account deletion (anonymization)
-- **Status:** todo · **Depends:** T42
-- **Files:** new `services/privacyService.js`, `GET /users/me/export`, `DELETE /users/me` (password or Google re-auth), admin `POST /users/patient-profiles/:id/anonymize`, tests, profile page section, locales.
-- **Acceptance:** The export includes the account, profile, appointments (dates, doctors, statuses), and consent, and nothing about other people. Deletion anonymizes the User and PatientProfile, removes AuthIdentity and AuthTokens, revokes sessions, cancels future appointments, and keeps past appointments linked to the anonymized profile. A test asserts that no original name, email, or phone remains in User, PatientProfile, ContactRegistry, or NotificationDelivery.
 
 ### T44: Retention job
 - **Status:** todo · **Depends:** T04, T43

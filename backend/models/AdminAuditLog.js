@@ -12,7 +12,7 @@ const adminAuditLogSchema = new mongoose.Schema(
     action: { type: String, required: true, trim: true },
     targetType: {
       type: String,
-      enum: ["User", "Doctor", "Specialty", "ClinicConfig", "ClinicClosure"],
+      enum: ["User", "Doctor", "Specialty", "ClinicConfig", "ClinicClosure", "PatientProfile"],
       required: true,
     },
     targetId: { type: mongoose.Schema.Types.ObjectId, default: null },

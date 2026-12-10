@@ -99,6 +99,8 @@ const userSchema = new mongoose.Schema(
       ),
       default: null,
     },
+    // T43: set when the account was deleted (anonymized). Never reactivated.
+    anonymizedAt: { type: Date, default: null },
   },
   {
     timestamps: true,

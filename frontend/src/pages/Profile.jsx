@@ -15,6 +15,7 @@ import { useMe, useUpdateMe } from "../hooks/useUsers";
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 import { useChangePassword } from "../hooks/usePassword";
+import PrivacyDataSection from "../components/profile/PrivacyDataSection";
 
 const ProfileDetailsForm = ({ profile, onSaved }) => {
   const { t } = useTranslation();
@@ -109,6 +110,8 @@ const Profile = () => {
   const roles = user?.roles || [];
   // D2: an admin manages staff passwords; staff cannot change their own.
   const canChangePassword = !(roles.includes("staff") && !roles.includes("admin"));
+  // T43: only patients export or delete their own data; staff accounts are admin-managed.
+  const isPatientOnly = roles.length > 0 && roles.every((role) => role === "patient");
   const displayName = profile?.name || user?.name || "";
   const initials =
     displayName
@@ -233,6 +236,13 @@ const Profile = () => {
                   </LoadingButton>
                 </Flex>
               </form>
+            )}
+
+            {isPatientOnly && profile && (
+              <>
+                <Separator size="4" />
+                <PrivacyDataSection hasPassword={profile.hasPassword !== false} />
+              </>
             )}
           </Flex>
         </Card>

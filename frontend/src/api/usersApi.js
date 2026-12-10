@@ -134,3 +134,16 @@ export const resendNotification = async (deliveryId) => {
   const response = await axiosInstance.post(`/users/notifications/${deliveryId}/resend`);
   return response.data;
 };
+
+// T43: the caller's own data, and account deletion after re-authentication.
+export const exportMyData = async () => {
+  const response = await axiosInstance.get("/users/me/export");
+  return response.data;
+};
+
+export const deleteMyAccount = async ({ password, googleCredential }) => {
+  const response = await axiosInstance.delete("/users/me", {
+    data: password ? { password } : { googleCredential },
+  });
+  return response.data;
+};

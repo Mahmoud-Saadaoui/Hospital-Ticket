@@ -60,7 +60,18 @@
     "currentPassword": "Mot de passe actuel",
     "newPassword": "Nouveau mot de passe",
     "saved": "Profil mis à jour.",
-    "passwordManagedByAdmin": "Votre mot de passe est géré par un administrateur. Contactez-le pour le modifier."
+    "passwordManagedByAdmin": "Votre mot de passe est géré par un administrateur. Contactez-le pour le modifier.",
+    "data": {
+      "title": "Mes données",
+      "intro": "Téléchargez une copie de vos données ou supprimez votre compte. La suppression efface votre nom, e-mail et téléphone, annule vos rendez-vous à venir et est définitive.",
+      "exportButton": "Télécharger mes données",
+      "deleteButton": "Supprimer mon compte",
+      "deleteTitle": "Supprimer mon compte",
+      "deleteWarning": "Votre nom, e-mail et téléphone seront effacés, vos rendez-vous à venir annulés, et vous serez déconnecté. Cette action est irréversible.",
+      "confirmPassword": "Saisissez votre mot de passe pour confirmer",
+      "confirmGoogle": "Reconnectez-vous avec Google pour confirmer.",
+      "confirmButton": "Supprimer définitivement"
+    }
   },
   "roles": {
     "admin": "Administrateur",
@@ -261,7 +272,8 @@
     "notificationNotFound": "Cet envoi n'existe plus.",
     "notificationNotResendable": "Cet email ne peut plus être renvoyé.",
     "consentRequired": "Vous devez accepter la politique de confidentialité.",
-    "policyVersionChanged": "La politique de confidentialité vient de changer. Relisez la nouvelle version puis acceptez-la."
+    "policyVersionChanged": "La politique de confidentialité vient de changer. Relisez la nouvelle version puis acceptez-la.",
+    "reauthRequired": "Confirmez votre mot de passe ou votre compte Google."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -480,7 +492,8 @@
       "clinic_closure_delete": "Suppression d'une fermeture",
       "doctor_schedule_update": "Modification de l'horaire d'un médecin",
       "doctor_absence_create": "Ajout d'une absence de médecin",
-      "doctor_absence_delete": "Suppression d'une absence de médecin"
+      "doctor_absence_delete": "Suppression d'une absence de médecin",
+      "patient_anonymize": "Anonymisation d'un patient"
     },
     "targets": {
       "User": "Compte",

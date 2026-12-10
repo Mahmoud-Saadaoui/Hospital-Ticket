@@ -93,6 +93,7 @@ const ERROR_CODE_KEYS = {
   ACCOUNT_LINK_REQUIRED: "errors.accountLinkRequired",
   CONSENT_REQUIRED: "errors.consentRequired",
   POLICY_VERSION_CHANGED: "errors.policyVersionChanged",
+  REAUTH_REQUIRED: "errors.reauthRequired",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

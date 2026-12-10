@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = [
   "doctor.schedule_update",
   "doctor.absence_create",
   "doctor.absence_delete",
+  "patient.anonymize",
 ];
 
 // i18n keys cannot contain dots, so "staff.create" becomes "staff_create".

@@ -22,10 +22,12 @@ const toOwnProfile = (user) => ({
   email: user.email || null,
   phone: user.phone || "",
   roles: resolveUserRoles(user),
+  // T43: picks password or Google re-authentication before account deletion.
+  hasPassword: Boolean(user.password),
 });
 
 const getOwnProfile = async (userId) => {
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select("+password");
   if (!user) {
     const error = new Error("User not found");
     error.code = "USER_NOT_FOUND";
@@ -65,7 +67,7 @@ const updateOwnProfile = async (userId, body) => {
     userId,
     { $set: update },
     { new: true, runValidators: true }
-  );
+  ).select("+password");
   if (!user) {
     const error = new Error("User not found");
     error.code = "USER_NOT_FOUND";

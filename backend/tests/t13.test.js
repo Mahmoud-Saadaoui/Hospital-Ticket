@@ -47,9 +47,12 @@ describe("T13 own-profile endpoint", () => {
     const res = await auth(request(app).get("/users/me"));
     expect(res.status).toBe(200);
     expect(Object.keys(res.body.data.user).sort()).toEqual(
-      ["email", "id", "name", "phone", "roles", "username"]
+      ["email", "hasPassword", "id", "name", "phone", "roles", "username"]
     );
     expect(res.body.data.user).toMatchObject({ id: patient.id, name: "Amal" });
+    // T43: a boolean only; the hash itself is never returned.
+    expect(res.body.data.user.hasPassword).toBe(true);
+    expect(JSON.stringify(res.body)).not.toMatch(/\$2[aby]\$/);
   });
 
   it("requires authentication", async () => {

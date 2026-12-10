@@ -12,7 +12,9 @@ router.route("/").get(requireAdmin, asyncHandler(userController.getAllUsers));
 router
   .route("/me")
   .get(asyncHandler(userController.getMe))
-  .patch(asyncHandler(userController.updateMe));
+  .patch(asyncHandler(userController.updateMe))
+  .delete(requireRole("patient"), asyncHandler(userController.deleteMe));
+router.get("/me/export", requireRole("patient"), asyncHandler(userController.exportMe));
 router.post("/me/consent", asyncHandler(userController.acceptConsent));
 router
   .route("/staff")
@@ -77,6 +79,12 @@ router
     requireRole("admin", "staff"),
     asyncHandler(userController.checkDuplicatesController)
   );
+router.post(
+  "/patient-profiles/:id/anonymize",
+  validateObjectId,
+  requireAdmin,
+  asyncHandler(userController.anonymizePatientProfile)
+);
 router
   .route("/:id")
   .get(validateObjectId, requireAdmin, asyncHandler(userController.getUser));

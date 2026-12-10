@@ -23,6 +23,7 @@ vi.mock("../hooks/useUsers", () => ({
   useMe: () => mocks.me,
   useUpdateMe: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
 }));
+vi.mock("../components/profile/PrivacyDataSection", () => ({ default: () => null }));
 vi.mock("../hooks/usePassword", () => ({
   useChangePassword: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));

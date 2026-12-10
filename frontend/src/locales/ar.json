@@ -60,7 +60,18 @@
     "currentPassword": "كلمة المرور الحالية",
     "newPassword": "كلمة المرور الجديدة",
     "saved": "تم تحديث الملف الشخصي.",
-    "passwordManagedByAdmin": "كلمة مرورك يديرها المسؤول. تواصل معه لتغييرها."
+    "passwordManagedByAdmin": "كلمة مرورك يديرها المسؤول. تواصل معه لتغييرها.",
+    "data": {
+      "title": "بياناتي",
+      "intro": "نزّل نسخة من بياناتك أو احذف حسابك. يمحو الحذف اسمك وبريدك الإلكتروني وهاتفك، ويلغي مواعيدك القادمة، ولا يمكن التراجع عنه.",
+      "exportButton": "تنزيل بياناتي",
+      "deleteButton": "حذف حسابي",
+      "deleteTitle": "حذف حسابي",
+      "deleteWarning": "سيتم محو اسمك وبريدك الإلكتروني وهاتفك، وإلغاء مواعيدك القادمة، وتسجيل خروجك. لا يمكن التراجع عن هذا الإجراء.",
+      "confirmPassword": "أدخل كلمة المرور للتأكيد",
+      "confirmGoogle": "سجّل الدخول عبر Google مرة أخرى للتأكيد.",
+      "confirmButton": "حذف نهائي"
+    }
   },
   "roles": {
     "admin": "مسؤول",
@@ -261,7 +272,8 @@
     "notificationNotFound": "سجل هذا البريد لم يعد موجوداً.",
     "notificationNotResendable": "لا يمكن إعادة إرسال هذا البريد.",
     "consentRequired": "يجب أن توافق على سياسة الخصوصية.",
-    "policyVersionChanged": "تم تغيير سياسة الخصوصية للتو. اقرأ النسخة الجديدة ثم وافق عليها."
+    "policyVersionChanged": "تم تغيير سياسة الخصوصية للتو. اقرأ النسخة الجديدة ثم وافق عليها.",
+    "reauthRequired": "أكّد كلمة المرور أو حساب Google."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -480,7 +492,8 @@
       "clinic_closure_delete": "حذف يوم إغلاق",
       "doctor_schedule_update": "تعديل جدول عمل طبيب",
       "doctor_absence_create": "إضافة غياب لطبيب",
-      "doctor_absence_delete": "حذف غياب طبيب"
+      "doctor_absence_delete": "حذف غياب طبيب",
+      "patient_anonymize": "إخفاء هوية مريض"
     },
     "targets": {
       "User": "حساب",

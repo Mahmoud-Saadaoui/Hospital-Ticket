@@ -33,6 +33,7 @@ const refreshSessionSchema = new mongoose.Schema(
         "expired",
         "rotated",
         "reuse_detected",
+        "account_deleted",
       ],
       default: null,
     },
