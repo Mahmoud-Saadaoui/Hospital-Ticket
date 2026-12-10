@@ -64,7 +64,7 @@ const lockDoctorDay = (doctorId, dateKey, session) =>
   DoctorDayLock.findOneAndUpdate(
     { doctorId, dateKey },
     { $inc: { version: 1 } },
-    { upsert: true, new: true, session }
+    { upsert: true, returnDocument: "after", session }
   );
 
 // The requested start must be one of the doctor's free slots. Returns the slot

@@ -82,7 +82,7 @@ const resendDelivery = async (id, { notifications = notificationService } = {}) 
   const delivery = await NotificationDelivery.findOneAndUpdate(
     { _id: id, ...FINAL_FAILURE, type: { $in: RETRYABLE_TYPES }, appointmentId: { $ne: null } },
     { $set: { status: "pending" }, $inc: { attempts: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!delivery) {
     const exists = await NotificationDelivery.exists({ _id: id });

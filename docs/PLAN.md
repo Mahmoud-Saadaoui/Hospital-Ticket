@@ -86,7 +86,7 @@ Archived (as of December 5, 2026): `docs/archive/AUDIT-2026-12-05.md`.
 ## 4. Architecture
 
 ### 4.1 Stack (unchanged)
-- Backend: Node.js, Express 4, Mongoose 8, MongoDB **replica set** (required for transactions; a single-node replica set is fine), bcrypt, jsonwebtoken, nodemailer, bwip-js, cloudinary, multer, libphonenumber-js, node-cron.
+- Backend: Node.js, Express 4, Mongoose 9, MongoDB **replica set** (required for transactions; a single-node replica set is fine), bcrypt, jsonwebtoken, nodemailer, bwip-js, cloudinary, multer, libphonenumber-js, node-cron.
 - Frontend: React 19, Vite, React Router 7, TanStack Query, Radix Themes, i18next (fr/en/ar, RTL).
 - New dependencies allowed by this plan (justification required in the task commit): `google-auth-library` (verifying Google ID tokens; official), `@playwright/test` (dev only, E2E smoke test). Anything else must be justified in the task first.
 

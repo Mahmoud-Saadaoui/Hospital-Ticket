@@ -149,7 +149,7 @@ const updateSpecialty = async (id, updates, { actorId = null } = {}) => {
   if (patch.active !== undefined) patch.archivedAt = patch.active ? null : new Date();
   return withSession(async (session) => {
     const specialty = await Specialty.findByIdAndUpdate(id, patch, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       session,
     });

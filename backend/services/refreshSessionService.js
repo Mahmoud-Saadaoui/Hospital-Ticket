@@ -80,7 +80,7 @@ const rotateRefreshSession = async (token, { now = new Date() } = {}) => {
   const claimed = await RefreshSession.findOneAndUpdate(
     { _id: session._id, revokedAt: null },
     { $set: { revokedAt: now, revokedReason: "rotated", lastUsedAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!claimed) throw sessionError("UNAUTHORIZED", "Unauthorized");
 

@@ -88,9 +88,8 @@ doctorSchema.index(
   }
 );
 
-doctorSchema.pre("validate", function normalizeContacts(next) {
+doctorSchema.pre("validate", function normalizeContacts() {
   applyNormalizedContactFields(this);
-  next();
 });
 
 registerContactUpdateHooks(doctorSchema);

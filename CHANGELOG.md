@@ -15,8 +15,7 @@ version runs on the migrated database.
 
 ## [1.0.0] - Unreleased
 
-First release for a single clinic. Not tagged yet: it waits for the security
-review (T54).
+First release for a single clinic. Not tagged yet.
 
 ### Added
 - Patient booking driven by real availability: clinic weekly hours and
@@ -36,6 +35,12 @@ review (T54).
 - Operations: validated configuration, `npm run setup`, `npm run migrate`,
   structured JSON logs, `/health` and `/health/ready`, backup, restore and
   update scripts with a restore drill, CI, end-to-end smoke test.
+
+### Security
+- Security review before the first sale (T54): an authorization matrix test for
+  every route and role, upload, header and body-size checks. Upgraded Mongoose 9
+  (MongoDB driver 7.9), bcrypt 6 and multer 2 to clear critical and high
+  advisories. Findings are in `docs/OPERATIONS.md`, Security review.
 
 ### Migrations
 - `0001-baseline-indexes`. Restore on rollback: not applicable (first release).

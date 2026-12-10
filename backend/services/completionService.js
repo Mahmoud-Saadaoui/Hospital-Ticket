@@ -83,7 +83,7 @@ const completeAppointment = async (
       completed = await Appointment.findOneAndUpdate(
         { _id: appointment._id, status: "checked_in" },
         { $set: { status: "completed", occupiesSlot: false, completedAt: now, completedBy: actorUserId } },
-        { new: true, session }
+        { returnDocument: "after", session }
       );
       if (!completed) {
         throw errorWithCode("COMPLETION_NOT_ALLOWED", "Appointment cannot be completed");

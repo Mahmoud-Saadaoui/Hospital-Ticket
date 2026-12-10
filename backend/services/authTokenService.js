@@ -37,7 +37,7 @@ const consumeAuthToken = async ({ token, purpose, now = new Date() }) => {
   return AuthToken.findOneAndUpdate(
     { tokenHash: hashToken(token), purpose, usedAt: null, expiresAt: { $gt: now } },
     { $set: { usedAt: now } },
-    { new: true }
+    { returnDocument: "after" }
   );
 };
 
@@ -115,7 +115,7 @@ const verifyEmailToken = async ({ token, now = new Date() }) => {
   const user = await User.findByIdAndUpdate(
     record.userId,
     { $set: { emailVerified: true } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!user) return null;
   await PatientProfile.updateOne({ userId: user._id }, { $set: { emailVerified: true } });

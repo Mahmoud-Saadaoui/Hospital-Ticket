@@ -36,7 +36,7 @@ const suspendDoctor = async (
   const doctor = await DoctorModel.findOneAndUpdate(
     { _id: doctorId, status: { $ne: "suspended" } },
     { $set: { status: "suspended", suspendedAt: now, suspensionReason } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!doctor) {
     const error = new Error("Doctor is already suspended");
@@ -82,7 +82,7 @@ const reactivateDoctor = async (doctorId, { DoctorModel = Doctor, actorId = null
   const doctor = await DoctorModel.findByIdAndUpdate(
     doctorId,
     { $set: { status: "active" }, $unset: { suspendedAt: 1, suspensionReason: 1 } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!doctor) throw doctorNotFound();
   await auditDoctor(actorId, "doctor.reactivate", doctor._id);

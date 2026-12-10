@@ -76,7 +76,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T51 | Continuous integration | done | T49 |
 | T52 | End-to-end smoke test | done | T09, T18, T34, T35, T49 |
 | T53 | Onboarding guide, versioning, changelog | done | T50 |
-| T54 | Security review pass before the first sale | todo | T01 to T53 |
+| T54 | Security review pass before the first sale | done | T01 to T53 |
 
 ---
 
@@ -113,8 +113,3 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T54: Security review pass before the first sale
-- **Status:** todo · **Depends:** T01 to T53
-- **Files:** `backend/tests/authorizationMatrix.test.js`, fixes as found.
-- **Acceptance:** A table-driven test calls every route as anonymous, patient, out-of-scope staff, in-scope staff, and admin, and asserts the PLAN §4.6 matrix. `npm audit` is clean (high or critical). Upload, rate-limit, cookie, and header settings are verified on the compose stack. The findings and their resolution are recorded in `docs/OPERATIONS.md`.

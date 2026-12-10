@@ -1,6 +1,6 @@
 # Hospital Ticket App: backend
 
-Express 4 + Mongoose 8 API for single-tenant appointment booking (one clinic or hospital).
+Express 4 + Mongoose 9 API for single-tenant appointment booking (one clinic or hospital).
 The project plan is in `docs/PLAN.md` and the work queue in `docs/TASKS.md`.
 
 ## Requirements

@@ -25,7 +25,7 @@ const retryDueDeliveries = async ({
     const delivery = await NotificationDelivery.findOneAndUpdate(
       { _id, status: "failed", nextAttemptAt: { $ne: null, $lte: now } },
       { $set: { status: "pending", nextAttemptAt: null }, $inc: { attempts: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     if (!delivery) continue;
     result.claimed += 1;

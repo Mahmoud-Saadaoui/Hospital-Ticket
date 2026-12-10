@@ -66,7 +66,7 @@ const updateOwnProfile = async (userId, body) => {
   const user = await User.findByIdAndUpdate(
     userId,
     { $set: update },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).select("+password");
   if (!user) {
     const error = new Error("User not found");
@@ -89,7 +89,7 @@ const acceptPrivacyPolicy = async (userId, body) => {
     throw error;
   }
   const consent = { version, acceptedAt: new Date() };
-  const user = await User.findByIdAndUpdate(userId, { $set: { consent } }, { new: true });
+  const user = await User.findByIdAndUpdate(userId, { $set: { consent } }, { returnDocument: "after" });
   if (!user) {
     const error = new Error("User not found");
     error.code = "USER_NOT_FOUND";

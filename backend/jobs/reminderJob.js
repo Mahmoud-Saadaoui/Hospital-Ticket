@@ -40,7 +40,7 @@ const sendDueReminders = async ({ now = new Date(), notifications = notification
     const appointment = await Appointment.findOneAndUpdate(
       { _id, status: "booked", reminderSentAt: null, appointmentDateUtc: window },
       { $set: { reminderSentAt: now } },
-      { new: true }
+      { returnDocument: "after" }
     ).lean();
     // Another run claimed it, or it was cancelled in between.
     if (!appointment) continue;

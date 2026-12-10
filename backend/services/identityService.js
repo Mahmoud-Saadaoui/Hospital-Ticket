@@ -94,9 +94,8 @@ const registerContactUpdateHooks = (schema, country) => {
   const options = { document: false, query: true };
 
   ["findOneAndUpdate", "updateOne", "updateMany"].forEach((hook) => {
-    schema.pre(hook, options, function normalizeUpdatedContacts(next) {
+    schema.pre(hook, options, function normalizeUpdatedContacts() {
       applyNormalizedContactUpdate(this, country);
-      next();
     });
   });
 };

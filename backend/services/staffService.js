@@ -205,7 +205,7 @@ const setStaffActive = async (staffId, isActive, { actorId = null } = {}) => {
   const staff = await User.findOneAndUpdate(
     { _id: staffId, roles: "staff" },
     { $set: { isActive: Boolean(isActive) } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!staff) throw staffError("STAFF_NOT_FOUND", "Staff not found");
   if (!isActive) await revokeUserSessions(staff._id, "staff_deactivated");

@@ -81,7 +81,7 @@ const transitionAppointmentStatus = ({
     const appointment = await Appointment.findOneAndUpdate(
       { _id: appointmentId, status: fromStatus },
       { $set: update },
-      { new: true, session }
+      { returnDocument: "after", session }
     );
     if (!appointment) {
       throw errorWithCode(

@@ -51,7 +51,7 @@ describe("TASK-05 normalized identity compatibility", () => {
           phone: "00216 23 123 456",
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     expect(updated.emailNormalized).toBe("update@example.com");

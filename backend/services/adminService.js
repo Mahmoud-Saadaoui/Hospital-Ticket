@@ -66,7 +66,7 @@ const activateAdmin = async (adminId, { actorId = null } = {}) => {
   const admin = await User.findOneAndUpdate(
     { _id: adminId, roles: "admin" },
     { $set: { isActive: true } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!admin) throw staffError("ADMIN_NOT_FOUND", "Admin not found");
   await audit(actorId, "admin.activate", admin._id);

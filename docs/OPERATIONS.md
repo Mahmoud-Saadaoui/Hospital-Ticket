@@ -207,6 +207,64 @@ Only the operator and the vendor's support staff may read logs. Do not paste log
 into tickets or chats without removing request ids that a third party could link
 to a person.
 
+## Security review
+
+### Review of 2026-12-10 (T54, before the first sale)
+
+Scope: every API route against the PLAN §4.6 matrix, dependencies, uploads, rate
+limits, cookies and headers.
+
+**Authorization.** `backend/tests/authorizationMatrix.test.js` calls every route as
+anonymous, the owning patient, another patient, out-of-scope staff, in-scope staff
+and admin. Anonymous callers must get `401 UNAUTHORIZED` and refused callers a 403
+authorization code. A coverage test lists the routes from the routers and fails
+when a new route has no row, so each new route must be added to the matrix. Only
+`GET /auth/refresh` and `POST /auth/logout` are excluded: they rely on the cookie
+and CSRF and have no role (covered in `t22`). Bulk cancel, the workspace and the
+patient search return `200` to out-of-scope staff, but without data outside their
+scope (per-item `WRONG_DEPARTMENT`, filtered lists), and the test checks that too.
+Result: every route matches the matrix. No authorization fix was needed.
+
+**Findings and resolution**
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| 1 | `mongodb` driver 6.20 (through Mongoose 8): SRV validation can redirect database traffic; a timeout can expose other users' replies. Every driver below 7.8 is affected, and Mongoose 8 pins 6.x. | critical | Upgraded to Mongoose 9.13 (driver 7.9). Pre-hooks no longer take `next`; `findOneAndUpdate` uses `returnDocument: "after"`. Same data format, no migration. |
+| 2 | `tar` and `@mapbox/node-pre-gyp` (through `bcrypt` 5): path traversal on archive extraction (install time). | critical / high | Upgraded `bcrypt` to 6 (prebuilt binaries, no node-pre-gyp). Same API and hashes. |
+| 3 | `multer` 1.4.5-lts.2 is deprecated: DoS advisories on malformed multipart, fixed in 2.x. `npm audit` did not flag it. | high (advisory) | Upgraded to `multer` 2.5. Same API. |
+| 4 | Frontend dev tools (`eslint` → `minimatch`, `cross-spawn`). | critical / moderate, dev only | `npm audit fix` (lockfile only). Not shipped in the bundle. |
+| 5 | `node-cron` 3 → `uuid` < 11.1.1: bounds check missing when a buffer is passed. The app never passes one. | moderate | Accepted. Below the CI threshold (high). Upgrade with node-cron 4 in a later update window. |
+| 6 | `POST /users/patient-profiles/check-duplicates` is not limited to the staff member's specialties. | info | Accepted by design: it prevents duplicate profiles across the clinic, and it returns only names, a masked phone and flags. |
+
+After the fixes, `npm audit --omit=dev --audit-level=high` passes in `backend` and
+`frontend`. That is the CI gate.
+
+**Settings verified** (in-process with Supertest, because the compose stack is
+built by the operator):
+
+| Setting | Expected | Test |
+|---|---|---|
+| API headers | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `CSP default-src 'none'`, no `X-Powered-By`; HSTS when `NODE_ENV=production` | `authorizationMatrix` |
+| JSON body | over 100 kB → `413 REQUEST_TOO_LARGE` | `authorizationMatrix` |
+| Uploads | over 1 MB → 413; SVG, renamed file or non-image → `400 INVALID_FILE_FORMAT`; no file is left on disk | `authorizationMatrix` |
+| Cookies | refresh `HttpOnly; SameSite=Lax; Path=/api/auth`, `Secure` in production; CSRF cookie readable by JS (double submit), `Secure` in production | `t16` |
+| Rate limits | login 10 per IP and identifier and 50 per IP per 15 min, then 429; register, email, password and Google endpoints are limited too | `t17` |
+| CORS | only `APP_ORIGIN` | `t16` |
+
+**Check on each deployed stack** (proxy settings are outside the code):
+
+```bash
+curl -sI https://<domain>/ | grep -iE 'strict-transport|content-security|x-frame'
+curl -sI https://<domain>/api/health | grep -iE 'strict-transport|x-content-type'
+curl -s -o /dev/null -w '%{http_code}\n' http://<domain>/   # expect 301 or 308 to https
+```
+
+The frontend CSP must allow only self, Cloudinary images and Google Identity
+Services (PLAN §6). After signing in, the browser dev tools must show the `jwt`
+cookie as `Secure`, `HttpOnly`, `SameSite=Lax`. The backend must use
+`NODE_ENV=production` and the right `TRUST_PROXY`, so that rate limits count the
+client IP and not the proxy's.
+
 ## Personal data breach procedure
 
 The clinic is the data controller and the vendor is the processor (PLAN §7).

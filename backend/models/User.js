@@ -112,12 +112,11 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.pre("validate", function normalizeContacts(next) {
+userSchema.pre("validate", function normalizeContacts() {
   applyNormalizedContactFields(this);
   if (!Array.isArray(this.roles) || this.roles.length === 0) {
     this.roles = ["patient"];
   }
-  next();
 });
 
 registerContactUpdateHooks(userSchema); 

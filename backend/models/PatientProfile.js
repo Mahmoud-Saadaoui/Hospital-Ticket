@@ -34,7 +34,7 @@ patientProfileSchema.index(
 patientProfileSchema.index({ phoneNormalized: 1 });
 patientProfileSchema.index({ normalizedName: 1 });
 
-patientProfileSchema.pre("validate", function normalizeProfile(next) {
+patientProfileSchema.pre("validate", function normalizeProfile() {
   this.normalizedName = `${this.firstName} ${this.lastName || ""}`
     .trim()
     .toLowerCase()
@@ -44,7 +44,6 @@ patientProfileSchema.pre("validate", function normalizeProfile(next) {
     this.phoneNormalized = normalized || this.phone.trim();
   }
   if (this.email) this.email = this.email.trim().toLowerCase();
-  next();
 });
 
 module.exports = mongoose.model("PatientProfile", patientProfileSchema);

@@ -116,7 +116,7 @@ const runSetup = async (input = {}) => {
         setupCompletedAt: new Date(),
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (config) {
     await recordAdminAction({

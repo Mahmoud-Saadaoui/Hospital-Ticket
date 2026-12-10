@@ -3,7 +3,7 @@
 Single-tenant appointment booking for one clinic or hospital. Plan: `docs/PLAN.md`. Work queue: `docs/TASKS.md` (finished tasks: `docs/TASKS-done.md`).
 
 ## Stack
-- Backend: Node.js, Express 4, Mongoose 8, MongoDB replica set (transactions), Vitest + Supertest + mongodb-memory-server.
+- Backend: Node.js, Express 4, Mongoose 9, MongoDB replica set (transactions), Vitest + Supertest + mongodb-memory-server.
 - Frontend: React 19, Vite, React Router 7, TanStack Query, Radix Themes, i18next, Vitest + Testing Library.
 
 ## Rules

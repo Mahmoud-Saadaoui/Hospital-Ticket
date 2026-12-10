@@ -405,7 +405,7 @@ const updateDoctor = async (req, res, next) => {
       updatedDoctor = await Doctor.findByIdAndUpdate(
         doctorId,
         { $set: updates },
-        { new: true, runValidators: true, context: "query", session }
+        { returnDocument: "after", runValidators: true, context: "query", session }
       );
       await syncOwnerContacts({
         ownerType: "Doctor",
