@@ -75,7 +75,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T50 | Backup, restore, update scripts, and the operations guide | done | T49 |
 | T51 | Continuous integration | done | T49 |
 | T52 | End-to-end smoke test | done | T09, T18, T34, T35, T49 |
-| T53 | Onboarding guide, versioning, changelog | todo | T50 |
+| T53 | Onboarding guide, versioning, changelog | done | T50 |
 | T54 | Security review pass before the first sale | todo | T01 to T53 |
 
 ---
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T53: Onboarding guide, versioning, changelog
-- **Status:** todo · **Depends:** T50
-- **Files:** `docs/ONBOARDING.md` (PLAN §9 checklist in detail, DNS, SPF, DKIM, DMARC, Google OAuth client, Cloudinary), `CHANGELOG.md`, the version in `GET /api/health` and in the admin footer.
-- **Acceptance:** Someone who is not the author can follow the guide and onboard a test clinic. The version shown matches the git tag.
 
 ### T54: Security review pass before the first sale
 - **Status:** todo · **Depends:** T01 to T53

@@ -28,7 +28,8 @@
     "rights": "All rights reserved.",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
-    "contact": "Contact"
+    "contact": "Contact",
+    "version": "Version {{version}}"
   },
   "auth": {
     "loginTitle": "Log in",

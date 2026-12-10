@@ -72,6 +72,7 @@ beforeEach(() => {
     updateUser: vi.fn(),
     isAuthenticated: true,
     user: { roles: ["patient"], consentVersion: 1 },
+    hasRole: (role) => mocks.auth.user?.roles?.includes(role) === true,
   };
 });
 

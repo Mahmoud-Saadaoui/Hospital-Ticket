@@ -2,11 +2,17 @@ import { Container, Flex, Box, Text, Link, Separator } from '@radix-ui/themes';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { useClinicBranding } from '../hooks/useClinic';
+import { useAppVersion } from '../hooks/useAppVersion';
+import useAuth from '../hooks/useAuth';
 
 const Footer = () => {
   const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
   const branding = useClinicBranding();
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole('admin');
+  // T53: admins see the running version (from GET /health).
+  const { data: version } = useAppVersion({ enabled: isAdmin });
 
   return (
     <Box
@@ -40,6 +46,11 @@ const Footer = () => {
               <Text size="2" color="gray">
                 © {currentYear} — {t('footer.rights')}
               </Text>
+              {isAdmin && version && (
+                <Text size="1" color="gray" data-testid="app-version">
+                  {t('footer.version', { version })}
+                </Text>
+              )}
             </Flex>
 
             {/* Liens utiles */}

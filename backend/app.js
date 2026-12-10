@@ -8,6 +8,7 @@ const errorHandler = require("./middleware/errorHandler");
 const requestLogger = require("./middleware/requestLogger");
 const httpStatusText = require("./utils/httpStatusText");
 const { fail } = require("./utils/apiError");
+const { APP_VERSION } = require("./utils/version");
 
 const READY_PING_TIMEOUT_MS = 2000;
 
@@ -50,9 +51,9 @@ const createApp = ({ trustProxy = 1, checkDatabase = pingDatabase } = {}) => {
   app.use(cookieParser());
   app.use(express.json({ limit: "100kb" }));
 
-  // Liveness: the process answers.
+  // Liveness: the process answers, with the running version (T53).
   app.get("/health", (req, res) => {
-    res.json({ status: httpStatusText.SUCCESS, data: { status: "ok" } });
+    res.json({ status: httpStatusText.SUCCESS, data: { status: "ok", version: APP_VERSION } });
   });
   // Readiness: the database answers a ping.
   app.get("/health/ready", async (req, res) => {
