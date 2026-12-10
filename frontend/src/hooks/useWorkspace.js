@@ -1,5 +1,5 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getWorkspace } from "../api/workspaceApi";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { bulkCancelAppointments, getScheduleConflicts, getWorkspace } from "../api/workspaceApi";
 
 // Under the "appointments" key so every appointment mutation refreshes it.
 export const useWorkspace = (params) =>
@@ -8,5 +8,23 @@ export const useWorkspace = (params) =>
     queryFn: () => getWorkspace(params),
     placeholderData: keepPreviousData,
   });
+
+// T41: appointments the current schedule rules no longer allow.
+export const useScheduleConflicts = (params = {}) =>
+  useQuery({
+    queryKey: ["appointments", "conflicts", params],
+    queryFn: () => getScheduleConflicts(params),
+  });
+
+export const useBulkCancel = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: bulkCancelAppointments,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["availability"] });
+    },
+  });
+};
 
 export default useWorkspace;

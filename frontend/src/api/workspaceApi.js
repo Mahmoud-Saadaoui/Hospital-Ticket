@@ -13,3 +13,20 @@ export const getWorkspace = async (params) => {
   });
   return response.data;
 };
+
+// T41: { items (each with conflictReason), pagination } of the upcoming
+// appointments that the current hours, closures, schedules or absences no
+// longer allow.
+export const getScheduleConflicts = async (params) => {
+  const response = await axiosInstance.get("/appointment/workspace", {
+    params: cleanParams({ ...params, conflicts: "true" }),
+  });
+  return response.data;
+};
+
+// T41: { results: [{id, ok, code?}], cancelled, failed }. Each id is cancelled
+// on its own, so some can fail while the others succeed.
+export const bulkCancelAppointments = async ({ ids, reason }) => {
+  const response = await axiosInstance.post("/appointment/bulk-cancel", { ids, reason });
+  return response.data;
+};

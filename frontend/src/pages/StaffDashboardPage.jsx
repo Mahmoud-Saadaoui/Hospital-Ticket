@@ -2,6 +2,7 @@ import { Container, Heading, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import useAuth from "../hooks/useAuth";
 import Workspace from "../components/workspace/Workspace";
+import ScheduleConflictsPanel from "../components/schedule/ScheduleConflictsPanel";
 
 const StaffDashboardPage = () => {
   const { t } = useTranslation();
@@ -14,6 +15,7 @@ const StaffDashboardPage = () => {
         {t("staff.welcome", { name: user?.name || "" })}
       </Text>
       <Workspace />
+      <ScheduleConflictsPanel />
     </Container>
   );
 };

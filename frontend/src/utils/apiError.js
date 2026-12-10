@@ -146,6 +146,10 @@ export const getApiErrorMessage = (
   return apiError.message;
 };
 
+// Message for a bare error code, such as a per-item code of a bulk result.
+export const getErrorCodeMessage = (code, translate, fallbackKey = "errors.generic") =>
+  translate(ERROR_CODE_KEYS[code] || fallbackKey);
+
 export const getApiErrorStatus = (error) => error?.response?.status ?? null;
 
 export default getApiError;

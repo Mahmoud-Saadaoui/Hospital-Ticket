@@ -17,7 +17,12 @@ const mocks = vi.hoisted(() => ({
   resend: vi.fn(),
 }));
 
-vi.mock("../hooks/useWorkspace", () => ({ useWorkspace: (params) => mocks.workspace(params) }));
+vi.mock("../hooks/useWorkspace", () => ({
+  useWorkspace: (params) => mocks.workspace(params),
+  // The T41 conflicts panel is covered by t41ScheduleConflicts.test.jsx.
+  useScheduleConflicts: () => ({ data: undefined }),
+  useBulkCancel: () => ({ isPending: false, mutateAsync: vi.fn() }),
+}));
 vi.mock("../hooks/useAuth", () => ({
   default: () => ({ user: { name: "Sami", specialtyIds: ["s1"] }, hasRole: (role) => role === "staff", isStaff: true }),
 }));

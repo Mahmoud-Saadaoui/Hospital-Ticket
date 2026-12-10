@@ -3,6 +3,8 @@ const Appointment = require("../models/Appointment");
 const User = require("../models/User");
 const PatientProfile = require("../models/PatientProfile");
 const { resolveUserScope } = require("./scopeService");
+const { findScheduleConflicts } = require("./clinicScheduleService");
+const { findDoctorConflicts } = require("./doctorScheduleService");
 require("../models/Specialty");
 
 const STATUSES = ["booked", "checked_in", "completed", "cancelled", "no_show"];
@@ -124,6 +126,75 @@ const toItem = (appointment) => {
   };
 };
 
+const parseConflictsFlag = (value) => {
+  if (!isPresent(value) || value === "false") return false;
+  if (value === "true") return true;
+  throw invalid("Invalid conflicts");
+};
+
+// T41: upcoming slot-holding appointments that the current clinic hours,
+// closures, doctor schedules or absences no longer allow. A clinic reason
+// (closure, closed day, outside hours) wins over a doctor reason. Same scope,
+// specialtyId and doctorId filters as the workspace; sorted by date.
+const listConflicts = async ({ actor, query, now = new Date() }) => {
+  const params = parseQuery(query);
+  const scope = await resolveUserScope(actor);
+  if (params.specialtyId && !scope.canAccessSpecialty(params.specialtyId)) {
+    throw errorWithCode("WRONG_DEPARTMENT", "Specialty is outside your department", 403);
+  }
+
+  const byId = new Map();
+  for (const conflict of await findScheduleConflicts({ now })) {
+    byId.set(conflict.appointmentId, conflict);
+  }
+  const doctorIds = params.doctorId
+    ? [params.doctorId]
+    : await Appointment.distinct("doctorId", {
+        occupiesSlot: true,
+        appointmentDateUtc: { $gte: now },
+      });
+  for (const doctorId of doctorIds) {
+    for (const conflict of await findDoctorConflicts(doctorId, { now })) {
+      if (!byId.has(conflict.appointmentId)) byId.set(conflict.appointmentId, conflict);
+    }
+  }
+
+  const conflicts = [...byId.values()]
+    .filter((c) => !params.doctorId || c.doctorId === String(params.doctorId))
+    .filter((c) => !params.specialtyId || c.specialtyId === String(params.specialtyId))
+    .filter((c) => scope.allSpecialties || (c.specialtyId && scope.canAccessSpecialty(c.specialtyId)))
+    .sort(
+      (a, b) =>
+        new Date(a.appointmentDateUtc) - new Date(b.appointmentDateUtc) ||
+        a.appointmentId.localeCompare(b.appointmentId)
+    );
+
+  const total = conflicts.length;
+  const pageRows = conflicts.slice((params.page - 1) * params.limit, params.page * params.limit);
+  const reasons = new Map(pageRows.map((c) => [c.appointmentId, c.reason]));
+  const appointments = await Appointment.find({ _id: { $in: pageRows.map((c) => c.appointmentId) } })
+    .select(
+      "appointmentDateUtc status source barcodeToken followUpOf doctorId patientProfileId specialtyId"
+    )
+    .populate("doctorId", "fullName")
+    .populate("patientProfileId", "firstName lastName phone phoneNormalized")
+    .populate("specialtyId", "key name")
+    .lean();
+  const rows = new Map(appointments.map((a) => [String(a._id), a]));
+
+  return {
+    items: pageRows
+      .filter((c) => rows.has(c.appointmentId))
+      .map((c) => ({ ...toItem(rows.get(c.appointmentId)), conflictReason: reasons.get(c.appointmentId) })),
+    pagination: {
+      page: params.page,
+      limit: params.limit,
+      total,
+      totalPages: Math.ceil(total / params.limit),
+    },
+  };
+};
+
 /**
  * Scoped, paginated appointment list for the staff and admin workspace.
  * Admin and single-specialty clinics see everything; staff in a multi-specialty
@@ -131,6 +202,7 @@ const toItem = (appointment) => {
  * dashboard can show every status tab.
  */
 const listWorkspace = async ({ actor, query }) => {
+  if (parseConflictsFlag(query?.conflicts)) return listConflicts({ actor, query });
   const params = parseQuery(query);
   const scope = await resolveUserScope(actor);
 
@@ -195,4 +267,4 @@ const listWorkspace = async ({ actor, query }) => {
   };
 };
 
-module.exports = { listWorkspace, maskPhone, escapeRegex, STATUSES, DEFAULT_LIMIT, MAX_LIMIT };
+module.exports = { listWorkspace, listConflicts, maskPhone, escapeRegex, STATUSES, DEFAULT_LIMIT, MAX_LIMIT };

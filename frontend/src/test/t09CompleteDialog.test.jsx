@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../hooks/useWorkspace", () => ({
+  useScheduleConflicts: () => ({ data: undefined }),
+  useBulkCancel: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useWorkspace: () => ({
     isLoading: false,
     isError: false,

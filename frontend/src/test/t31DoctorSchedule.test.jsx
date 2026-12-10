@@ -48,6 +48,15 @@ const clinicMocks = vi.hoisted(() => ({
   deleteClinicClosure: vi.fn(),
 }));
 vi.mock("../api/clinicApi", () => clinicMocks);
+// Before any save the page shows the server's conflicts (T41): none here.
+vi.mock("../api/workspaceApi", () => ({
+  getWorkspace: vi.fn(),
+  getScheduleConflicts: vi.fn().mockResolvedValue({
+    status: "success",
+    data: { items: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 0 } },
+  }),
+  bulkCancelAppointments: vi.fn(),
+}));
 
 const { default: AdminDoctorSchedulePage } = await import("../pages/admin/AdminDoctorSchedulePage");
 const { default: DoctorTable } = await import("../components/doctors/DoctorTable");

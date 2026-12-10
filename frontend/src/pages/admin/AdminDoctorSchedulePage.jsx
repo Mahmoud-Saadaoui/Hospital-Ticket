@@ -10,10 +10,12 @@ import ErrorState from "../../components/common/ErrorState";
 import DoctorWeeklyScheduleForm from "../../components/schedule/DoctorWeeklyScheduleForm";
 import DoctorAbsenceList from "../../components/schedule/DoctorAbsenceList";
 import ScheduleConflicts from "../../components/schedule/ScheduleConflicts";
+import ScheduleConflictsPanel from "../../components/schedule/ScheduleConflictsPanel";
 
 // T31: one doctor's weekly intervals, slot-duration override and absences.
 // Each save returns the doctor's booked appointments that now conflict; the
-// latest list is shown. Nothing is moved or cancelled.
+// latest list is shown. Before any save, this doctor's current conflicts come
+// from the server (T41). Nothing is cancelled unless staff pick rows to cancel.
 const AdminDoctorSchedulePage = () => {
   const { t } = useTranslation();
   const { id: doctorId } = useParams();
@@ -45,7 +47,11 @@ const AdminDoctorSchedulePage = () => {
       </Heading>
       <Text color="gray">{t("doctorSchedule.description")}</Text>
       <div ref={conflictsRef}>
-        <ScheduleConflicts conflicts={conflicts} hint={t("doctorSchedule.conflictsHint")} />
+        {conflicts ? (
+          <ScheduleConflicts conflicts={conflicts} hint={t("doctorSchedule.conflictsHint")} />
+        ) : (
+          <ScheduleConflictsPanel doctorId={doctorId} />
+        )}
       </div>
       {isLoading && !loadError && <LoadingState />}
       {loadError && <ErrorState message={getApiErrorMessage(loadError, t("common.error"), t)} />}

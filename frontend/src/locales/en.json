@@ -575,7 +575,7 @@
     "invalidDate": "Enter a valid date.",
     "noConflicts": "Saved. No booked appointment conflicts with these rules.",
     "conflictsTitle": "Appointments in conflict ({{count}})",
-    "conflictsHint": "These booked appointments now fall outside the hours or on a closed day. They were not moved or cancelled.",
+    "conflictsHint": "These booked appointments now fall outside the hours or on a closed day. They were not cancelled automatically: select the ones to cancel.",
     "conflictDate": "Date and time",
     "conflictReason": "Reason",
     "conflictStatus": "Status",
@@ -622,7 +622,23 @@
     "removeAbsence": "Remove the absence {{range}}",
     "invalidDate": "Enter valid dates.",
     "endBeforeStart": "The end date must be on or after the start date.",
-    "conflictsHint": "These booked appointments of this doctor now fall outside the schedule or on an absence. They were not moved or cancelled."
+    "conflictsHint": "These booked appointments of this doctor now fall outside the schedule or on an absence. They were not cancelled automatically: select the ones to cancel."
+  },
+  "conflicts": {
+    "panelTitle": "Appointments in conflict with the schedule ({{count}})",
+    "panelHint": "These upcoming appointments fall on a closure, an absence or outside the hours. Select the ones to cancel: each patient gets an email.",
+    "patient": "Patient",
+    "doctor": "Doctor",
+    "selectAll": "Select all appointments",
+    "selectRow": "Select the appointment of {{date}}",
+    "reasonLabel": "Cancellation reason (optional, internal)",
+    "reasonPlaceholder": "Doctor on leave, clinic closed…",
+    "cancelSelected": "Cancel selected ({{count}})",
+    "confirmTitle": "Cancel {{count}} appointments?",
+    "confirmText": "Each patient will receive a cancellation email. This cannot be undone.",
+    "confirm": "Cancel appointments",
+    "keep": "Go back",
+    "resultSummary": "{{cancelled}} cancelled, {{failed}} failed."
   },
   "availability": {
     "chooseDoctorFirst": "Choose a doctor to see free slots.",

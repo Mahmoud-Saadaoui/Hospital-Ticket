@@ -8,9 +8,11 @@ import ErrorState from "../../components/common/ErrorState";
 import WeeklyHoursForm from "../../components/schedule/WeeklyHoursForm";
 import ClosureCalendar from "../../components/schedule/ClosureCalendar";
 import ScheduleConflicts from "../../components/schedule/ScheduleConflicts";
+import ScheduleConflictsPanel from "../../components/schedule/ScheduleConflictsPanel";
 
 // T29: clinic weekly hours and closures. Each save returns the booked
-// appointments that now conflict; the latest list is shown.
+// appointments that now conflict; the latest list is shown. Before any save,
+// the current conflicts come from the server (T41). Both lists can cancel.
 const AdminHoursPage = () => {
   const { t } = useTranslation();
   const hoursQuery = useClinicHours();
@@ -28,7 +30,7 @@ const AdminHoursPage = () => {
       <Heading size="7">{t("clinicHours.title")}</Heading>
       <Text color="gray">{t("clinicHours.description")}</Text>
       <div ref={conflictsRef}>
-        <ScheduleConflicts conflicts={conflicts} />
+        {conflicts ? <ScheduleConflicts conflicts={conflicts} /> : <ScheduleConflictsPanel />}
       </div>
       {hoursQuery.isPending && <LoadingState />}
       {hoursQuery.isError && (

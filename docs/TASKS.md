@@ -63,7 +63,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T38 | Cancellation emails | done | T03, T27 |
 | T39 | Day-before reminder job | done | T04, T38 |
 | T40 | Simple delivery retry and failure view | done | T39 |
-| T41 | Schedule-conflict resolution UI | todo | T08, T31, T38 |
+| T41 | Schedule-conflict resolution UI | done | T08, T31, T38 |
 | T42 | Consent and privacy policy | todo | T26, T35 |
 | T43 | Data export and account deletion (anonymization) | todo | T42 |
 | T44 | Retention job | todo | T04, T43 |
@@ -101,11 +101,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase G: Notifications
-
-### T41: Schedule-conflict resolution UI
-- **Status:** todo · **Depends:** T08, T31, T38
-- **Files:** `GET /appointment/workspace?conflicts=true` (appointments outside the current rules), `POST /appointment/bulk-cancel {ids, reason}` (admin or staff in scope), `frontend` conflicts panel on the admin dashboard and on the schedule pages, locales.
-- **Acceptance:** After an absence or closure is added, the affected appointments are listed. Bulk cancel transitions each one atomically and sends T38 emails. Partial failures are reported per item.
 
 ---
 

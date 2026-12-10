@@ -230,6 +230,60 @@ const cancelAppointment = async ({
   return cancelled;
 };
 
+const BULK_CANCEL_MAX_IDS = 100;
+
+// T41: cancels each id on its own (one atomic transition and one T38
+// "schedule_conflict" email per item), so one failure never blocks the
+// others. Each failure is reported with its error code. The same permission
+// rules as a single cancel apply to every item.
+const bulkCancelAppointments = async ({
+  ids,
+  actor,
+  reason,
+  notifications = notificationService,
+  now = new Date(),
+}) => {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > BULK_CANCEL_MAX_IDS) {
+    throw errorWithCode(
+      "VALIDATION_ERROR",
+      `ids must be a list of 1 to ${BULK_CANCEL_MAX_IDS} appointment ids`,
+      400
+    );
+  }
+  if (reason !== undefined && reason !== null && typeof reason !== "string") {
+    throw errorWithCode("VALIDATION_ERROR", "Reason must be a string", 400);
+  }
+
+  const results = [];
+  for (const id of [...new Set(ids.map(String))]) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      results.push({ id, ok: false, code: "VALIDATION_ERROR", message: "Invalid appointment id" });
+      continue;
+    }
+    try {
+      await cancelAppointment({
+        appointmentId: id,
+        actor,
+        reason,
+        category: "schedule_conflict",
+        notifications,
+        now,
+      });
+      results.push({ id, ok: true });
+    } catch (error) {
+      const known = typeof error.code === "string" && error.status;
+      results.push({
+        id,
+        ok: false,
+        code: known ? error.code : "INTERNAL_SERVER_ERROR",
+        message: known ? error.message : "Unable to cancel appointment",
+      });
+    }
+  }
+  const cancelled = results.filter((result) => result.ok).length;
+  return { results, cancelled, failed: results.length - cancelled };
+};
+
 const MY_APPOINTMENT_FIELDS =
   "appointmentDateUtc status source barcodeToken doctorId cancelledAt completedAt";
 
@@ -284,6 +338,8 @@ module.exports = {
   ALLOWED_TRANSITIONS,
   DEFAULT_CANCELLATION_CUTOFF_HOURS,
   transitionAppointmentStatus,
+  BULK_CANCEL_MAX_IDS,
   cancelAppointment,
+  bulkCancelAppointments,
   listMyAppointments,
 };

@@ -23,6 +23,8 @@ const run = async (req, res, next, { withLegacyKey }) => {
 /**
  * @desc Scoped, paginated appointment list for dashboards
  * @rout GET /appointment/workspace?date=&status=&specialtyId=&doctorId=&q=&page=&limit=
+ * With conflicts=true: { items (each with conflictReason), pagination } of the
+ * upcoming appointments that the current schedule rules no longer allow (T41).
  * @access private (admin, staff)
  */
 const getWorkspace = (req, res, next) => run(req, res, next, { withLegacyKey: false });

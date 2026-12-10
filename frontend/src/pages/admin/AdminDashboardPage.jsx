@@ -4,6 +4,7 @@ import { useAllAppointments } from "../../hooks/useAppointments";
 import { useDoctors } from "../../hooks/useDoctors";
 import { useUsers } from "../../hooks/useUsers";
 import getApiError, { getApiErrorStatus } from "../../utils/apiError";
+import ScheduleConflictsPanel from "../../components/schedule/ScheduleConflictsPanel";
 
 const getCount = (response, key) => response?.data?.[key]?.length ?? 0;
 
@@ -66,6 +67,8 @@ const AdminDashboardPage = () => {
           ))}
         </div>
       )}
+
+      <ScheduleConflictsPanel />
     </div>
   );
 };

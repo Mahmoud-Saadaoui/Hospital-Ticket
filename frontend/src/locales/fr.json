@@ -575,7 +575,7 @@
     "invalidDate": "Saisissez une date valide.",
     "noConflicts": "Enregistré. Aucun rendez-vous réservé n'est en conflit avec ces règles.",
     "conflictsTitle": "Rendez-vous en conflit ({{count}})",
-    "conflictsHint": "Ces rendez-vous réservés tombent désormais hors des horaires ou un jour de fermeture. Ils n'ont été ni déplacés ni annulés.",
+    "conflictsHint": "Ces rendez-vous tombent désormais hors des horaires ou un jour de fermeture. Ils n'ont pas été annulés automatiquement : sélectionnez ceux à annuler.",
     "conflictDate": "Date et heure",
     "conflictReason": "Motif",
     "conflictStatus": "Statut",
@@ -622,7 +622,23 @@
     "removeAbsence": "Supprimer l'absence {{range}}",
     "invalidDate": "Saisissez des dates valides.",
     "endBeforeStart": "La date de fin doit être égale ou postérieure à la date de début.",
-    "conflictsHint": "Ces rendez-vous réservés de ce médecin tombent désormais hors de ses horaires ou pendant une absence. Ils n'ont été ni déplacés ni annulés."
+    "conflictsHint": "Ces rendez-vous de ce médecin tombent désormais hors de son planning ou pendant une absence. Ils n'ont pas été annulés automatiquement : sélectionnez ceux à annuler."
+  },
+  "conflicts": {
+    "panelTitle": "Rendez-vous en conflit avec le planning ({{count}})",
+    "panelHint": "Ces rendez-vous à venir tombent sur une fermeture, une absence ou hors des horaires. Sélectionnez ceux à annuler : chaque patient reçoit un e-mail.",
+    "patient": "Patient",
+    "doctor": "Médecin",
+    "selectAll": "Sélectionner tous les rendez-vous",
+    "selectRow": "Sélectionner le rendez-vous du {{date}}",
+    "reasonLabel": "Motif d'annulation (facultatif, interne)",
+    "reasonPlaceholder": "Médecin en congé, clinique fermée…",
+    "cancelSelected": "Annuler la sélection ({{count}})",
+    "confirmTitle": "Annuler {{count}} rendez-vous ?",
+    "confirmText": "Chaque patient recevra un e-mail d'annulation. Cette action est irréversible.",
+    "confirm": "Annuler les rendez-vous",
+    "keep": "Retour",
+    "resultSummary": "{{cancelled}} annulé(s), {{failed}} en échec."
   },
   "availability": {
     "chooseDoctorFirst": "Choisissez un médecin pour voir les créneaux libres.",

@@ -5,6 +5,7 @@ const {
 const httpStatusText = require("../utils/httpStatusText");
 const {
   cancelAppointment,
+  bulkCancelAppointments,
   listMyAppointments,
 } = require("../services/appointmentService");
 
@@ -98,8 +99,32 @@ const cancelAppointments = async (req, res) => {
   }
 };
 
+/**
+ * @desc Cancel several schedule-conflict appointments; each item succeeds or
+ * fails on its own and is reported in `results`.
+ * @rout POST /appointment/bulk-cancel { ids, reason }
+ * @access private (admin; staff within their specialty scope)
+ */
+const bulkCancel = async (req, res) => {
+  try {
+    const result = await bulkCancelAppointments({
+      ids: req.body?.ids,
+      actor: { userId: req.userId, roles: req.roles || [], user: req.user },
+      reason: req.body?.reason,
+    });
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: result });
+  } catch (error) {
+    if (error.code === "VALIDATION_ERROR") {
+      return fail(res, 400, error.message, error.code);
+    }
+    console.error("Bulk cancellation failed:", error?.name, error?.code);
+    return fail(res, 500, "Unable to cancel appointments", "INTERNAL_SERVER_ERROR");
+  }
+};
+
 module.exports = {
   createAppointment,
+  bulkCancel,
   getMyAppointments,
   cancelAppointments,
 };
