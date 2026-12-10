@@ -1,6 +1,6 @@
 const DEFAULT_ERROR_MESSAGE = "Une erreur est survenue.";
 
-const ERROR_CODE_KEYS = {
+export const ERROR_CODE_KEYS = {
   ALL_FIELDS_REQUIRED: "errors.allFieldsRequired",
   SPECIALTY_NOT_ALLOWED: "errors.specialtyNotAllowed",
   DOCTOR_NOT_FOUND: "errors.doctorNotFound",
@@ -97,7 +97,7 @@ const ERROR_CODE_KEYS = {
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)
-const STATUS_ERROR_KEYS = {
+export const STATUS_ERROR_KEYS = {
   400: "errors.invalidRequest",
   401: "errors.unauthorized",
   403: "errors.forbidden",
@@ -123,15 +123,20 @@ const getApiError = (error, fallbackMessage = DEFAULT_ERROR_MESSAGE) => {
     error?.message ||
     fallbackMessage;
 
+  const isNetworkError = !response && Boolean(error?.request);
+
   return {
     status,
     responseStatus: payload?.status ?? null,
     title,
     code,
     message,
-    translationKey: ERROR_CODE_KEYS[code] || STATUS_ERROR_KEYS[status] || null,
+    translationKey:
+      ERROR_CODE_KEYS[code] ||
+      STATUS_ERROR_KEYS[status] ||
+      (isNetworkError ? "errors.network" : null),
     fieldErrors,
-    isNetworkError: !response && Boolean(error?.request),
+    isNetworkError,
   };
 };
 

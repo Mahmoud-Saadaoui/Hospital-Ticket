@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import App from "./App.jsx";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -13,28 +14,30 @@ import { useTranslation } from "react-i18next";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import useAuth from "./hooks/useAuth";
 import AdminRoute from "./components/auth/AdminRoute";
-import AdminLayout from "./pages/admin/AdminLayout";
-import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
-import AdminDoctorsPage from "./pages/admin/AdminDoctorsPage";
-import AdminUsersPage from "./pages/admin/AdminUsersPage";
-import DoctorPatientsPage from "./pages/admin/DoctorPatientsPage";
-import AdminAppointmentsPage from "./pages/admin/AdminAppointmentsPage";
-import AdminSpecialtiesPage from "./pages/admin/AdminSpecialtiesPage";
-import AdminStaffPage from "./pages/admin/AdminStaffPage";
-import AdminAdminsPage from "./pages/admin/AdminAdminsPage";
-import AdminAuditPage from "./pages/admin/AdminAuditPage";
-import AdminFailedEmailsPage from "./pages/admin/AdminFailedEmailsPage";
-import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
-import AdminHoursPage from "./pages/admin/AdminHoursPage";
-import AdminDoctorSchedulePage from "./pages/admin/AdminDoctorSchedulePage";
-import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffRoute from "./components/auth/StaffRoute";
-import StaffScannerPage from "./pages/StaffScannerPage";
-import WalkInPage from "./pages/WalkInPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import PrivacyPage from "./pages/PrivacyPage";
+
+// Admin and staff areas load on demand, so patients never download them.
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
+const AdminDoctorsPage = lazy(() => import("./pages/admin/AdminDoctorsPage"));
+const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
+const DoctorPatientsPage = lazy(() => import("./pages/admin/DoctorPatientsPage"));
+const AdminAppointmentsPage = lazy(() => import("./pages/admin/AdminAppointmentsPage"));
+const AdminSpecialtiesPage = lazy(() => import("./pages/admin/AdminSpecialtiesPage"));
+const AdminStaffPage = lazy(() => import("./pages/admin/AdminStaffPage"));
+const AdminAdminsPage = lazy(() => import("./pages/admin/AdminAdminsPage"));
+const AdminAuditPage = lazy(() => import("./pages/admin/AdminAuditPage"));
+const AdminFailedEmailsPage = lazy(() => import("./pages/admin/AdminFailedEmailsPage"));
+const AdminSettingsPage = lazy(() => import("./pages/admin/AdminSettingsPage"));
+const AdminHoursPage = lazy(() => import("./pages/admin/AdminHoursPage"));
+const AdminDoctorSchedulePage = lazy(() => import("./pages/admin/AdminDoctorSchedulePage"));
+const StaffDashboardPage = lazy(() => import("./pages/StaffDashboardPage"));
+const StaffScannerPage = lazy(() => import("./pages/StaffScannerPage"));
+const WalkInPage = lazy(() => import("./pages/WalkInPage"));
 
 function Router() {
   const { t } = useTranslation();

@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { Box, Flex, Heading, Text } from "@radix-ui/themes";
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import LoadingState from "../../components/common/LoadingState";
 
 const AdminLayout = () => {
   const { t } = useTranslation();
@@ -50,7 +52,9 @@ const AdminLayout = () => {
         </Flex>
       </aside>
       <main className="admin-main">
-        <Outlet />
+        <Suspense fallback={<LoadingState />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

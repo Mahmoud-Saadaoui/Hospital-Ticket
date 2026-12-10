@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import fr from "../locales/fr.json";
 import en from "../locales/en.json";
 import ar from "../locales/ar.json";
+import { ERROR_CODE_KEYS, STATUS_ERROR_KEYS } from "../utils/apiError";
 
 const locales = { fr, en, ar };
 
 // Source files only; src/test/ helpers register their own test-only resources.
-const sources = import.meta.glob(["../**/*.jsx", "!../test/**", "!../**/*.test.jsx"], {
+const sources = import.meta.glob(["../**/*.{js,jsx}", "!../test/**", "!../**/*.test.{js,jsx}"], {
   query: "?raw",
   import: "default",
   eager: true,
@@ -31,7 +32,7 @@ describe("i18n parity", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(10);
   });
 
-  it("every literal t() key used in src/**/*.jsx exists in fr, en, and ar", () => {
+  it("every literal t() key used in src/**/*.{js,jsx} exists in fr, en, and ar", () => {
     const missing = [];
     for (const [file, code] of Object.entries(sources)) {
       for (const [, , key] of code.matchAll(KEY_CALL)) {
@@ -56,5 +57,21 @@ describe("i18n parity", () => {
       }
     }
     expect(diffs).toEqual([]);
+  });
+
+  it("every ERROR_CODE_KEYS and STATUS_ERROR_KEYS target exists in fr, en, and ar", () => {
+    const targets = [
+      ...Object.entries(ERROR_CODE_KEYS),
+      ...Object.entries(STATUS_ERROR_KEYS),
+      ["network", "errors.network"],
+      ["fallback", "errors.generic"],
+    ];
+    const missing = [];
+    for (const [code, key] of targets) {
+      for (const [language, messages] of Object.entries(locales)) {
+        if (!hasKey(messages, key)) missing.push(`${language}: ${code} -> ${key}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

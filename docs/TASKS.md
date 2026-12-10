@@ -68,7 +68,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T43 | Data export and account deletion (anonymization) | done | T42 |
 | T44 | Retention job | done | T04, T43 |
 | T45 | Admin overview and setup checklist | done | T08, T25, T27, T31 |
-| T46 | i18n parity, RTL pass, bundle split | todo | T45 |
+| T46 | i18n parity, RTL pass, bundle split | done | T45 |
 | T47 | Structured logging | todo | T16 |
 | T48 | Migrations runner | todo | T16 |
 | T49 | Containers and reference deployment | deferred | T16, T48 |
@@ -109,11 +109,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase I: Admin experience
-
-### T46: i18n parity, RTL pass, bundle split
-- **Status:** todo · **Depends:** T45
-- **Files:** `frontend/src/test/i18nParity.test.js`, `routes.jsx` (lazy-load the admin and staff areas), CSS fixes.
-- **Acceptance:** A test fails when fr, en, and ar do not have identical key sets or when an `ERROR_CODE_KEYS` target is missing. The build has no chunk warning. A manual RTL checklist is recorded in the commit message.
 
 ---
 
