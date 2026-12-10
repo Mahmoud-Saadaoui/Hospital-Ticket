@@ -83,6 +83,7 @@ const cancelAppointments = async (req, res) => {
       appointmentId: req.params.id,
       actor: { userId: req.userId, roles: req.roles || [], user: req.user },
       reason: req.body?.reason,
+      locale: req.language,
     });
     return res.status(200).json({
       status: httpStatusText.SUCCESS,

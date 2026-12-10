@@ -1,6 +1,7 @@
 const NotificationDelivery = require("../../models/NotificationDelivery");
 const { createEmailAdapter } = require("./emailAdapter");
 const {
+  renderAppointmentCancellation,
   renderAppointmentConfirmation,
   renderDoctorSuspension,
   renderEmailVerification,
@@ -170,6 +171,35 @@ const createNotificationService = ({
       });
       return deliverEmail({
         type: "doctor_suspension",
+        to,
+        recipientUserId,
+        appointmentId,
+        locale,
+        branding,
+        template,
+      });
+    },
+    // T38: category is patient_request (confirmation), clinic, or schedule_conflict.
+    async sendAppointmentCancellation({
+      to,
+      recipientUserId,
+      appointmentId,
+      category,
+      doctorName,
+      appointmentDate,
+      locale = "fr",
+    }) {
+      const branding = await getClinicBranding(locale);
+      const template = renderAppointmentCancellation({
+        locale,
+        category,
+        branding,
+        doctorName,
+        appointmentDate,
+        timeZone: await getClinicTimezone(),
+      });
+      return deliverEmail({
+        type: "appointment_cancelled",
         to,
         recipientUserId,
         appointmentId,

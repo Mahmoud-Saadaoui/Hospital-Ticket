@@ -92,6 +92,52 @@ const passwordResetLabels = {
   },
 };
 
+// T38: one subject and heading per audience, one message per reason category.
+// The free-text reason is never included (it may name people or symptoms).
+const cancellationLabels = {
+  fr: {
+    subject: "Annulation de votre rendez-vous",
+    heading: "Rendez-vous annulé",
+    confirmationSubject: "Confirmation d'annulation",
+    confirmationHeading: "Votre annulation est confirmée",
+    doctor: "Médecin",
+    date: "Date du rendez-vous",
+    reasons: {
+      patient_request: "Votre rendez-vous a bien été annulé à votre demande. Vous pouvez reprendre rendez-vous à tout moment.",
+      clinic: "La clinique a annulé votre rendez-vous. Vous pouvez reprendre rendez-vous ou contacter la clinique.",
+      schedule_conflict: "Votre rendez-vous a été annulé car le médecin ou la clinique n'est pas disponible à cette date. Vous pouvez reprendre rendez-vous ou contacter la clinique.",
+    },
+  },
+  en: {
+    subject: "Your appointment was cancelled",
+    heading: "Appointment cancelled",
+    confirmationSubject: "Cancellation confirmed",
+    confirmationHeading: "Your cancellation is confirmed",
+    doctor: "Doctor",
+    date: "Appointment date",
+    reasons: {
+      patient_request: "Your appointment was cancelled as you asked. You can book a new appointment at any time.",
+      clinic: "The clinic cancelled your appointment. You can book a new appointment or contact the clinic.",
+      schedule_conflict: "Your appointment was cancelled because the doctor or the clinic is not available at that time. You can book a new appointment or contact the clinic.",
+    },
+  },
+  ar: {
+    subject: "تم إلغاء موعدك",
+    heading: "تم إلغاء الموعد",
+    confirmationSubject: "تأكيد الإلغاء",
+    confirmationHeading: "تم تأكيد إلغاء موعدك",
+    doctor: "الطبيب",
+    date: "تاريخ الموعد",
+    reasons: {
+      patient_request: "تم إلغاء موعدك بناءً على طلبك. يمكنك حجز موعد جديد في أي وقت.",
+      clinic: "قامت العيادة بإلغاء موعدك. يمكنك حجز موعد جديد أو التواصل مع العيادة.",
+      schedule_conflict: "تم إلغاء موعدك لأن الطبيب أو العيادة غير متاح في هذا الموعد. يمكنك حجز موعد جديد أو التواصل مع العيادة.",
+    },
+  },
+};
+
+const CANCELLATION_CATEGORIES = Object.keys(cancellationLabels.fr.reasons);
+
 const escapeHtml = (value) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -170,8 +216,39 @@ const renderLinkEmail = (labelsByLocale, { locale = "fr", link, branding }) => {
 const renderEmailVerification = (options) => renderLinkEmail(verificationLabels, options);
 const renderPasswordReset = (options) => renderLinkEmail(passwordResetLabels, options);
 
+const formatAppointmentDate = (locale, appointmentDate, timeZone) =>
+  new Intl.DateTimeFormat(locale === "ar" ? "ar-TN" : `${locale}-TN`, {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(appointmentDate));
+
+const renderAppointmentCancellation = ({
+  locale = "fr",
+  category = "clinic",
+  doctorName,
+  appointmentDate,
+  timeZone,
+  branding,
+}) => {
+  const copy = cancellationLabels[locale] || cancellationLabels.fr;
+  const isConfirmation = category === "patient_request";
+  const subject = isConfirmation ? copy.confirmationSubject : copy.subject;
+  const heading = isConfirmation ? copy.confirmationHeading : copy.heading;
+  const message = copy.reasons[category] || copy.reasons.clinic;
+  const formattedDate = formatAppointmentDate(locale, appointmentDate, timeZone);
+  const doctorLine = doctorName ? `<p>${copy.doctor}: <strong>${escapeHtml(doctorName)}</strong></p>` : "";
+  return {
+    subject,
+    html: `<!doctype html><html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"><body>${renderBrandHeader(branding)}<main><h2>${heading}</h2><p>${message}</p>${doctorLine}<p>${copy.date}: <strong>${escapeHtml(formattedDate)}</strong></p></main></body></html>`,
+    text: `${brandTextLine(branding)}${heading}\n${message}\n${doctorName ? `${copy.doctor}: ${doctorName}\n` : ""}${copy.date}: ${formattedDate}`,
+  };
+};
+
 module.exports = {
+  CANCELLATION_CATEGORIES,
   escapeHtml,
+  renderAppointmentCancellation,
   renderEmailVerification,
   renderPasswordReset,
   renderBrandHeader,

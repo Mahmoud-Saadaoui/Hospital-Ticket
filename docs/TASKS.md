@@ -60,7 +60,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T35 | Email verification | done | T17, T27 |
 | T36 | Forgot and reset password (patients and admins) | done | T35 |
 | T37 | Google login | done | T35 |
-| T38 | Cancellation emails | todo | T03, T27 |
+| T38 | Cancellation emails | done | T03, T27 |
 | T39 | Day-before reminder job | todo | T04, T38 |
 | T40 | Simple delivery retry and failure view | todo | T39 |
 | T41 | Schedule-conflict resolution UI | todo | T08, T31, T38 |
@@ -101,11 +101,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase G: Notifications
-
-### T38: Cancellation emails
-- **Status:** todo · **Depends:** T03, T27
-- **Files:** `services/notifications/*` (new `appointment_cancelled` template), `appointmentService` cancel path, tests.
-- **Acceptance:** When staff, admin, or a schedule-conflict cancellation cancels, the patient (user or profile email) gets a localized email with the reason category. A patient who cancels gets a confirmation. A send failure never rolls back the cancellation, and a `NotificationDelivery` row is recorded.
 
 ### T39: Day-before reminder job
 - **Status:** todo · **Depends:** T04, T38

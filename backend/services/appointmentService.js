@@ -4,6 +4,11 @@ const ClinicConfig = require("../models/ClinicConfig");
 const { resolveUserScope } = require("./scopeService");
 const AppointmentStatusAudit = require("../models/AppointmentStatusAudit");
 const PatientProfile = require("../models/PatientProfile");
+const Doctor = require("../models/Doctor");
+const { notificationService } = require("./notifications/notificationService");
+const { CANCELLATION_CATEGORIES } = require("./notifications/emailTemplates");
+const { resolveTicketRecipient } = require("./bookingService");
+const { getPublicClinic } = require("./clinicConfigService");
 
 const OCCUPYING_STATUSES = new Set(["booked", "checked_in"]);
 const ALLOWED_TRANSITIONS = {
@@ -119,11 +124,55 @@ const isAppointmentOwner = (appointment, userId) =>
   Boolean(appointment.patientProfileId?.userId) &&
   String(appointment.patientProfileId.userId) === String(userId);
 
+// T38: emails the patient after the cancel is committed. Never throws, so a
+// send failure cannot undo the cancellation; the delivery row records it.
+// A patient's own cancel uses their request language; a clinic cancel uses the
+// clinic default language (the patient's language is not stored).
+const notifyCancellation = async ({ appointment, category, locale, notifications }) => {
+  try {
+    const profile = await PatientProfile.findById(appointment.patientProfileId)
+      .select("userId email")
+      .lean();
+    if (!profile) return null;
+    const recipient = await resolveTicketRecipient(profile);
+    if (!recipient) return null;
+    const doctor = await Doctor.findById(appointment.doctorId).select("fullName").lean();
+    const emailLocale =
+      category === "patient_request" && locale
+        ? locale
+        : (await getPublicClinic()).defaultLanguage;
+    return await notifications.sendAppointmentCancellation({
+      to: recipient.to,
+      recipientUserId: recipient.recipientUserId,
+      appointmentId: appointment._id,
+      category,
+      doctorName: doctor?.fullName || "",
+      appointmentDate: appointment.appointmentDateUtc,
+      locale: ["fr", "en", "ar"].includes(emailLocale) ? emailLocale : "fr",
+    });
+  } catch {
+    return { status: "failed" };
+  }
+};
+
 // Admin: always. Staff: within their specialty scope. Owner (patient): only
 // before the clinic cutoff. Anyone else: CANNOT_CANCEL_APPOINTMENT.
-const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date() }) => {
+// `category` is internal (T41 passes "schedule_conflict"); a patient's own
+// cancel is always "patient_request", any other cancel defaults to "clinic".
+const cancelAppointment = async ({
+  appointmentId,
+  actor,
+  reason,
+  category,
+  locale,
+  notifications = notificationService,
+  now = new Date(),
+}) => {
   if (reason !== undefined && reason !== null && typeof reason !== "string") {
     throw errorWithCode("VALIDATION_ERROR", "Reason must be a string", 400);
+  }
+  if (category !== undefined && !CANCELLATION_CATEGORIES.includes(category)) {
+    throw errorWithCode("VALIDATION_ERROR", "Unknown cancellation category", 400);
   }
   const cleanReason = reason?.trim().slice(0, CANCEL_REASON_MAX_LENGTH) || null;
 
@@ -136,6 +185,7 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
   }
 
   const roles = actor?.roles || [];
+  let cancelledByOwner = false;
   if (!roles.includes("admin")) {
     let staffInScope = false;
     if (roles.includes("staff")) {
@@ -153,6 +203,7 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
             409
           );
         }
+        cancelledByOwner = true;
       } else if (roles.includes("staff")) {
         throw errorWithCode("WRONG_DEPARTMENT", "Appointment is outside your department", 403);
       } else {
@@ -161,7 +212,7 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
     }
   }
 
-  return transitionAppointmentStatus({
+  const cancelled = await transitionAppointmentStatus({
     appointmentId,
     toStatus: "cancelled",
     actorUserId: actor?.userId || null,
@@ -169,6 +220,14 @@ const cancelAppointment = async ({ appointmentId, actor, reason, now = new Date(
     source: "api",
     now,
   });
+
+  await notifyCancellation({
+    appointment: cancelled,
+    category: cancelledByOwner ? "patient_request" : category || "clinic",
+    locale,
+    notifications,
+  });
+  return cancelled;
 };
 
 const MY_APPOINTMENT_FIELDS =
