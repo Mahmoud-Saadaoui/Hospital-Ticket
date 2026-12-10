@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const RefreshSession = require("../models/RefreshSession");
+const User = require("../models/User");
 const { loadCurrentUser } = require("./scopeService");
 
 const REFRESH_SESSION_DAYS = 7;
@@ -23,6 +24,8 @@ const createRefreshSession = async (userId, { now = new Date() } = {}) => {
     tokenHash: hashToken(token),
     expiresAt,
   });
+  // T44: login, registration, Google login and refresh all pass here.
+  await User.updateOne({ _id: userId }, { $set: { lastLoginAt: now } });
   const safeSession = session.toObject();
   delete safeSession.tokenHash;
   return { token, session: safeSession };

@@ -40,6 +40,7 @@ const toForm = (settings = {}) => ({
   emailSenderName: settings.emailSenderName || "",
   cancellationCutoffHours: String(settings.cancellationCutoffHours ?? 24),
   noShowGraceMinutes: String(settings.noShowGraceMinutes ?? 60),
+  retentionYears: String(settings.retentionYears ?? 5),
   remindersEnabled: Boolean(settings.remindersEnabled),
 });
 
@@ -50,6 +51,7 @@ const toPatch = (form) => ({
   emailSenderName: form.emailSenderName,
   cancellationCutoffHours: Number(form.cancellationCutoffHours),
   noShowGraceMinutes: Number(form.noShowGraceMinutes),
+  retentionYears: Number(form.retentionYears),
   remindersEnabled: form.remindersEnabled,
 });
 
@@ -74,6 +76,14 @@ const TEXT_FIELDS = [
   { name: "emailSenderName", label: "clinicSettings.emailSenderName", hint: "clinicSettings.emailSenderNameHint" },
   { name: "cancellationCutoffHours", label: "clinicSettings.cancellationCutoffHours", type: "number", min: 0, max: 720 },
   { name: "noShowGraceMinutes", label: "clinicSettings.noShowGraceMinutes", type: "number", min: 0, max: 1440 },
+  {
+    name: "retentionYears",
+    label: "clinicSettings.retentionYears",
+    hint: "clinicSettings.retentionYearsHint",
+    type: "number",
+    min: 1,
+    max: 50,
+  },
 ];
 
 const LogoSection = ({ currentUrl }) => {

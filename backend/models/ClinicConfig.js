@@ -83,6 +83,9 @@ const clinicConfigSchema = new mongoose.Schema(
     },
     emailSenderName: { type: String, trim: true, default: "" },
     remindersEnabled: { type: Boolean, default: false },
+    // T44: patients inactive this long are anonymized and older audit rows
+    // purged (jobs/retentionJob.js). The clinic sets its legal value.
+    retentionYears: { type: Number, default: 5, min: 1, max: 50 },
     // T42: the privacy notice per language (empty = the shipped template in
     // config/privacyPolicy.js) and its version. Raising the version makes
     // every patient accept again before the next booking.

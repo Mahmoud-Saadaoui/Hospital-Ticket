@@ -101,6 +101,9 @@ const userSchema = new mongoose.Schema(
     },
     // T43: set when the account was deleted (anonymized). Never reactivated.
     anonymizedAt: { type: Date, default: null },
+    // T44: last time a session was opened or refreshed. The retention job
+    // keeps any account used within ClinicConfig.retentionYears.
+    lastLoginAt: { type: Date, default: null },
   },
   {
     timestamps: true,

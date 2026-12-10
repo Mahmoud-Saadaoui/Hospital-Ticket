@@ -222,7 +222,7 @@ describe("T40 delivery retry and failure view", () => {
 
   it("schedules the retry and purge jobs", () => {
     const cron = { schedule: vi.fn(() => ({})) };
-    expect(startJobs({ env: { RUN_JOBS: "true" }, cron, timezone: "Africa/Tunis" })).toHaveLength(4);
+    expect(startJobs({ env: { RUN_JOBS: "true" }, cron, timezone: "Africa/Tunis" })).toHaveLength(5);
     expect(cron.schedule).toHaveBeenCalledWith(EMAIL_RETRY_SCHEDULE, expect.any(Function), {
       timezone: "Africa/Tunis",
     });

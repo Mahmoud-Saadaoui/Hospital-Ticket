@@ -66,7 +66,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T41 | Schedule-conflict resolution UI | done | T08, T31, T38 |
 | T42 | Consent and privacy policy | done | T26, T35 |
 | T43 | Data export and account deletion (anonymization) | done | T42 |
-| T44 | Retention job | todo | T04, T43 |
+| T44 | Retention job | done | T04, T43 |
 | T45 | Admin overview and setup checklist | todo | T08, T25, T27, T31 |
 | T46 | i18n parity, RTL pass, bundle split | todo | T45 |
 | T47 | Structured logging | todo | T16 |
@@ -105,11 +105,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase H: Personal data protection (D13)
-
-### T44: Retention job
-- **Status:** todo · **Depends:** T04, T43
-- **Files:** `jobs/retentionJob.js`, `ClinicConfig.retentionYears` (default 5, editable in settings), tests.
-- **Acceptance:** Runs monthly. It anonymizes patient profiles (and their accounts) with no appointment and no login during `retentionYears`, and purges audit rows older than `retentionYears`. It is idempotent, and its summary is written to the admin audit log.
 
 ---
 

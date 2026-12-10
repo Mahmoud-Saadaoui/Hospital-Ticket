@@ -144,6 +144,7 @@ const SETTINGS_RULES = {
   cancellationCutoffHours: intRule(0, 720),
   noShowGraceMinutes: intRule(0, 1440),
   remindersEnabled: (v) => (typeof v === "boolean" ? null : "Must be true or false"),
+  retentionYears: intRule(1, 50),
   // T42: an empty text falls back to the shipped template.
   "privacyPolicy.fr": textRule(MAX_PRIVACY_POLICY_LENGTH),
   "privacyPolicy.en": textRule(MAX_PRIVACY_POLICY_LENGTH),
@@ -201,6 +202,7 @@ const toAdminSettings = (config) => ({
   cancellationCutoffHours: config?.cancellationCutoffHours ?? 24,
   noShowGraceMinutes: config?.noShowGraceMinutes ?? 60,
   remindersEnabled: Boolean(config?.remindersEnabled),
+  retentionYears: config?.retentionYears ?? 5,
   privacyPolicy: toPrivacyPolicy(config),
   // Read-only here: changed only through setClinicTimezone (D8).
   timezone: config?.timezone || DEFAULT_TIMEZONE,

@@ -3,11 +3,14 @@ const { safeErrorMetadata } = require("../utils/apiError");
 const { markEligibleNoShow } = require("./noShowJob");
 const { sendDueReminders } = require("./reminderJob");
 const { retryDueDeliveries, purgeOldDeliveries } = require("./emailRetryJob");
+const { runRetention } = require("./retentionJob");
 
 const NO_SHOW_SCHEDULE = "*/15 * * * *";
 const REMINDER_SCHEDULE = "0 * * * *";
 const EMAIL_RETRY_SCHEDULE = "*/5 * * * *";
 const DELIVERY_PURGE_SCHEDULE = "30 3 * * *";
+// T44: monthly, on the 1st at 04:00 clinic time.
+const RETENTION_SCHEDULE = "0 4 1 * *";
 
 // Background jobs run only on the instance started with RUN_JOBS=true,
 // so a multi-instance deployment does not run them twice.
@@ -65,7 +68,19 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     },
     { timezone }
   );
-  return [noShowTask, reminderTask, emailRetryTask, deliveryPurgeTask];
+  const retentionTask = cron.schedule(
+    RETENTION_SCHEDULE,
+    async () => {
+      try {
+        const { anonymizedProfiles, failed } = await runRetention({ logger });
+        logger.log(`retention job: ${anonymizedProfiles} profile(s) anonymized, ${failed} failed`);
+      } catch (error) {
+        logger.error("retention job failed", safeErrorMetadata(error));
+      }
+    },
+    { timezone }
+  );
+  return [noShowTask, reminderTask, emailRetryTask, deliveryPurgeTask, retentionTask];
 };
 
 module.exports = {
@@ -74,4 +89,5 @@ module.exports = {
   REMINDER_SCHEDULE,
   EMAIL_RETRY_SCHEDULE,
   DELIVERY_PURGE_SCHEDULE,
+  RETENTION_SCHEDULE,
 };

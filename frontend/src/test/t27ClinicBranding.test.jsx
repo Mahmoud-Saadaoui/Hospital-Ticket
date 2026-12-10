@@ -57,6 +57,7 @@ const SETTINGS = {
   emailSenderName: "Clinique Lumiere",
   cancellationCutoffHours: 24,
   noShowGraceMinutes: 60,
+  retentionYears: 7,
   remindersEnabled: false,
   timezone: "Africa/Tunis",
 };
@@ -188,6 +189,7 @@ describe("T27 admin settings page", () => {
       name: { fr: "Clinique Lumière", en: "New Clinic", ar: "عيادة النور" },
       cancellationCutoffHours: 12,
       noShowGraceMinutes: 60,
+      retentionYears: 7,
       remindersEnabled: false,
     });
     expect(patch).not.toHaveProperty("timezone");

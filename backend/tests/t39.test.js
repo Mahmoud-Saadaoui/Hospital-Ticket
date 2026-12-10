@@ -194,7 +194,7 @@ describe("T39 day-before reminder job", () => {
 
   it("is scheduled hourly in the clinic timezone", () => {
     const cron = { schedule: vi.fn(() => ({ stop: vi.fn() })) };
-    expect(startJobs({ env: { RUN_JOBS: "true" }, cron, timezone: "Africa/Tunis" })).toHaveLength(4);
+    expect(startJobs({ env: { RUN_JOBS: "true" }, cron, timezone: "Africa/Tunis" })).toHaveLength(5);
     expect(REMINDER_SCHEDULE).toBe("0 * * * *");
     expect(cron.schedule).toHaveBeenCalledWith(REMINDER_SCHEDULE, expect.any(Function), {
       timezone: "Africa/Tunis",

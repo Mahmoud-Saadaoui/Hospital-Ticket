@@ -36,6 +36,7 @@ const AUDIT_ACTIONS = [
   "doctor.absence_create",
   "doctor.absence_delete",
   "patient.anonymize",
+  "retention.run",
 ];
 
 // Defence in depth: callers pass field names and flags, but a key that looks

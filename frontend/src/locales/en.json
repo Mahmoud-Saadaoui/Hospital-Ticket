@@ -493,7 +493,8 @@
       "doctor_schedule_update": "Doctor schedule updated",
       "doctor_absence_create": "Doctor absence added",
       "doctor_absence_delete": "Doctor absence removed",
-      "patient_anonymize": "Patient anonymized"
+      "patient_anonymize": "Patient anonymized",
+      "retention_run": "Automatic data retention"
     },
     "targets": {
       "User": "Account",
@@ -545,6 +546,8 @@
     "emailSenderNameHint": "Shown as the sender of emails. No quotes, @, < or >.",
     "cancellationCutoffHours": "Patient cancellation cutoff (hours, 0–720)",
     "noShowGraceMinutes": "No-show grace period (minutes, 0–1440)",
+    "retentionYears": "Data retention period (years, 1–50)",
+    "retentionYearsHint": "Each month, patients with no appointment and no login during this period are anonymized and older logs are deleted. Set the legal period that applies to you.",
     "remindersEnabled": "Send reminder emails",
     "timezone": "Time zone (set at install)",
     "saved": "Settings saved.",
