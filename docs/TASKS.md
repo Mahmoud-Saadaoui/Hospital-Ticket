@@ -72,7 +72,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T47 | Structured logging | done | T16 |
 | T48 | Migrations runner | done | T16 |
 | T49 | Containers and reference deployment | done | T16, T48 |
-| T50 | Backup, restore, update scripts, and the operations guide | todo | T49 |
+| T50 | Backup, restore, update scripts, and the operations guide | done | T49 |
 | T51 | Continuous integration | todo | T49 |
 | T52 | End-to-end smoke test | todo | T09, T18, T34, T35, T49 |
 | T53 | Onboarding guide, versioning, changelog | todo | T50 |
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T50: Backup, restore, update scripts, and the operations guide
-- **Status:** todo · **Depends:** T49
-- **Files:** `deploy/backup.sh`, `deploy/restore.sh`, `deploy/update.sh`, `docs/OPERATIONS.md` (backup schedule, restore drill, update and rollback per PLAN §10, breach procedure, log access).
-- **Acceptance:** A backup, restore into a fresh volume, and app boot are tested by a script in CI or documented with a recorded drill. `update.sh` runs backup, pull, migrate, restart, and a health check, and prints rollback instructions on failure.
 
 ### T51: Continuous integration
 - **Status:** todo · **Depends:** T49
