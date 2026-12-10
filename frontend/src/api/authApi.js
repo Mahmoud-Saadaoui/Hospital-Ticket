@@ -50,6 +50,26 @@ export const resendVerificationEmail = async ({ email, locale }) => {
   return response.data;
 };
 
+// The answer is the same whether or not an email was sent. `identifier` is an
+// email, or an admin's username.
+export const forgotPassword = async ({ identifier, locale }) => {
+  const response = await axiosInstance.post(
+    "/auth/password/forgot",
+    { identifier, locale },
+    { skipAuth: true, skipAuthRefresh: true }
+  );
+  return response.data;
+};
+
+export const resetPassword = async ({ token, password }) => {
+  const response = await axiosInstance.post(
+    "/auth/password/reset",
+    { token, password },
+    { skipAuth: true, skipAuthRefresh: true }
+  );
+  return response.data;
+};
+
 // `identifier` is an email (patients) or a username (staff, admin).
 export const login = async ({ identifier, password }) => {
   const response = await axiosInstance.post("/auth/login", {

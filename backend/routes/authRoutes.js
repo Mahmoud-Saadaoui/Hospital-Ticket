@@ -37,6 +37,14 @@ router
 router
   .route("/email/resend")
   .post(emailResendRateLimit, asyncHandler(authController.resendEmailVerification));
+const passwordForgotRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 10, message: MESSAGE });
+const passwordResetRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 20, message: MESSAGE });
+router
+  .route("/password/forgot")
+  .post(passwordForgotRateLimit, asyncHandler(authController.forgotPassword));
+router
+  .route("/password/reset")
+  .post(passwordResetRateLimit, asyncHandler(authController.resetPassword));
 router.route("/csrf").get(issueCsrfToken);
 router.route("/refresh").get(requireCsrf, asyncHandler(authController.refresh));
 router.route("/logout").post(requireCsrf, authController.logout);

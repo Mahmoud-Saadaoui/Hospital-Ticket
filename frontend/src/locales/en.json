@@ -251,7 +251,8 @@
     "scheduleOverlap": "Two intervals overlap on the same day.",
     "absenceNotFound": "Absence not found.",
     "emailNotVerified": "Confirm your email address before booking. Use the link we sent you.",
-    "emailTokenInvalid": "This confirmation link is invalid or has expired."
+    "emailTokenInvalid": "This confirmation link is invalid or has expired.",
+    "resetTokenInvalid": "This reset link is invalid, expired, or already used."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -605,5 +606,21 @@
     "resendButton": "Resend the email",
     "resendSent": "If this address still needs confirmation, a new email is on its way. It can take a few minutes.",
     "resendHint": "Enter your email address to receive a new confirmation link."
+  },
+  "passwordReset": {
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Forgot password",
+    "forgotHint": "Enter your email address (or your username if you are an administrator). We will send you a link to choose a new password.",
+    "sendButton": "Send the link",
+    "sentText": "If this account can reset its password, an email is on its way. The link is valid for 1 hour. Check your spam folder too.",
+    "staffNote": "Reception staff: ask an administrator to reset your password.",
+    "resetTitle": "Choose a new password",
+    "newPasswordLabel": "New password",
+    "confirmPasswordLabel": "Confirm the new password",
+    "mismatch": "The two passwords do not match.",
+    "submitButton": "Save the new password",
+    "successText": "Your password has been changed. You have been signed out on all devices.",
+    "requestNewLink": "Request a new link",
+    "backToLogin": "Back to login"
   }
 }

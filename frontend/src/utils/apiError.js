@@ -84,6 +84,7 @@ const ERROR_CODE_KEYS = {
   FOLLOW_UP_SLOT_BOOKED: "errors.followUpSlotBooked",
   EMAIL_NOT_VERIFIED: "errors.emailNotVerified",
   EMAIL_TOKEN_INVALID: "errors.emailTokenInvalid",
+  RESET_TOKEN_INVALID: "errors.resetTokenInvalid",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

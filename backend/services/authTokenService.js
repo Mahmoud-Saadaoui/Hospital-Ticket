@@ -4,12 +4,16 @@ const User = require("../models/User");
 const PatientProfile = require("../models/PatientProfile");
 const { resolveUserRoles } = require("./scopeService");
 const { parseAppOrigins } = require("../config/env");
+const { assertPasswordPolicy, hashPassword } = require("./passwordPolicy");
+const { revokeUserSessions } = require("./refreshSessionService");
 
 const HOUR_MS = 60 * 60 * 1000;
 const EMAIL_VERIFY_TTL_MS = 24 * HOUR_MS;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 // Verification emails per user in any 24 h window (registration included).
 const MAX_VERIFY_EMAILS_PER_DAY = 5;
+const PASSWORD_RESET_TTL_MS = HOUR_MS;
+const MAX_RESET_EMAILS_PER_DAY = 5;
 
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
@@ -44,10 +48,11 @@ const needsEmailVerification = (user) =>
   user.isActive !== false &&
   resolveUserRoles(user).every((role) => role === "patient");
 
-const verificationLink = (token) => {
+const appLink = (path, token) => {
   const [origin] = parseAppOrigins(process.env) || [];
-  return `${origin || ""}/verify-email?token=${encodeURIComponent(token)}`;
+  return `${origin || ""}${path}?token=${encodeURIComponent(token)}`;
 };
+const verificationLink = (token) => appLink("/verify-email", token);
 
 const defaultNotificationService = () =>
   require("./notifications/notificationService").notificationService;
@@ -70,16 +75,17 @@ const sendVerificationEmail = async (
   });
 };
 
-const canResendVerification = async (userId, now) => {
+// Cooldown between two emails of the same purpose, and a daily cap.
+const canSendTokenEmail = async ({ userId, purpose, maxPerDay, now }) => {
   const recent = await AuthToken.find({
     userId,
-    purpose: "email_verify",
+    purpose,
     createdAt: { $gte: new Date(now.getTime() - 24 * HOUR_MS) },
   })
     .sort({ createdAt: -1 })
     .select("createdAt")
     .lean();
-  if (recent.length >= MAX_VERIFY_EMAILS_PER_DAY) return false;
+  if (recent.length >= maxPerDay) return false;
   const last = recent[0];
   return !last || now.getTime() - last.createdAt.getTime() >= RESEND_COOLDOWN_MS;
 };
@@ -92,7 +98,13 @@ const resendVerificationEmail = async ({ email, locale, now = new Date(), notifi
   if (!normalized || normalized.length > 254) return { sent: false };
   const user = await User.findOne({ email: normalized });
   if (!needsEmailVerification(user)) return { sent: false };
-  if (!(await canResendVerification(user._id, now))) return { sent: false };
+  const allowed = await canSendTokenEmail({
+    userId: user._id,
+    purpose: "email_verify",
+    maxPerDay: MAX_VERIFY_EMAILS_PER_DAY,
+    now,
+  });
+  if (!allowed) return { sent: false };
   await sendVerificationEmail(user, { locale, now, notificationService });
   return { sent: true };
 };
@@ -115,9 +127,93 @@ const verifyEmailToken = async ({ token, now = new Date() }) => {
   return user;
 };
 
+// T36: patients and admins reset a forgotten password by email. Staff
+// passwords are set by an admin (D2), so staff never get a reset link.
+const canResetPassword = (user) => {
+  if (!user?.email || user.isActive === false) return false;
+  const roles = resolveUserRoles(user);
+  return roles.includes("admin") || (roles.length > 0 && roles.every((role) => role === "patient"));
+};
+
+// Patients log in by email; admins by username, so they may give either.
+const findResetCandidate = async (identifier) => {
+  if (typeof identifier !== "string") return null;
+  const normalized = identifier.trim().toLowerCase();
+  if (!normalized || normalized.length > 254) return null;
+  return User.findOne(normalized.includes("@") ? { email: normalized } : { username: normalized });
+};
+
+// The caller always answers with the same generic response: the result only
+// says whether an email went out, for tests.
+const requestPasswordReset = async ({ identifier, locale = "fr", now = new Date(), notificationService }) => {
+  const user = await findResetCandidate(identifier);
+  if (!canResetPassword(user)) return { sent: false };
+  const allowed = await canSendTokenEmail({
+    userId: user._id,
+    purpose: "password_reset",
+    maxPerDay: MAX_RESET_EMAILS_PER_DAY,
+    now,
+  });
+  if (!allowed) return { sent: false };
+  const token = await issueAuthToken({
+    userId: user._id,
+    purpose: "password_reset",
+    ttlMs: PASSWORD_RESET_TTL_MS,
+    now,
+  });
+  await (notificationService || defaultNotificationService()).sendPasswordReset({
+    to: user.email,
+    recipientUserId: user._id,
+    link: appLink("/reset-password", token),
+    locale,
+  });
+  return { sent: true };
+};
+
+const tokenError = (code, message) => Object.assign(new Error(message), { code });
+
+// Checks the token and the new password before consuming the token, so a weak
+// password does not burn the link. Throws RESET_TOKEN_INVALID or WEAK_PASSWORD.
+const resetPassword = async ({ token, password, now = new Date() }) => {
+  const invalid = () => tokenError("RESET_TOKEN_INVALID", "Invalid or expired link");
+  if (typeof token !== "string" || !token || token.length > 200) throw invalid();
+  const pending = await AuthToken.findOne({
+    tokenHash: hashToken(token),
+    purpose: "password_reset",
+    usedAt: null,
+    expiresAt: { $gt: now },
+  }).lean();
+  if (!pending) throw invalid();
+  const user = await User.findById(pending.userId).select("+password");
+  if (!canResetPassword(user)) throw invalid();
+  assertPasswordPolicy(password, { email: user.email, username: user.username });
+
+  const record = await consumeAuthToken({ token, purpose: "password_reset", now });
+  if (!record) throw invalid();
+  user.password = await hashPassword(password);
+  // Following the link proves the patient controls the address.
+  const verifiesEmail = user.emailVerified === false;
+  if (verifiesEmail) user.emailVerified = true;
+  await user.save();
+  if (verifiesEmail) {
+    await PatientProfile.updateOne({ userId: user._id }, { $set: { emailVerified: true } });
+  }
+  await AuthToken.updateMany(
+    { userId: user._id, purpose: "password_reset", usedAt: null },
+    { $set: { usedAt: now } }
+  );
+  await revokeUserSessions(user._id, "password_reset", { now });
+  return user;
+};
+
 module.exports = {
   EMAIL_VERIFY_TTL_MS,
+  MAX_RESET_EMAILS_PER_DAY,
   MAX_VERIFY_EMAILS_PER_DAY,
+  PASSWORD_RESET_TTL_MS,
+  canResetPassword,
+  requestPasswordReset,
+  resetPassword,
   RESEND_COOLDOWN_MS,
   consumeAuthToken,
   hashToken,

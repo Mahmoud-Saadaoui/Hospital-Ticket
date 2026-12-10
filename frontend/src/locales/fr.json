@@ -251,7 +251,8 @@
     "scheduleOverlap": "Deux créneaux se chevauchent le même jour.",
     "absenceNotFound": "Absence introuvable.",
     "emailNotVerified": "Confirmez votre adresse e-mail avant de prendre rendez-vous. Utilisez le lien que nous vous avons envoyé.",
-    "emailTokenInvalid": "Ce lien de confirmation est invalide ou a expiré."
+    "emailTokenInvalid": "Ce lien de confirmation est invalide ou a expiré.",
+    "resetTokenInvalid": "Ce lien de réinitialisation est invalide, expiré ou déjà utilisé."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -605,5 +606,21 @@
     "resendButton": "Renvoyer l'e-mail",
     "resendSent": "Si cette adresse doit encore être confirmée, un nouvel e-mail est en route. Cela peut prendre quelques minutes.",
     "resendHint": "Saisissez votre adresse e-mail pour recevoir un nouveau lien de confirmation."
+  },
+  "passwordReset": {
+    "forgotLink": "Mot de passe oublié ?",
+    "forgotTitle": "Mot de passe oublié",
+    "forgotHint": "Saisissez votre adresse e-mail (ou votre nom d'utilisateur si vous êtes administrateur). Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "sendButton": "Envoyer le lien",
+    "sentText": "Si ce compte peut réinitialiser son mot de passe, un e-mail est en route. Le lien est valable 1 heure. Pensez à vérifier vos spams.",
+    "staffNote": "Personnel d'accueil : demandez à un administrateur de réinitialiser votre mot de passe.",
+    "resetTitle": "Choisir un nouveau mot de passe",
+    "newPasswordLabel": "Nouveau mot de passe",
+    "confirmPasswordLabel": "Confirmer le nouveau mot de passe",
+    "mismatch": "Les deux mots de passe ne correspondent pas.",
+    "submitButton": "Enregistrer le nouveau mot de passe",
+    "successText": "Votre mot de passe a été modifié. Vous avez été déconnecté de tous vos appareils.",
+    "requestNewLink": "Demander un nouveau lien",
+    "backToLogin": "Retour à la connexion"
   }
 }

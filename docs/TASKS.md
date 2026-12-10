@@ -58,7 +58,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T33 | Every booking path enforces availability without double booking | done | T14, T32 |
 | T34 | Availability-driven booking UI | done | T33 |
 | T35 | Email verification | done | T17, T27 |
-| T36 | Forgot and reset password (patients and admins) | todo | T35 |
+| T36 | Forgot and reset password (patients and admins) | done | T35 |
 | T37 | Google login | todo | T35 |
 | T38 | Cancellation emails | todo | T03, T27 |
 | T39 | Day-before reminder job | todo | T04, T38 |
@@ -97,11 +97,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase F: Patient authentication (D6)
-
-### T36: Forgot and reset password (patients and admins)
-- **Status:** todo · **Depends:** T35
-- **Files:** `authTokenService`, `POST /auth/password/forgot`, `POST /auth/password/reset`, template, tests, `frontend/src/pages/ForgotPasswordPage.jsx`, `ResetPasswordPage.jsx`, locales.
-- **Acceptance:** The response is always generic (no enumeration). The token is valid 1 h and single-use. A reset revokes all sessions. Staff accounts are excluded, since the admin resets them (the response stays generic). The password policy from T17 applies.
 
 ### T37: Google login
 - **Status:** todo · **Depends:** T35

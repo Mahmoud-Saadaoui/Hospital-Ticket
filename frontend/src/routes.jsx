@@ -31,6 +31,8 @@ import StaffRoute from "./components/auth/StaffRoute";
 import StaffScannerPage from "./pages/StaffScannerPage";
 import WalkInPage from "./pages/WalkInPage";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function Router() {
   const { t } = useTranslation();
@@ -82,6 +84,12 @@ function Router() {
         },
         // Open whether or not the user is logged in: the link comes from an email.
         { path: "/verify-email", element: <VerifyEmailPage /> },
+        {
+          path: "/forgot-password",
+          element: publicElement(<ForgotPasswordPage />),
+        },
+        // Open while logged in too: the link comes from an email.
+        { path: "/reset-password", element: <ResetPasswordPage /> },
         {
           path: "/profile",
           element: (

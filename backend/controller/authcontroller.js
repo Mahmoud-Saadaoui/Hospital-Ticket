@@ -22,7 +22,9 @@ const {
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
 const {
+  requestPasswordReset,
   resendVerificationEmail,
+  resetPassword: resetPasswordWithToken,
   sendVerificationEmail,
   verifyEmailToken,
 } = require("../services/authTokenService");
@@ -361,7 +363,55 @@ const resendEmailVerification = async (req, res) => {
   });
 };
 
+/**
+ * @desc Email a password reset link to a patient or an admin. The response
+ *       is the same for unknown, staff, inactive, or rate-limited accounts,
+ *       and it is sent before the lookup so its timing reveals nothing.
+ * @route POST /auth/password/forgot {identifier, locale}
+ * @access public
+ */
+const forgotPassword = async (req, res) => {
+  if (hasNonString(req.body, ["identifier", "email", "locale"])) {
+    return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+  }
+  const identifier = req.body?.identifier ?? req.body?.email;
+  const locale = requestLocale(req);
+  res.json({
+    status: httpStatusText.SUCCESS,
+    data: { title: "If this account can reset its password, an email has been sent" },
+  });
+  return requestPasswordReset({ identifier, locale }).catch((error) => {
+    console.error("Password reset request failed:", error?.name, error?.code);
+  });
+};
+
+/**
+ * @desc Set a new password with the one-time token from the email. Revokes
+ *       every session of the account.
+ * @route POST /auth/password/reset {token, password}
+ * @access public
+ */
+const resetPassword = async (req, res, next) => {
+  if (hasNonString(req.body, ["token", "password"]) || !req.body?.token) {
+    return fail(res, 400, "Invalid or expired link", "RESET_TOKEN_INVALID");
+  }
+  try {
+    await resetPasswordWithToken({ token: req.body.token, password: req.body.password });
+    return res.json({ status: httpStatusText.SUCCESS, data: { passwordReset: true } });
+  } catch (error) {
+    if (error.code === "RESET_TOKEN_INVALID") {
+      return fail(res, 400, "Invalid or expired link", error.code);
+    }
+    if (error.code === "WEAK_PASSWORD") {
+      return fail(res, 400, "Password does not meet the strength requirements", error.code);
+    }
+    return next(error);
+  }
+};
+
 module.exports = {
+  forgotPassword,
+  resetPassword,
   loginIdentifier,
   verifyEmail,
   resendEmailVerification,

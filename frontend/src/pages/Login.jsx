@@ -116,6 +116,12 @@ const Login = () => {
                   </TextField.Root>
                 </Box>
 
+                <Flex justify="end">
+                  <RadixLink asChild size="2">
+                    <Link to="/forgot-password">{t('passwordReset.forgotLink')}</Link>
+                  </RadixLink>
+                </Flex>
+
                 <LoadingButton
                   type="submit"
                   size="3"

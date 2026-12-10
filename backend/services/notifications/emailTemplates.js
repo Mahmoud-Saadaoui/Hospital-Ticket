@@ -68,6 +68,30 @@ const verificationLabels = {
   },
 };
 
+const passwordResetLabels = {
+  fr: {
+    subject: "Réinitialisation de votre mot de passe",
+    heading: "Réinitialisez votre mot de passe",
+    message: "Une demande de réinitialisation du mot de passe a été faite pour votre compte. Cliquez sur le lien ci-dessous pour choisir un nouveau mot de passe.",
+    action: "Choisir un nouveau mot de passe",
+    expiry: "Ce lien est valable 1 heure et ne fonctionne qu'une fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas.",
+  },
+  en: {
+    subject: "Reset your password",
+    heading: "Reset your password",
+    message: "Someone asked to reset the password of your account. Click the link below to choose a new password.",
+    action: "Choose a new password",
+    expiry: "This link is valid for 1 hour and works once. If you did not ask for this, ignore this email: your password stays the same.",
+  },
+  ar: {
+    subject: "إعادة تعيين كلمة المرور",
+    heading: "أعد تعيين كلمة المرور",
+    message: "تم طلب إعادة تعيين كلمة المرور لحسابك. اضغط على الرابط أدناه لاختيار كلمة مرور جديدة.",
+    action: "اختيار كلمة مرور جديدة",
+    expiry: "هذا الرابط صالح لمدة ساعة واحدة ويعمل مرة واحدة فقط. إذا لم تطلب ذلك، تجاهل هذه الرسالة: كلمة المرور لن تتغير.",
+  },
+};
+
 const escapeHtml = (value) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -133,8 +157,8 @@ const renderAppointmentConfirmation = ({
   };
 };
 
-const renderEmailVerification = ({ locale = "fr", link, branding }) => {
-  const copy = verificationLabels[locale] || verificationLabels.fr;
+const renderLinkEmail = (labelsByLocale, { locale = "fr", link, branding }) => {
+  const copy = labelsByLocale[locale] || labelsByLocale.fr;
   const dir = locale === "ar" ? "rtl" : "ltr";
   return {
     subject: copy.subject,
@@ -143,9 +167,13 @@ const renderEmailVerification = ({ locale = "fr", link, branding }) => {
   };
 };
 
+const renderEmailVerification = (options) => renderLinkEmail(verificationLabels, options);
+const renderPasswordReset = (options) => renderLinkEmail(passwordResetLabels, options);
+
 module.exports = {
   escapeHtml,
   renderEmailVerification,
+  renderPasswordReset,
   renderBrandHeader,
   renderAppointmentConfirmation,
   renderDoctorSuspension: ({ locale = "fr", doctorName, appointmentDate, timeZone, branding }) => {

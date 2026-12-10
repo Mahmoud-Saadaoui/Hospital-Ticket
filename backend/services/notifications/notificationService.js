@@ -4,6 +4,7 @@ const {
   renderAppointmentConfirmation,
   renderDoctorSuspension,
   renderEmailVerification,
+  renderPasswordReset,
 } = require("./emailTemplates");
 const { getClinicTimezone, getClinicBranding } = require("../clinicConfigService");
 const { BARCODE_FORMATS, generateBarcodePng } = require("../barcodeService");
@@ -187,6 +188,18 @@ const createNotificationService = ({
         locale,
         branding,
         template: renderEmailVerification({ locale, link, branding }),
+      });
+    },
+
+    async sendPasswordReset({ to, recipientUserId, link, locale = "fr" }) {
+      const branding = await getClinicBranding(locale);
+      return deliverEmail({
+        type: "password_reset",
+        to,
+        recipientUserId,
+        locale,
+        branding,
+        template: renderPasswordReset({ locale, link, branding }),
       });
     },
   };
