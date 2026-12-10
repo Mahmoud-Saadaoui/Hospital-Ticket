@@ -71,7 +71,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T46 | i18n parity, RTL pass, bundle split | done | T45 |
 | T47 | Structured logging | done | T16 |
 | T48 | Migrations runner | done | T16 |
-| T49 | Containers and reference deployment | deferred | T16, T48 |
+| T49 | Containers and reference deployment | done | T16, T48 |
 | T50 | Backup, restore, update scripts, and the operations guide | todo | T49 |
 | T51 | Continuous integration | todo | T49 |
 | T52 | End-to-end smoke test | todo | T09, T18, T34, T35, T49 |
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T49: Containers and reference deployment
-- **Status:** deferred: the product owner builds Docker and docker-compose personally, after local testing and a deployment discussion. Do not implement without an explicit request. · **Depends:** T16, T48
-- **Files:** `backend/Dockerfile`, `frontend/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`, `.dockerignore` files.
-- **Acceptance:** `docker compose up` starts Caddy (HTTPS, `/` serves the frontend, `/api` proxies the backend, security headers and CSP), the backend (non-root user, healthcheck), and MongoDB as a single-node replica set with a volume. Images build reproducibly with `npm ci`.
 
 ### T50: Backup, restore, update scripts, and the operations guide
 - **Status:** todo · **Depends:** T49
