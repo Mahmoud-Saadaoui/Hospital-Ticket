@@ -61,7 +61,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T36 | Forgot and reset password (patients and admins) | done | T35 |
 | T37 | Google login | done | T35 |
 | T38 | Cancellation emails | done | T03, T27 |
-| T39 | Day-before reminder job | todo | T04, T38 |
+| T39 | Day-before reminder job | done | T04, T38 |
 | T40 | Simple delivery retry and failure view | todo | T39 |
 | T41 | Schedule-conflict resolution UI | todo | T08, T31, T38 |
 | T42 | Consent and privacy policy | todo | T26, T35 |
@@ -101,11 +101,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase G: Notifications
-
-### T39: Day-before reminder job
-- **Status:** todo · **Depends:** T04, T38
-- **Files:** `backend/jobs/reminderJob.js`, `Appointment.reminderSentAt`, template, tests.
-- **Acceptance:** It runs hourly. It selects `booked` appointments starting in 20–28 h with `reminderSentAt:null`, sends, and sets the field atomically before sending (no duplicates on concurrent runs). It respects `ClinicConfig.reminderEnabled`. It uses the patient locale, falling back to the clinic default.
 
 ### T40: Simple delivery retry and failure view
 - **Status:** todo · **Depends:** T39

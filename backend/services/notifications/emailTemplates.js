@@ -136,6 +136,34 @@ const cancellationLabels = {
   },
 };
 
+// T39: day-before reminder. No free text, only doctor, date, and ticket code.
+const reminderLabels = {
+  fr: {
+    subject: "Rappel : votre rendez-vous de demain",
+    heading: "Rappel de rendez-vous",
+    message: "Nous vous rappelons votre rendez-vous. Veuillez vous présenter à l'heure prévue avec votre ticket.",
+    doctor: "Médecin",
+    date: "Date du rendez-vous",
+    barcode: "Code du ticket",
+  },
+  en: {
+    subject: "Reminder: your appointment tomorrow",
+    heading: "Appointment reminder",
+    message: "This is a reminder of your appointment. Please arrive on time and bring your ticket.",
+    doctor: "Doctor",
+    date: "Appointment date",
+    barcode: "Ticket code",
+  },
+  ar: {
+    subject: "تذكير: موعدك غداً",
+    heading: "تذكير بالموعد",
+    message: "نذكّرك بموعدك. يرجى الحضور في الوقت المحدد مع تذكرتك.",
+    doctor: "الطبيب",
+    date: "تاريخ الموعد",
+    barcode: "رمز التذكرة",
+  },
+};
+
 const CANCELLATION_CATEGORIES = Object.keys(cancellationLabels.fr.reasons);
 
 const escapeHtml = (value) =>
@@ -245,8 +273,29 @@ const renderAppointmentCancellation = ({
   };
 };
 
+const renderAppointmentReminder = ({
+  locale = "fr",
+  doctorName,
+  appointmentDate,
+  barcodeText,
+  timeZone,
+  branding,
+}) => {
+  const copy = reminderLabels[locale] || reminderLabels.fr;
+  const lang = reminderLabels[locale] ? locale : "fr";
+  const formattedDate = formatAppointmentDate(lang, appointmentDate, timeZone);
+  const doctorLine = doctorName ? `<p>${copy.doctor}: <strong>${escapeHtml(doctorName)}</strong></p>` : "";
+  const barcodeLine = barcodeText ? `<p>${copy.barcode}: <strong>${escapeHtml(barcodeText)}</strong></p>` : "";
+  return {
+    subject: copy.subject,
+    html: `<!doctype html><html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"><body>${renderBrandHeader(branding)}<main><h2>${copy.heading}</h2><p>${copy.message}</p>${doctorLine}<p>${copy.date}: <strong>${escapeHtml(formattedDate)}</strong></p>${barcodeLine}</main></body></html>`,
+    text: `${brandTextLine(branding)}${copy.heading}\n${copy.message}\n${doctorName ? `${copy.doctor}: ${doctorName}\n` : ""}${copy.date}: ${formattedDate}${barcodeText ? `\n${copy.barcode}: ${barcodeText}` : ""}`,
+  };
+};
+
 module.exports = {
   CANCELLATION_CATEGORIES,
+  renderAppointmentReminder,
   escapeHtml,
   renderAppointmentCancellation,
   renderEmailVerification,

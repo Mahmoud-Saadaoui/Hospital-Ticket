@@ -35,6 +35,8 @@ const appointmentSchema = new mongoose.Schema({
   noShowAt: { type: Date, default: null },
   noShowBy: actorRef,
   followUpOf: { type: ObjectId, ref: "Appointment", default: null },
+  // T39: set by the reminder job before it sends, so a reminder goes out once.
+  reminderSentAt: { type: Date, default: null },
   source: {
     type: String,
     enum: ["online", "walk_in", "follow_up"],

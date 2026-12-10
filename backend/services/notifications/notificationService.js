@@ -3,6 +3,7 @@ const { createEmailAdapter } = require("./emailAdapter");
 const {
   renderAppointmentCancellation,
   renderAppointmentConfirmation,
+  renderAppointmentReminder,
   renderDoctorSuspension,
   renderEmailVerification,
   renderPasswordReset,
@@ -200,6 +201,35 @@ const createNotificationService = ({
       });
       return deliverEmail({
         type: "appointment_cancelled",
+        to,
+        recipientUserId,
+        appointmentId,
+        locale,
+        branding,
+        template,
+      });
+    },
+    // T39: day-before reminder, sent once by jobs/reminderJob.js.
+    async sendAppointmentReminder({
+      to,
+      recipientUserId,
+      appointmentId,
+      doctorName,
+      appointmentDate,
+      barcodeText,
+      locale = "fr",
+    }) {
+      const branding = await getClinicBranding(locale);
+      const template = renderAppointmentReminder({
+        locale,
+        branding,
+        doctorName,
+        appointmentDate,
+        barcodeText,
+        timeZone: await getClinicTimezone(),
+      });
+      return deliverEmail({
+        type: "appointment_reminder",
         to,
         recipientUserId,
         appointmentId,

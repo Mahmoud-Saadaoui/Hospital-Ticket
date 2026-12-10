@@ -65,6 +65,7 @@ describe("T14 single source of truth for Appointment fields", () => {
       "noShowBy",
       "occupiesSlot",
       "patientProfileId",
+      "reminderSentAt",
       "source",
       "specialtyId",
       "status",

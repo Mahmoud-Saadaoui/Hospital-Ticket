@@ -1,8 +1,10 @@
 const nodeCron = require("node-cron");
 const { safeErrorMetadata } = require("../utils/apiError");
 const { markEligibleNoShow } = require("./noShowJob");
+const { sendDueReminders } = require("./reminderJob");
 
 const NO_SHOW_SCHEDULE = "*/15 * * * *";
+const REMINDER_SCHEDULE = "0 * * * *";
 
 // Background jobs run only on the instance started with RUN_JOBS=true,
 // so a multi-instance deployment does not run them twice.
@@ -22,7 +24,19 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     },
     { timezone }
   );
-  return [noShowTask];
+  const reminderTask = cron.schedule(
+    REMINDER_SCHEDULE,
+    async () => {
+      try {
+        const { claimed, sent, failed } = await sendDueReminders();
+        if (claimed > 0) logger.log(`reminder job: ${sent} sent, ${failed} failed`);
+      } catch (error) {
+        logger.error("reminder job failed", safeErrorMetadata(error));
+      }
+    },
+    { timezone }
+  );
+  return [noShowTask, reminderTask];
 };
 
-module.exports = { startJobs, NO_SHOW_SCHEDULE };
+module.exports = { startJobs, NO_SHOW_SCHEDULE, REMINDER_SCHEDULE };
