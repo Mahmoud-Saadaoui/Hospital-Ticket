@@ -32,7 +32,6 @@ cd frontend && npm run dev | npm test | npm run lint | npm run build
 - Do not explore files outside the task's **Files** list unless necessary, and say why.
 - While working, run only the task's tests: `npx vitest run <file>`.
 - At the end, run in both `backend` and `frontend`: `npm test -- --reporter=dot 2>&1 | tail -40` and `npm run lint 2>&1 | tail -20`.
-- Do not read `docs/archive/` unless explicitly asked.
 - In the task's commit, move its section to `docs/TASKS-done.md` and update its Index row.
 - After the commit, write a manual test checklist **in Arabic**, in exactly this format, then stop. Do not start the next task on your own.
 

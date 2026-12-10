@@ -10,7 +10,7 @@ Rules:
 - Update the **Status** field in this file in the same commit (`todo` → `done`).
 - After finishing a task and committing it, move its section to `docs/TASKS-done.md` **in the same commit** (and update its row in the Index).
 
-Status values: `todo`, `partial` (code exists but is incomplete or wrong; see the audit in `docs/archive/AUDIT-2026-12-05.md` §3.2), `done`.
+Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done`.
 
 ## Index
 
