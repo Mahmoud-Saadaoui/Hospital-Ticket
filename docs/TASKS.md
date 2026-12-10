@@ -69,7 +69,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T44 | Retention job | done | T04, T43 |
 | T45 | Admin overview and setup checklist | done | T08, T25, T27, T31 |
 | T46 | i18n parity, RTL pass, bundle split | done | T45 |
-| T47 | Structured logging | todo | T16 |
+| T47 | Structured logging | done | T16 |
 | T48 | Migrations runner | todo | T16 |
 | T49 | Containers and reference deployment | deferred | T16, T48 |
 | T50 | Backup, restore, update scripts, and the operations guide | todo | T49 |
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T47: Structured logging
-- **Status:** todo · **Depends:** T16
-- **Files:** `backend/middleware/requestLogger.js`, new `utils/logger.js` (JSON lines, no dependency), replace `console.*` in app code.
-- **Acceptance:** Every request logs `{reqId, method, route, status, ms}`. `X-Request-Id` is propagated. A test captures logs during login, booking, and reset and asserts that no password, token, email, or phone appears.
 
 ### T48: Migrations runner
 - **Status:** todo · **Depends:** T16

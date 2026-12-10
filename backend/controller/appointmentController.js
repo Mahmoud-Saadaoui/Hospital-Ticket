@@ -10,6 +10,7 @@ const {
 } = require("../services/appointmentService");
 
 const { fail } = require("../utils/apiError");
+const { logger } = require("../utils/logger");
 
 /**
  *
@@ -37,7 +38,7 @@ const createAppointment = async (req, res) => {
     if (error instanceof BookingError) {
       return fail(res, error.status, error.message, error.code);
     }
-    console.error("Appointment creation failed:", error?.name, error?.code);
+    logger.error("appointment creation failed", { error });
     return fail(
       res,
       500,
@@ -94,7 +95,7 @@ const cancelAppointments = async (req, res) => {
     if (CANCEL_ERROR_CODES.has(error.code)) {
       return fail(res, error.status, error.message, error.code);
     }
-    console.error("Appointment cancellation failed:", error?.name, error?.code);
+    logger.error("appointment cancellation failed", { error });
     return fail(res, 500, "Unable to cancel appointment", "INTERNAL_SERVER_ERROR");
   }
 };
@@ -117,7 +118,7 @@ const bulkCancel = async (req, res) => {
     if (error.code === "VALIDATION_ERROR") {
       return fail(res, 400, error.message, error.code);
     }
-    console.error("Bulk cancellation failed:", error?.name, error?.code);
+    logger.error("bulk cancellation failed", { error });
     return fail(res, 500, "Unable to cancel appointments", "INTERNAL_SERVER_ERROR");
   }
 };

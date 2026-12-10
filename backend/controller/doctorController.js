@@ -16,6 +16,7 @@ const {
 const doctorService = require("../services/doctorService");
 const { recordAdminAction } = require("../services/auditService");
 const { getDoctorPatients: deriveDoctorPatients } = require("../services/doctorPatientService");
+const { logger } = require("../utils/logger");
 
 // Pays utilisé quand le numéro est saisi sans préfixe international (+216...)
 const DEFAULT_PHONE_COUNTRY = "TN";
@@ -546,7 +547,7 @@ const profilePhotoUpload = async (req, res) => {
       try {
         fs.unlinkSync(imagepath);
       } catch (cleanupError) {
-        console.error("Temporary doctor image cleanup failed:", cleanupError);
+        logger.error("temporary doctor image cleanup failed", { error: cleanupError });
       }
     }
   }

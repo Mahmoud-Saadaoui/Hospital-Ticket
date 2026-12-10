@@ -1,5 +1,6 @@
 const { fail, safeErrorMetadata } = require("../utils/apiError");
 const errorHandler = require("../middleware/errorHandler");
+const { configureLogger } = require("../utils/logger");
 
 const createResponse = () => {
   const response = {
@@ -41,7 +42,8 @@ describe("TASK-04 standardized API errors", () => {
 
   it("does not expose the original unexpected error in metadata or response", () => {
     const response = createResponse();
-    const logSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const lines = [];
+    const restoreLogger = configureLogger({ level: "debug", sink: (_line, _level, entry) => lines.push(entry) });
     const error = new Error("secret-like internal detail");
     error.code = "INTERNAL_TEST";
 
@@ -54,12 +56,15 @@ describe("TASK-04 standardized API errors", () => {
         code: "INTERNAL_SERVER_ERROR",
       },
     });
-    expect(logSpy).toHaveBeenCalledWith("Unhandled request error", {
-      name: "Error",
-      code: "INTERNAL_TEST",
-      status: null,
-    });
+    restoreLogger();
+    expect(lines).toEqual([
+      expect.objectContaining({
+        level: "error",
+        msg: "unhandled request error",
+        error: { name: "Error", code: "INTERNAL_TEST", status: null },
+      }),
+    ]);
+    expect(JSON.stringify(lines)).not.toContain("secret-like internal detail");
     expect(safeErrorMetadata(error)).not.toHaveProperty("message");
-    logSpy.mockRestore();
   });
 });

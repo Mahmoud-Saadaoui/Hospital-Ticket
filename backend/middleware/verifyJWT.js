@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { fail } = require("../utils/apiError");
+const { logger } = require("../utils/logger");
 const {
   loadCurrentUser,
   resolveUserRoles,
@@ -17,7 +18,7 @@ const verifyJWT = (req, res, next) => {
   const token = authHeader.split(" ")[1];
   jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, decoded) => {
     if (err) {
-      console.error("JWT Error:", err.name, err.message);
+      logger.warn("access token rejected", { error: { name: err.name } });
       return fail(res, 403, "Forbidden", "FORBIDDEN");
     }
     if (

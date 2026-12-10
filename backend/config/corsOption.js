@@ -7,6 +7,8 @@ const corsOption = {
     callback(null, !origin || isAllowedOrigin(origin));
   },
   credentials: true,
+  // Lets the client show the request id in support reports (T47).
+  exposedHeaders: ["X-Request-Id"],
   optionsSuccessStatus: 200,
 };
 

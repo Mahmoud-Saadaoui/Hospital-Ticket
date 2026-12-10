@@ -1,5 +1,6 @@
 const multer = require("multer");
 const { fail, safeErrorMetadata } = require("../utils/apiError");
+const { logger } = require("../utils/logger");
 
 const errorHandler = (err, req, res, next) => {
   if (res.headersSent) {
@@ -44,7 +45,7 @@ const errorHandler = (err, req, res, next) => {
     return fail(res, 409, "Resource already exists", "CONFLICT");
   }
 
-  console.error("Unhandled request error", safeErrorMetadata(err));
+  logger.error("unhandled request error", { error: safeErrorMetadata(err) });
   return fail(res, 500, "Internal server error", "INTERNAL_SERVER_ERROR");
 };
 

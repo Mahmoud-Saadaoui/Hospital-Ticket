@@ -1,4 +1,5 @@
 // Validated configuration (T16). Error messages name variables, never values.
+const { LEVELS, logger: defaultLogger } = require("../utils/logger");
 
 const DEV_APP_ORIGIN = "http://localhost:5173";
 const MIN_PRODUCTION_SECRET_LENGTH = 32;
@@ -106,6 +107,10 @@ const loadEnv = (source = process.env) => {
     if (runJobs === null) problems.push("RUN_JOBS must be true or false");
   }
 
+  if (!isBlank(source.LOG_LEVEL) && !Object.hasOwn(LEVELS, source.LOG_LEVEL)) {
+    problems.push(`LOG_LEVEL must be one of ${Object.keys(LEVELS).join(", ")}`);
+  }
+
   if (!isBlank(source.EMAIL_PORT) && parseIntInRange(source.EMAIL_PORT, 1, 65535) === null) {
     problems.push("EMAIL_PORT must be an integer between 1 and 65535");
   }
@@ -133,7 +138,7 @@ const loadEnv = (source = process.env) => {
 };
 
 // Entry point helper: print the problems (names only) and stop the process.
-const loadEnvOrExit = ({ source = process.env, logger = console, exit = process.exit } = {}) => {
+const loadEnvOrExit = ({ source = process.env, logger = defaultLogger, exit = process.exit } = {}) => {
   try {
     return loadEnv(source);
   } catch (error) {

@@ -8,6 +8,7 @@ const User = require("../models/User");
 const { anonymizePatient } = require("../services/privacyService");
 const { recordAdminAction } = require("../services/auditService");
 const { resolveUserRoles } = require("../services/scopeService");
+const { logger: defaultLogger } = require("../utils/logger");
 
 const DEFAULT_RETENTION_YEARS = 5;
 
@@ -28,7 +29,7 @@ const accountIsActive = (user, cutoff) =>
 // appointment and no login during retentionYears, then purges audit rows older
 // than that. Idempotent: anonymized profiles are skipped, purged rows are gone.
 // The summary (counts only) goes to the admin audit log with no actor.
-const runRetention = async ({ now = new Date(), logger = console } = {}) => {
+const runRetention = async ({ now = new Date(), logger = defaultLogger } = {}) => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" })
     .select("_id retentionYears")
     .lean();

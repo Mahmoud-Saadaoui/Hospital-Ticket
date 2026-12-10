@@ -8,33 +8,34 @@ const mongoose = require("mongoose");
 const connectDb = require("./config/dbconnect");
 const { safeErrorMetadata } = require("./utils/apiError");
 const { createApp } = require("./app");
+const { logger } = require("./utils/logger");
 
 const app = createApp({ trustProxy: config.trustProxy });
 
 mongoose.connection.on("error", (err) => {
-  console.error("Database connection error", safeErrorMetadata(err));
+  logger.error("database connection error", { error: safeErrorMetadata(err) });
 });
 
 const start = async () => {
   try {
     await connectDb();
   } catch (err) {
-    console.error("Database connection failed", safeErrorMetadata(err));
+    logger.error("database connection failed", { error: safeErrorMetadata(err) });
     process.exit(1);
   }
-  console.log("connection to database is done");
+  logger.info("database connected");
   // Heal databases created before the specialty mode was derived (L01).
   require("./services/specialtyService")
     .syncSpecialtyMode()
-    .catch((err) => console.error("Specialty mode sync failed", safeErrorMetadata(err)));
+    .catch((err) => logger.error("specialty mode sync failed", { error: safeErrorMetadata(err) }));
   try {
     const timezone = await require("./services/clinicConfigService").getClinicTimezone();
     require("./jobs").startJobs({ timezone });
   } catch (err) {
-    console.error("Background jobs not started", safeErrorMetadata(err));
+    logger.error("background jobs not started", { error: safeErrorMetadata(err) });
   }
   app.listen(config.port, () => {
-    console.log(`server is running on port ${config.port}`);
+    logger.info("server listening", { port: config.port });
   });
 };
 

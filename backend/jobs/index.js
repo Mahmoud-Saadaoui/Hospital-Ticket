@@ -1,5 +1,6 @@
 const nodeCron = require("node-cron");
 const { safeErrorMetadata } = require("../utils/apiError");
+const { logger: defaultLogger } = require("../utils/logger");
 const { markEligibleNoShow } = require("./noShowJob");
 const { sendDueReminders } = require("./reminderJob");
 const { retryDueDeliveries, purgeOldDeliveries } = require("./emailRetryJob");
@@ -15,7 +16,7 @@ const RETENTION_SCHEDULE = "0 4 1 * *";
 // Background jobs run only on the instance started with RUN_JOBS=true,
 // so a multi-instance deployment does not run them twice.
 // `timezone` comes from ClinicConfig (server.js reads it before starting jobs).
-const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timezone } = {}) => {
+const startJobs = ({ env = process.env, cron = nodeCron, logger = defaultLogger, timezone } = {}) => {
   if (env.RUN_JOBS !== "true") return [];
 
   const noShowTask = cron.schedule(
@@ -23,9 +24,9 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     async () => {
       try {
         const { updated } = await markEligibleNoShow();
-        if (updated > 0) logger.log(`no-show job marked ${updated} appointment(s)`);
+        if (updated > 0) logger.info(`no-show job marked ${updated} appointment(s)`);
       } catch (error) {
-        logger.error("no-show job failed", safeErrorMetadata(error));
+        logger.error("no-show job failed", { error: safeErrorMetadata(error) });
       }
     },
     { timezone }
@@ -35,9 +36,9 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     async () => {
       try {
         const { claimed, sent, failed } = await sendDueReminders();
-        if (claimed > 0) logger.log(`reminder job: ${sent} sent, ${failed} failed`);
+        if (claimed > 0) logger.info(`reminder job: ${sent} sent, ${failed} failed`);
       } catch (error) {
-        logger.error("reminder job failed", safeErrorMetadata(error));
+        logger.error("reminder job failed", { error: safeErrorMetadata(error) });
       }
     },
     { timezone }
@@ -48,10 +49,10 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
       try {
         const { claimed, sent, failed, skipped } = await retryDueDeliveries();
         if (claimed > 0) {
-          logger.log(`email retry job: ${sent} sent, ${failed} failed, ${skipped} skipped`);
+          logger.info(`email retry job: ${sent} sent, ${failed} failed, ${skipped} skipped`);
         }
       } catch (error) {
-        logger.error("email retry job failed", safeErrorMetadata(error));
+        logger.error("email retry job failed", { error: safeErrorMetadata(error) });
       }
     },
     { timezone }
@@ -61,9 +62,9 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     async () => {
       try {
         const { deleted } = await purgeOldDeliveries();
-        if (deleted > 0) logger.log(`delivery purge job deleted ${deleted} record(s)`);
+        if (deleted > 0) logger.info(`delivery purge job deleted ${deleted} record(s)`);
       } catch (error) {
-        logger.error("delivery purge job failed", safeErrorMetadata(error));
+        logger.error("delivery purge job failed", { error: safeErrorMetadata(error) });
       }
     },
     { timezone }
@@ -73,9 +74,9 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     async () => {
       try {
         const { anonymizedProfiles, failed } = await runRetention({ logger });
-        logger.log(`retention job: ${anonymizedProfiles} profile(s) anonymized, ${failed} failed`);
+        logger.info(`retention job: ${anonymizedProfiles} profile(s) anonymized, ${failed} failed`);
       } catch (error) {
-        logger.error("retention job failed", safeErrorMetadata(error));
+        logger.error("retention job failed", { error: safeErrorMetadata(error) });
       }
     },
     { timezone }

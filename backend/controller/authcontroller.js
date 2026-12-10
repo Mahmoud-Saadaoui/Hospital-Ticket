@@ -31,6 +31,7 @@ const {
 const { signInWithGoogle } = require("../services/googleAuthService");
 const { getPrivacyPolicyVersion } = require("../services/clinicConfigService");
 const { fail } = require("../utils/apiError");
+const { logger } = require("../utils/logger");
 const {
   REFRESH_COOKIE,
   refreshCookieOptions,
@@ -160,7 +161,7 @@ const register = async (req, res, next) => {
     await session.commitTransaction();
     // The account exists either way; a failed email can be resent.
     await sendVerificationEmail(user, { locale: requestLocale(req) }).catch((error) => {
-      console.error("Verification email failed:", error?.name, error?.code);
+      logger.error("verification email failed", { error });
     });
     const accessToken = signAccessToken(user);
     const { token: refreshToken } = await createRefreshSession(user._id);
@@ -392,7 +393,7 @@ const forgotPassword = async (req, res) => {
     data: { title: "If this account can reset its password, an email has been sent" },
   });
   return requestPasswordReset({ identifier, locale }).catch((error) => {
-    console.error("Password reset request failed:", error?.name, error?.code);
+    logger.error("password reset request failed", { error });
   });
 };
 

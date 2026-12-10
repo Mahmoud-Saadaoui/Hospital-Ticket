@@ -6,6 +6,7 @@ const { isValidTimeZone } = require("../utils/timezone");
 const { recordAdminAction } = require("./auditService");
 const cloudinary = require("../utils/cloudinary");
 const { safeErrorMetadata } = require("../utils/apiError");
+const { logger } = require("../utils/logger");
 
 // The config is read on every booking and date computation, so it is cached.
 // Writes through the model drop the cache; the TTL covers other instances.
@@ -275,7 +276,7 @@ const updateClinicLogo = async ({ filePath, actorId = null }) => {
   try {
     uploaded = await cloudinary.cloudinaryUploadImg(filePath, { resourceType: "image" });
   } catch (error) {
-    console.error("Clinic logo upload failed", safeErrorMetadata(error));
+    logger.error("clinic logo upload failed", { error: safeErrorMetadata(error) });
     throw new ClinicConfigError(502, "LOGO_UPLOAD_FAILED", "The logo could not be uploaded");
   }
   if (!uploaded?.secure_url || !uploaded?.public_id) {
@@ -286,7 +287,7 @@ const updateClinicLogo = async ({ filePath, actorId = null }) => {
     try {
       await cloudinary.cloudinaryDeleteImg(publicId, { resourceType: "image" });
     } catch (error) {
-      console.error(label, safeErrorMetadata(error));
+      logger.error(label, { error: safeErrorMetadata(error) });
     }
   };
 
