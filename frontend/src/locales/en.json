@@ -706,5 +706,29 @@
     "bannerText": "The privacy policy has been updated. Accept it to keep booking.",
     "acceptButton": "I accept",
     "googleSignupFirst": "There is no account for this Google account yet. Sign up and accept the privacy policy."
+  },
+  "overview": {
+    "checklistTitle": "Setup checklist",
+    "checklistHint": "Finish these steps before opening booking to patients.",
+    "done": "Done",
+    "missing": "Missing",
+    "fix": "Set up",
+    "checklist": {
+      "settings": "Clinic name and contact",
+      "logo": "Logo",
+      "hours": "Opening hours",
+      "specialties": "At least one active specialty",
+      "doctors": "Every active doctor has a weekly schedule",
+      "staff": "At least one active staff account",
+      "privacy": "Privacy notice text"
+    },
+    "todayTitle": "Today ({{count}} appointments)",
+    "bySpecialty": "Today by specialty",
+    "total": "Total",
+    "noSpecialty": "No specialty",
+    "loadTitle": "Next 7 days",
+    "noShowTitle": "No-show rate ({{days}} days)",
+    "noShowDetail": "{{noShow}} no-shows out of {{total}} past appointments",
+    "noShowEmpty": "No past appointments in this period."
   }
 }

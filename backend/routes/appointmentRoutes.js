@@ -30,6 +30,11 @@ router.get(
   requireRole("admin", "staff"),
   asyncHandler(workspaceController.getWorkspace)
 );
+router.get(
+  "/workspace/overview",
+  requireAdmin,
+  asyncHandler(workspaceController.getOverview)
+);
 router.post(
   "/bulk-cancel",
   requireRole("admin", "staff"),

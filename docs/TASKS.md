@@ -67,7 +67,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T42 | Consent and privacy policy | done | T26, T35 |
 | T43 | Data export and account deletion (anonymization) | done | T42 |
 | T44 | Retention job | done | T04, T43 |
-| T45 | Admin overview and setup checklist | todo | T08, T25, T27, T31 |
+| T45 | Admin overview and setup checklist | done | T08, T25, T27, T31 |
 | T46 | i18n parity, RTL pass, bundle split | todo | T45 |
 | T47 | Structured logging | todo | T16 |
 | T48 | Migrations runner | todo | T16 |
@@ -109,11 +109,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase I: Admin experience
-
-### T45: Admin overview and setup checklist
-- **Status:** todo · **Depends:** T08, T25, T27, T31
-- **Files:** `frontend/src/pages/admin/AdminDashboardPage.jsx`, `GET /appointment/workspace/overview` (today's counts per status and specialty, next 7 days load, 30-day no-show rate), locales.
-- **Acceptance:** The overview is correct against seeded data (tests). The setup checklist (settings, logo, hours, specialties, doctors with a schedule, at least one staff account, privacy text) shows done or missing with links, and is hidden once everything is complete.
 
 ### T46: i18n parity, RTL pass, bundle split
 - **Status:** todo · **Depends:** T45

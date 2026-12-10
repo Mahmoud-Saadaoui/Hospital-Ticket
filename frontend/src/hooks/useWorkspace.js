@@ -1,5 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { bulkCancelAppointments, getScheduleConflicts, getWorkspace } from "../api/workspaceApi";
+import {
+  bulkCancelAppointments,
+  getAdminOverview,
+  getScheduleConflicts,
+  getWorkspace,
+} from "../api/workspaceApi";
 
 // Under the "appointments" key so every appointment mutation refreshes it.
 export const useWorkspace = (params) =>
@@ -14,6 +19,13 @@ export const useScheduleConflicts = (params = {}) =>
   useQuery({
     queryKey: ["appointments", "conflicts", params],
     queryFn: () => getScheduleConflicts(params),
+  });
+
+// T45: admin overview. Under "appointments" so status changes refresh it.
+export const useAdminOverview = () =>
+  useQuery({
+    queryKey: ["appointments", "overview"],
+    queryFn: getAdminOverview,
   });
 
 export const useBulkCancel = () => {

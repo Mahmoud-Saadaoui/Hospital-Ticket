@@ -706,5 +706,29 @@
     "bannerText": "La politique de confidentialité a été mise à jour. Acceptez-la pour pouvoir réserver.",
     "acceptButton": "J'accepte",
     "googleSignupFirst": "Aucun compte n'existe encore pour ce compte Google. Inscrivez-vous et acceptez la politique de confidentialité."
+  },
+  "overview": {
+    "checklistTitle": "Liste de mise en route",
+    "checklistHint": "Terminez ces étapes avant d'ouvrir la prise de rendez-vous aux patients.",
+    "done": "Fait",
+    "missing": "Manquant",
+    "fix": "Configurer",
+    "checklist": {
+      "settings": "Nom et coordonnées de la clinique",
+      "logo": "Logo",
+      "hours": "Horaires d'ouverture",
+      "specialties": "Au moins une spécialité active",
+      "doctors": "Chaque médecin actif a un planning hebdomadaire",
+      "staff": "Au moins un compte personnel actif",
+      "privacy": "Texte de la politique de confidentialité"
+    },
+    "todayTitle": "Aujourd'hui ({{count}} rendez-vous)",
+    "bySpecialty": "Aujourd'hui par spécialité",
+    "total": "Total",
+    "noSpecialty": "Sans spécialité",
+    "loadTitle": "7 prochains jours",
+    "noShowTitle": "Taux d'absence ({{days}} jours)",
+    "noShowDetail": "{{noShow}} absences sur {{total}} rendez-vous passés",
+    "noShowEmpty": "Aucun rendez-vous passé sur cette période."
   }
 }

@@ -1,6 +1,7 @@
 const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
 const { listWorkspace } = require("../services/workspaceService");
+const { getAdminOverview } = require("../services/overviewService");
 
 const STATUSES = {
   VALIDATION_ERROR: 400,
@@ -38,4 +39,15 @@ const getWorkspace = (req, res, next) => run(req, res, next, { withLegacyKey: fa
 const getAdminAppointments = (req, res, next) =>
   run(req, res, next, { withLegacyKey: true });
 
-module.exports = { getWorkspace, getAdminAppointments };
+/**
+ * @desc T45: today's counts per status and specialty, next 7 days load,
+ * 30-day no-show rate, and the setup checklist.
+ * @rout GET /appointment/workspace/overview
+ * @access private (admin)
+ */
+const getOverview = async (req, res) => {
+  const data = await getAdminOverview();
+  return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+};
+
+module.exports = { getWorkspace, getAdminAppointments, getOverview };

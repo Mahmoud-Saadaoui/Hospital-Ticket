@@ -358,6 +358,73 @@ a:hover {
   line-height: 1;
 }
 
+/* T45: admin overview */
+.admin-overview__section {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+}
+
+.admin-overview__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.admin-overview__table caption {
+  padding-block-end: 0.5rem;
+  text-align: start;
+  color: var(--color-text-muted);
+}
+
+.admin-overview__table th,
+.admin-overview__table td {
+  padding: 0.4rem 0.5rem;
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+}
+
+.admin-checklist,
+.admin-load {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-checklist__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-checklist__link {
+  margin-inline-start: auto;
+}
+
+.admin-load__day {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-load__bar {
+  display: block;
+  block-size: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-mist);
+  overflow: hidden;
+}
+
+.admin-load__bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--color-ink);
+}
+
 .admin-state {
   margin-block-start: 1.25rem;
   padding: 1rem;

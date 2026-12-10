@@ -30,3 +30,9 @@ export const bulkCancelAppointments = async ({ ids, reason }) => {
   const response = await axiosInstance.post("/appointment/bulk-cancel", { ids, reason });
   return response.data;
 };
+
+// T45 (admin): { today: {date, counts, bySpecialty}, next7Days, noShow, checklist }.
+export const getAdminOverview = async () => {
+  const response = await axiosInstance.get("/appointment/workspace/overview");
+  return response.data;
+};
