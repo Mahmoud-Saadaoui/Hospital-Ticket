@@ -59,7 +59,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T34 | Availability-driven booking UI | done | T33 |
 | T35 | Email verification | done | T17, T27 |
 | T36 | Forgot and reset password (patients and admins) | done | T35 |
-| T37 | Google login | todo | T35 |
+| T37 | Google login | done | T35 |
 | T38 | Cancellation emails | todo | T03, T27 |
 | T39 | Day-before reminder job | todo | T04, T38 |
 | T40 | Simple delivery retry and failure view | todo | T39 |
@@ -97,11 +97,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase F: Patient authentication (D6)
-
-### T37: Google login
-- **Status:** todo · **Depends:** T35
-- **Files:** dependency `google-auth-library` (justified in the commit), new `models/AuthIdentity.js`, `POST /auth/google`, `User.passwordHash` optional for patients, `passwordService` (`PASSWORD_NOT_SET` path), tests with a mocked verifier, `frontend` Google Identity Services button on the Login and Register pages, CSP note, locales.
-- **Acceptance:** Audience, issuer, and `email_verified` are checked. A new user becomes a verified patient with a profile and consent (T42 adds the consent check). An existing verified email gets the identity linked. An existing unverified email gets `ACCOUNT_LINK_REQUIRED`. Staff and admin accounts can never be logged into via Google.
 
 ---
 

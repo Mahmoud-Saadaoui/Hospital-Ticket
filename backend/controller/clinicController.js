@@ -3,6 +3,7 @@ const httpStatusText = require("../utils/httpStatusText");
 const { fail } = require("../utils/apiError");
 const clinicConfigService = require("../services/clinicConfigService");
 const clinicScheduleService = require("../services/clinicScheduleService");
+const { getGoogleClientId } = require("../services/googleAuthService");
 
 const sendServiceError = (res, error) => {
   if (error instanceof clinicConfigService.ClinicConfigError) {
@@ -13,7 +14,11 @@ const sendServiceError = (res, error) => {
 
 // GET /clinic/public: what any visitor needs before rendering dates (D8).
 const getPublic = async (req, res) => {
-  const clinic = await clinicConfigService.getPublicClinic();
+  const clinic = {
+    ...(await clinicConfigService.getPublicClinic()),
+    // T37: the public OAuth client ID; null hides the Google button.
+    googleClientId: getGoogleClientId(),
+  };
   res.json({ status: httpStatusText.SUCCESS, data: { clinic } });
 };
 

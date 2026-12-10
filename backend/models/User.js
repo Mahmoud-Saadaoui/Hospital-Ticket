@@ -53,9 +53,12 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    // Absent for patients who only sign in with Google (T37).
     password: {
       type: String,
-      required: true,
+      required() {
+        return isPrivileged(this.roles);
+      },
       select: false,
     },
     roles: {

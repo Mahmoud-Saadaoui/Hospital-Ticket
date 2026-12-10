@@ -10,6 +10,9 @@ import fr from "../locales/fr.json";
 
 const mocks = vi.hoisted(() => ({ register: null }));
 
+// T37: the Google button reads the clinic query; it has its own test.
+vi.mock("../components/auth/GoogleSignInButton", () => ({ default: () => null }));
+
 vi.mock("../hooks/useAuth", () => ({
   default: () => ({ register: mocks.register }),
 }));

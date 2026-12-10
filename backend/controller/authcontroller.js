@@ -28,6 +28,7 @@ const {
   sendVerificationEmail,
   verifyEmailToken,
 } = require("../services/authTokenService");
+const { signInWithGoogle } = require("../services/googleAuthService");
 const { fail } = require("../utils/apiError");
 const {
   REFRESH_COOKIE,
@@ -209,7 +210,8 @@ const login = async (req, res) => {
     .exec();
   const foundUser =
     candidate && isPrivileged(resolveUserRoles(candidate)) !== byEmail ? candidate : null;
-  if (!foundUser) {
+  // A Google-only patient has no password: same answer and timing as unknown.
+  if (!foundUser?.password) {
     await bcrypt.compare(password, await dummyHash());
     return fail(res, 401, "Invalid credentials", "INVALID_CREDENTIALS");
   }
@@ -409,7 +411,47 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
+const GOOGLE_ERRORS = {
+  GOOGLE_LOGIN_DISABLED: [503, "Google login is not available"],
+  GOOGLE_TOKEN_INVALID: [401, "Invalid Google credential"],
+  GOOGLE_LOGIN_NOT_ALLOWED: [403, "This account cannot sign in with Google"],
+  ACCOUNT_LINK_REQUIRED: [409, "Verify this email before using Google"],
+  ACCOUNT_INACTIVE: [403, "Account is inactive"],
+};
+
+/**
+ * @desc Sign in or sign up a patient with a Google ID token (T37). Staff and
+ *       admin accounts are refused.
+ * @route POST /auth/google {credential}
+ * @access public
+ */
+const googleLogin = async (req, res, next) => {
+  if (hasNonString(req.body, ["credential"])) {
+    return fail(res, 400, "Invalid request", "VALIDATION_ERROR");
+  }
+  try {
+    const { user, created } = await signInWithGoogle({ credential: req.body?.credential });
+    const accessToken = signAccessToken(user);
+    const { token: refreshToken } = await createRefreshSession(user._id);
+    res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
+    return res.json({
+      status: httpStatusText.SUCCESS,
+      data: { accessToken, created, ...userAuthData(user) },
+    });
+  } catch (error) {
+    if (GOOGLE_ERRORS[error.code]) {
+      const [status, title] = GOOGLE_ERRORS[error.code];
+      return fail(res, status, title, error.code);
+    }
+    if (error instanceof ContactConflictError) {
+      return fail(res, 409, "Contact already exists", "CONTACT_ALREADY_EXISTS");
+    }
+    return next(error);
+  }
+};
+
 module.exports = {
+  googleLogin,
   forgotPassword,
   resetPassword,
   loginIdentifier,

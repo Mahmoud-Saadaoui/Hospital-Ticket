@@ -11,6 +11,9 @@ import { getApiErrorMessage } from "../utils/apiError";
 
 const mocks = vi.hoisted(() => ({ login: null, post: null }));
 
+// T37: the Google button reads the clinic query; it has its own test.
+vi.mock("../components/auth/GoogleSignInButton", () => ({ default: () => null }));
+
 vi.mock("../hooks/useAuth", () => ({
   default: () => ({ login: mocks.login }),
 }));

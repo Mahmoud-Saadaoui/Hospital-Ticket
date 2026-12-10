@@ -6,11 +6,12 @@ import { PersonIcon, EnvelopeClosedIcon, LockClosedIcon } from '@radix-ui/react-
 import useAuth from '../hooks/useAuth';
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 
 const Register = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -30,6 +31,17 @@ const Register = () => {
       setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // T37: a Google account is already verified, so no email step follows.
+  const handleGoogleCredential = async (credential) => {
+    setErrorMessage('');
+    try {
+      await loginWithGoogle({ credential });
+      navigate('/', { replace: true });
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));
     }
   };
 
@@ -166,6 +178,8 @@ const Register = () => {
                 </LoadingButton>
               </Flex>
             </form>
+
+            <GoogleSignInButton onCredential={handleGoogleCredential} text="signup_with" />
 
             <Flex justify="center" mt="5" gap="2">
               <Text size="2" color="gray">{t('auth.hasAccount')}</Text>

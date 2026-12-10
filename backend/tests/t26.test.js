@@ -185,6 +185,7 @@ describe("T26 GET /clinic/public", () => {
       "contact",
       "defaultLanguage",
       "defaultSpecialtyId",
+      "googleClientId",
       "logo",
       "name",
       "specialtyMode",

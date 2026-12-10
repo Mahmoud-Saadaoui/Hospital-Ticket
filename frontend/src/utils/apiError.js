@@ -85,6 +85,10 @@ const ERROR_CODE_KEYS = {
   EMAIL_NOT_VERIFIED: "errors.emailNotVerified",
   EMAIL_TOKEN_INVALID: "errors.emailTokenInvalid",
   RESET_TOKEN_INVALID: "errors.resetTokenInvalid",
+  GOOGLE_LOGIN_DISABLED: "errors.googleLoginDisabled",
+  GOOGLE_TOKEN_INVALID: "errors.googleTokenInvalid",
+  GOOGLE_LOGIN_NOT_ALLOWED: "errors.googleLoginNotAllowed",
+  ACCOUNT_LINK_REQUIRED: "errors.accountLinkRequired",
 };
 
 // Filet de sécurité pour les erreurs sans code (middlewares, rate limiter, multer...)

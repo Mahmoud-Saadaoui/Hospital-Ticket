@@ -6,12 +6,13 @@ import { LockClosedIcon, PersonIcon } from '@radix-ui/react-icons';
 import useAuth from '../hooks/useAuth';
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 
 const Login = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,6 +44,19 @@ const Login = () => {
       setErrorMessage(getApiErrorMessage(error, t("errors.invalidCredentials"), t));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // T37: Google sign-in is for patients only, so it lands on the home page.
+  const handleGoogleCredential = async (credential) => {
+    setErrorMessage('');
+    try {
+      await loginWithGoogle({ credential });
+      sessionStorage.removeItem("session-expired");
+      setSessionExpired(false);
+      navigate(location.state?.from?.pathname || "/", { replace: true });
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error, t("errors.generic"), t));
     }
   };
 
@@ -132,6 +146,8 @@ const Login = () => {
                 </LoadingButton>
               </Flex>
             </form>
+
+            <GoogleSignInButton onCredential={handleGoogleCredential} text="signin_with" />
 
             <Flex justify="center" mt="5" gap="2">
               <Text size="2" color="gray">{t('auth.noAccount')}</Text>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  googleLogin as googleLoginRequest,
   login as loginRequest,
   logout as logoutRequest,
   refresh as refreshRequest,
@@ -179,6 +180,17 @@ export const AuthProvider = ({ children }) => {
     }
   }, [startSession]);
 
+  const loginWithGoogle = useCallback(async ({ credential }) => {
+    try {
+      const response = await googleLoginRequest({ credential });
+      startSession(response);
+      return response;
+    } catch (error) {
+      setAuthError(error);
+      throw error;
+    }
+  }, [startSession]);
+
   const logout = useCallback(async () => {
     try {
       return await logoutRequest();
@@ -197,6 +209,7 @@ export const AuthProvider = ({ children }) => {
     isInitializing,
     authError,
     login,
+    loginWithGoogle,
     register,
     logout,
     updateUser,
@@ -207,6 +220,7 @@ export const AuthProvider = ({ children }) => {
     isInitializing,
     authError,
     login,
+    loginWithGoogle,
     register,
     logout,
     updateUser,

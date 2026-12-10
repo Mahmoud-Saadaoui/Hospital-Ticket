@@ -45,6 +45,8 @@ router
 router
   .route("/password/reset")
   .post(passwordResetRateLimit, asyncHandler(authController.resetPassword));
+const googleRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 20, message: MESSAGE });
+router.route("/google").post(googleRateLimit, asyncHandler(authController.googleLogin));
 router.route("/csrf").get(issueCsrfToken);
 router.route("/refresh").get(requireCsrf, asyncHandler(authController.refresh));
 router.route("/logout").post(requireCsrf, authController.logout);

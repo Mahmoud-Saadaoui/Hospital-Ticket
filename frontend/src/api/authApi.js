@@ -80,6 +80,16 @@ export const login = async ({ identifier, password }) => {
   return response.data;
 };
 
+// T37: `credential` is the Google ID token from Google Identity Services.
+export const googleLogin = async ({ credential }) => {
+  const response = await axiosInstance.post(
+    "/auth/google",
+    { credential },
+    { skipAuth: true, skipAuthRefresh: true }
+  );
+  return response.data;
+};
+
 export const refresh = () =>
   shareRefresh(async () => {
     const token = await ensureCsrfToken();

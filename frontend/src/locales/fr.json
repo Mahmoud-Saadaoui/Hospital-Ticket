@@ -44,7 +44,8 @@
     "hasAccount": "Vous avez déjà un compte ?",
     "signupLink": "Créer un compte",
     "signinLink": "Se connecter",
-    "identifierLabel": "Email ou nom d'utilisateur"
+    "identifierLabel": "Email ou nom d'utilisateur",
+    "orDivider": "ou"
   },
   "profile": {
     "title": "Mon Profil",
@@ -252,7 +253,11 @@
     "absenceNotFound": "Absence introuvable.",
     "emailNotVerified": "Confirmez votre adresse e-mail avant de prendre rendez-vous. Utilisez le lien que nous vous avons envoyé.",
     "emailTokenInvalid": "Ce lien de confirmation est invalide ou a expiré.",
-    "resetTokenInvalid": "Ce lien de réinitialisation est invalide, expiré ou déjà utilisé."
+    "resetTokenInvalid": "Ce lien de réinitialisation est invalide, expiré ou déjà utilisé.",
+    "googleLoginDisabled": "La connexion avec Google n'est pas disponible.",
+    "googleTokenInvalid": "La connexion avec Google a échoué. Veuillez réessayer.",
+    "googleLoginNotAllowed": "Ce compte ne peut pas se connecter avec Google. Utilisez votre nom d'utilisateur et votre mot de passe.",
+    "accountLinkRequired": "Un compte existe avec cet e-mail mais il n'est pas encore vérifié. Connectez-vous avec votre mot de passe et vérifiez votre e-mail, puis vous pourrez utiliser Google."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
