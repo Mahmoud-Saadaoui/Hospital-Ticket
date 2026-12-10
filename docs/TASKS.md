@@ -62,7 +62,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T37 | Google login | done | T35 |
 | T38 | Cancellation emails | done | T03, T27 |
 | T39 | Day-before reminder job | done | T04, T38 |
-| T40 | Simple delivery retry and failure view | todo | T39 |
+| T40 | Simple delivery retry and failure view | done | T39 |
 | T41 | Schedule-conflict resolution UI | todo | T08, T31, T38 |
 | T42 | Consent and privacy policy | todo | T26, T35 |
 | T43 | Data export and account deletion (anonymization) | todo | T42 |
@@ -101,11 +101,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase G: Notifications
-
-### T40: Simple delivery retry and failure view
-- **Status:** todo · **Depends:** T39
-- **Files:** `jobs/emailRetryJob.js`, `NotificationDelivery` (attempts, `nextAttemptAt`), `GET /users/notifications/failed` (admin), small admin table, locales.
-- **Acceptance:** Failed sends are retried 3 times with backoff (5 min, 30 min, 2 h). The admin sees the final failures with an appointment link and a resend button. Records older than 12 months are purged.
 
 ### T41: Schedule-conflict resolution UI
 - **Status:** todo · **Depends:** T08, T31, T38

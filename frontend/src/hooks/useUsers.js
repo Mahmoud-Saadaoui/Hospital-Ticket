@@ -21,7 +21,25 @@ import {
   demoteAdmin,
   setAdminPassword,
   getAuditLog,
+  getFailedNotifications,
+  resendNotification,
 } from "../api/usersApi";
+
+export const useFailedNotifications = (params) =>
+  useQuery({
+    queryKey: ["users", "notifications", "failed", params],
+    queryFn: () => getFailedNotifications(params),
+    placeholderData: (previous) => previous,
+  });
+
+export const useResendNotification = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: resendNotification,
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["users", "notifications", "failed"] }),
+  });
+};
 
 export const useAuditLog = (filters) =>
   useQuery({

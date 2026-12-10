@@ -75,11 +75,13 @@ describe("TASK-07 email notification adapter", () => {
         barcodeText: "TICKET-123",
         appointmentDate: "2030-01-02T07:00:00.000Z",
       })
-    ).resolves.toEqual({
+    ).resolves.toMatchObject({
       status: "failed",
       errorCode: "EMAIL_DELIVERY_FAILED",
     });
     expect(records[0].status).toBe("failed");
+    // T40: a failed confirmation is scheduled for an automatic retry.
+    expect(records[0].nextAttemptAt).toBeInstanceOf(Date);
     expect(records[0].lastErrorCode).toBe("EMAIL_DELIVERY_FAILED");
   });
 });

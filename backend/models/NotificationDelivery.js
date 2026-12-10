@@ -20,17 +20,26 @@ const notificationDeliverySchema = new mongoose.Schema(
     providerMessageId: { type: String, default: null },
     status: {
       type: String,
-      enum: ["pending", "sent", "failed"],
+      // T40: "skipped" = a retry found the appointment no longer needs it.
+      enum: ["pending", "sent", "failed", "skipped"],
       default: "pending",
     },
     attempts: { type: Number, default: 0 },
     lastErrorCode: { type: String, default: null },
+    // T40: set while an automatic retry is scheduled; null on a final failure.
+    nextAttemptAt: { type: Date, default: null },
+    // T40: non-secret render inputs a retry cannot rebuild from the appointment.
+    context: {
+      category: { type: String, default: null },
+    },
   },
   { timestamps: true }
 );
 
 notificationDeliverySchema.index({ status: 1, createdAt: 1 });
 notificationDeliverySchema.index({ appointmentId: 1, createdAt: -1 });
+notificationDeliverySchema.index({ status: 1, nextAttemptAt: 1 });
+notificationDeliverySchema.index({ createdAt: 1 });
 
 module.exports = mongoose.model(
   "NotificationDelivery",

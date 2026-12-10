@@ -1,4 +1,6 @@
 const NotificationDelivery = require("../../models/NotificationDelivery");
+const Appointment = require("../../models/Appointment");
+const Doctor = require("../../models/Doctor");
 const { createEmailAdapter } = require("./emailAdapter");
 const {
   renderAppointmentCancellation,
@@ -36,13 +38,153 @@ const formatSender = (senderName, base = process.env.EMAIL_FROM || process.env.E
 
 const classifyEmailError = () => "EMAIL_DELIVERY_FAILED";
 
+// T40: a failed send of these types is retried 3 times (5 min, 30 min, 2 h)
+// because it can be rebuilt from the appointment. Verification and reset
+// emails carry a one-time token that is never stored, so they are not retried:
+// the user asks for a new link instead.
+const MINUTE_MS = 60 * 1000;
+const RETRY_DELAYS_MS = [5 * MINUTE_MS, 30 * MINUTE_MS, 120 * MINUTE_MS];
+const RETRYABLE_TYPES = [
+  "appointment_confirmation",
+  "appointment_reminder",
+  "appointment_cancelled",
+  "doctor_suspension",
+];
+const isRetryableType = (type) => RETRYABLE_TYPES.includes(type);
+
+// `attempts` counts sends already made, so the 4th failure is final.
+const nextAttemptAfter = (type, attempts, now) =>
+  isRetryableType(type) && attempts >= 1 && attempts <= RETRY_DELAYS_MS.length
+    ? new Date(now.getTime() + RETRY_DELAYS_MS[attempts - 1])
+    : null;
+
+const ticketImageSources = () =>
+  Object.fromEntries(BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`]));
+
+// Renders one email. Returns { branding, template, attachments? }.
+const buildMessage = async (type, params) => {
+  const { locale } = params;
+  const branding = await getClinicBranding(locale);
+  switch (type) {
+    case "appointment_confirmation":
+      return {
+        branding,
+        template: renderAppointmentConfirmation({
+          locale,
+          branding,
+          barcodeText: params.barcodeText,
+          imageSources: ticketImageSources(),
+          appointmentDate: params.appointmentDate,
+          timeZone: await getClinicTimezone(),
+        }),
+        attachments: await buildTicketAttachments(params.barcodeText),
+      };
+    case "doctor_suspension":
+      return {
+        branding,
+        template: renderDoctorSuspension({
+          locale,
+          branding,
+          doctorName: params.doctorName,
+          appointmentDate: params.appointmentDate,
+          timeZone: await getClinicTimezone(),
+        }),
+      };
+    case "appointment_cancelled":
+      return {
+        branding,
+        template: renderAppointmentCancellation({
+          locale,
+          category: params.category,
+          branding,
+          doctorName: params.doctorName,
+          appointmentDate: params.appointmentDate,
+          timeZone: await getClinicTimezone(),
+        }),
+      };
+    case "appointment_reminder":
+      return {
+        branding,
+        template: renderAppointmentReminder({
+          locale,
+          branding,
+          doctorName: params.doctorName,
+          appointmentDate: params.appointmentDate,
+          barcodeText: params.barcodeText,
+          timeZone: await getClinicTimezone(),
+        }),
+      };
+    case "email_verification":
+      return {
+        branding,
+        template: renderEmailVerification({ locale, link: params.link, branding }),
+      };
+    case "password_reset":
+      return {
+        branding,
+        template: renderPasswordReset({ locale, link: params.link, branding }),
+      };
+    default:
+      throw new Error("Unknown notification type");
+  }
+};
+
 const createNotificationService = ({
   emailAdapter = createEmailAdapter(),
   DeliveryModel = NotificationDelivery,
+  AppointmentModel = Appointment,
+  DoctorModel = Doctor,
+  clock = () => new Date(),
 } = {}) => {
-  // Records a delivery, sends one email without attachments, and marks the
-  // delivery sent or failed. Never throws.
-  const deliverEmail = async ({ type, to, recipientUserId, appointmentId, locale, branding, template }) => {
+  // Builds and sends the email of an existing delivery row, then marks it sent
+  // or failed. On failure, schedules the next automatic retry unless
+  // `autoRetry` is false (an admin resend). Never throws.
+  const sendForDelivery = async (delivery, build, { autoRetry = true } = {}) => {
+    try {
+      const { branding, template, attachments } = await build();
+      const result = await emailAdapter.send({
+        from: formatSender(branding.senderName),
+        to: delivery.recipientEmail,
+        subject: template.subject,
+        text: template.text,
+        html: template.html,
+        ...(attachments ? { attachments } : {}),
+      });
+      await DeliveryModel.updateOne(
+        { _id: delivery._id },
+        {
+          $set: {
+            status: "sent",
+            providerMessageId: result.providerMessageId,
+            lastErrorCode: null,
+            nextAttemptAt: null,
+          },
+        }
+      );
+      return { status: "sent", deliveryId: delivery._id };
+    } catch (error) {
+      const errorCode = classifyEmailError(error);
+      const nextAttemptAt = autoRetry
+        ? nextAttemptAfter(delivery.type, delivery.attempts, clock())
+        : null;
+      await DeliveryModel.updateOne(
+        { _id: delivery._id },
+        { $set: { status: "failed", lastErrorCode: errorCode, nextAttemptAt } }
+      ).catch(() => {});
+      return { status: "failed", errorCode, deliveryId: delivery._id };
+    }
+  };
+
+  // Records a delivery and sends it once. Never throws.
+  const deliverEmail = async ({
+    type,
+    to,
+    recipientUserId,
+    appointmentId,
+    locale,
+    context,
+    params,
+  }) => {
     let delivery;
     try {
       delivery = await DeliveryModel.create({
@@ -53,33 +195,65 @@ const createNotificationService = ({
         templateKey: type,
         locale,
         appointmentId,
+        context,
         status: "pending",
         attempts: 1,
       });
-      const result = await emailAdapter.send({
-        from: formatSender(branding.senderName),
-        to,
-        subject: template.subject,
-        text: template.text,
-        html: template.html,
-      });
-      await DeliveryModel.updateOne(
-        { _id: delivery._id },
-        { $set: { status: "sent", providerMessageId: result.providerMessageId } }
-      );
-      return { status: "sent", deliveryId: delivery._id };
     } catch (error) {
-      if (delivery?._id) {
-        await DeliveryModel.updateOne(
-          { _id: delivery._id },
-          { $set: { status: "failed", lastErrorCode: classifyEmailError(error) } }
-        ).catch(() => {});
-      }
       return { status: "failed", errorCode: classifyEmailError(error) };
     }
+    return sendForDelivery(delivery, () => buildMessage(type, { locale, ...params }));
+  };
+
+  // Render inputs for a retry, read again from the appointment. Null when the
+  // email is no longer useful (appointment gone, no longer booked, or a
+  // reminder for an appointment that has already started).
+  const loadRetryParams = async (delivery) => {
+    if (!isRetryableType(delivery.type) || !delivery.appointmentId) return null;
+    const appointment = await AppointmentModel.findById(delivery.appointmentId)
+      .select("status appointmentDateUtc barcodeToken doctorId")
+      .lean();
+    if (!appointment) return null;
+    const needsBooked = ["appointment_confirmation", "appointment_reminder"];
+    if (needsBooked.includes(delivery.type) && appointment.status !== "booked") return null;
+    if (delivery.type === "appointment_reminder" && appointment.appointmentDateUtc <= clock()) {
+      return null;
+    }
+    const doctor = await DoctorModel.findById(appointment.doctorId).select("fullName").lean();
+    return {
+      barcodeText: appointment.barcodeToken,
+      appointmentDate: appointment.appointmentDateUtc,
+      doctorName: doctor?.fullName || "",
+      category: delivery.context?.category || undefined,
+    };
   };
 
   return {
+    // T40: sends a claimed delivery again (the caller already incremented
+    // `attempts`). Returns { status: "sent" | "failed" | "skipped" }.
+    async retryDelivery(delivery, { autoRetry = true } = {}) {
+      let params;
+      try {
+        params = await loadRetryParams(delivery);
+      } catch (error) {
+        params = undefined;
+      }
+      if (params === null) {
+        await DeliveryModel.updateOne(
+          { _id: delivery._id },
+          { $set: { status: "skipped", nextAttemptAt: null } }
+        ).catch(() => {});
+        return { status: "skipped", deliveryId: delivery._id };
+      }
+      return sendForDelivery(
+        delivery,
+        async () => {
+          if (!params) throw new Error("Retry data unavailable");
+          return buildMessage(delivery.type, { locale: delivery.locale, ...params });
+        },
+        { autoRetry }
+      );
+    },
     async sendAppointmentConfirmation({
       to,
       recipientUserId,
@@ -88,71 +262,14 @@ const createNotificationService = ({
       appointmentDate,
       locale = "fr",
     }) {
-      const branding = await getClinicBranding(locale);
-      const template = renderAppointmentConfirmation({
+      return deliverEmail({
+        type: "appointment_confirmation",
+        to,
+        recipientUserId,
+        appointmentId,
         locale,
-        branding,
-        barcodeText,
-        imageSources: Object.fromEntries(
-          BARCODE_FORMATS.map((format) => [format, `cid:ticket-${format}`])
-        ),
-        appointmentDate,
-        timeZone: await getClinicTimezone(),
+        params: { barcodeText, appointmentDate },
       });
-
-      let delivery;
-      try {
-        const attachments = await buildTicketAttachments(barcodeText);
-        delivery = await DeliveryModel.create({
-          type: "appointment_confirmation",
-          channel: "email",
-          recipientUserId,
-          recipientEmail: to,
-          templateKey: "appointment_confirmation",
-          locale,
-          appointmentId,
-          status: "pending",
-          attempts: 1,
-        });
-
-        const result = await emailAdapter.send({
-          from: formatSender(branding.senderName),
-          to,
-          subject: template.subject,
-          text: template.text,
-          html: template.html,
-          attachments,
-        });
-
-        await DeliveryModel.updateOne(
-          { _id: delivery._id },
-          {
-            $set: {
-              status: "sent",
-              providerMessageId: result.providerMessageId,
-            },
-          }
-        );
-
-        return { status: "sent", deliveryId: delivery._id };
-      } catch (error) {
-        if (delivery?._id) {
-          await DeliveryModel.updateOne(
-            { _id: delivery._id },
-            {
-              $set: {
-                status: "failed",
-                lastErrorCode: classifyEmailError(error),
-              },
-            }
-          ).catch(() => {});
-        }
-
-        return {
-          status: "failed",
-          errorCode: classifyEmailError(error),
-        };
-      }
     },
     async sendDoctorSuspension({
       to,
@@ -162,22 +279,13 @@ const createNotificationService = ({
       appointmentDate,
       locale = "fr",
     }) {
-      const branding = await getClinicBranding(locale);
-      const template = renderDoctorSuspension({
-        locale,
-        branding,
-        doctorName,
-        appointmentDate,
-        timeZone: await getClinicTimezone(),
-      });
       return deliverEmail({
         type: "doctor_suspension",
         to,
         recipientUserId,
         appointmentId,
         locale,
-        branding,
-        template,
+        params: { doctorName, appointmentDate },
       });
     },
     // T38: category is patient_request (confirmation), clinic, or schedule_conflict.
@@ -190,23 +298,14 @@ const createNotificationService = ({
       appointmentDate,
       locale = "fr",
     }) {
-      const branding = await getClinicBranding(locale);
-      const template = renderAppointmentCancellation({
-        locale,
-        category,
-        branding,
-        doctorName,
-        appointmentDate,
-        timeZone: await getClinicTimezone(),
-      });
       return deliverEmail({
         type: "appointment_cancelled",
         to,
         recipientUserId,
         appointmentId,
         locale,
-        branding,
-        template,
+        context: { category: category || null },
+        params: { category, doctorName, appointmentDate },
       });
     },
     // T39: day-before reminder, sent once by jobs/reminderJob.js.
@@ -219,47 +318,33 @@ const createNotificationService = ({
       barcodeText,
       locale = "fr",
     }) {
-      const branding = await getClinicBranding(locale);
-      const template = renderAppointmentReminder({
-        locale,
-        branding,
-        doctorName,
-        appointmentDate,
-        barcodeText,
-        timeZone: await getClinicTimezone(),
-      });
       return deliverEmail({
         type: "appointment_reminder",
         to,
         recipientUserId,
         appointmentId,
         locale,
-        branding,
-        template,
+        params: { doctorName, appointmentDate, barcodeText },
       });
     },
     // T35: the link carries the raw token; it is never stored or logged.
     async sendEmailVerification({ to, recipientUserId, link, locale = "fr" }) {
-      const branding = await getClinicBranding(locale);
       return deliverEmail({
         type: "email_verification",
         to,
         recipientUserId,
         locale,
-        branding,
-        template: renderEmailVerification({ locale, link, branding }),
+        params: { link },
       });
     },
 
     async sendPasswordReset({ to, recipientUserId, link, locale = "fr" }) {
-      const branding = await getClinicBranding(locale);
       return deliverEmail({
         type: "password_reset",
         to,
         recipientUserId,
         locale,
-        branding,
-        template: renderPasswordReset({ locale, link, branding }),
+        params: { link },
       });
     },
   };
@@ -268,6 +353,10 @@ const createNotificationService = ({
 const notificationService = createNotificationService();
 
 module.exports = {
+  RETRY_DELAYS_MS,
+  RETRYABLE_TYPES,
+  isRetryableType,
+  nextAttemptAfter,
   classifyEmailError,
   createNotificationService,
   formatSender,

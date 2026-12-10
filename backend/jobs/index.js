@@ -2,9 +2,12 @@ const nodeCron = require("node-cron");
 const { safeErrorMetadata } = require("../utils/apiError");
 const { markEligibleNoShow } = require("./noShowJob");
 const { sendDueReminders } = require("./reminderJob");
+const { retryDueDeliveries, purgeOldDeliveries } = require("./emailRetryJob");
 
 const NO_SHOW_SCHEDULE = "*/15 * * * *";
 const REMINDER_SCHEDULE = "0 * * * *";
+const EMAIL_RETRY_SCHEDULE = "*/5 * * * *";
+const DELIVERY_PURGE_SCHEDULE = "30 3 * * *";
 
 // Background jobs run only on the instance started with RUN_JOBS=true,
 // so a multi-instance deployment does not run them twice.
@@ -36,7 +39,39 @@ const startJobs = ({ env = process.env, cron = nodeCron, logger = console, timez
     },
     { timezone }
   );
-  return [noShowTask, reminderTask];
+  const emailRetryTask = cron.schedule(
+    EMAIL_RETRY_SCHEDULE,
+    async () => {
+      try {
+        const { claimed, sent, failed, skipped } = await retryDueDeliveries();
+        if (claimed > 0) {
+          logger.log(`email retry job: ${sent} sent, ${failed} failed, ${skipped} skipped`);
+        }
+      } catch (error) {
+        logger.error("email retry job failed", safeErrorMetadata(error));
+      }
+    },
+    { timezone }
+  );
+  const deliveryPurgeTask = cron.schedule(
+    DELIVERY_PURGE_SCHEDULE,
+    async () => {
+      try {
+        const { deleted } = await purgeOldDeliveries();
+        if (deleted > 0) logger.log(`delivery purge job deleted ${deleted} record(s)`);
+      } catch (error) {
+        logger.error("delivery purge job failed", safeErrorMetadata(error));
+      }
+    },
+    { timezone }
+  );
+  return [noShowTask, reminderTask, emailRetryTask, deliveryPurgeTask];
 };
 
-module.exports = { startJobs, NO_SHOW_SCHEDULE, REMINDER_SCHEDULE };
+module.exports = {
+  startJobs,
+  NO_SHOW_SCHEDULE,
+  REMINDER_SCHEDULE,
+  EMAIL_RETRY_SCHEDULE,
+  DELIVERY_PURGE_SCHEDULE,
+};

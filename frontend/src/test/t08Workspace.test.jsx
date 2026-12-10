@@ -80,7 +80,7 @@ const rows = [
 ];
 const counts = { booked: 2, checked_in: 0, completed: 0, cancelled: 1, no_show: 0, total: 3 };
 
-const renderPage = async (language = "en") => {
+const renderPage = async (language = "en", initialEntries = ["/"]) => {
   const i18n = i18next.createInstance();
   await i18n.init({
     lng: language,
@@ -90,7 +90,7 @@ const renderPage = async (language = "en") => {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
         <StaffDashboardPage />
       </MemoryRouter>
     </I18nextProvider>
@@ -226,5 +226,11 @@ describe("T08 staff dashboard", () => {
     expect(screen.getByLabelText(ar.workspace.date)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: `${ar.workspace.allStatuses} 0` })).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  // T40: the failed-email list links to "?q=<code>"; the search spans all dates.
+  it("prefills the search from ?q= and clears the date", async () => {
+    await renderPage("en", ["/staff?q=TOKEN-2"]);
+    expect(lastParams()).toMatchObject({ q: "TOKEN-2", date: "" });
   });
 });

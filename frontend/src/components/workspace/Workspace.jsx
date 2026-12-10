@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Callout, Flex } from "@radix-ui/themes";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
 import { useWorkspace } from "../../hooks/useWorkspace";
@@ -32,12 +32,11 @@ const today = () => getClinicDateKey(new Date());
 function Workspace() {
   const { t } = useTranslation();
   const { user, hasRole } = useAuth();
-  const [filters, setFilters] = useState({
-    date: today(),
-    status: "",
-    specialtyId: "",
-    doctorId: "",
-    q: "",
+  // T40: "?q=<code>" (from the failed-email list) searches all dates for it.
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => {
+    const q = searchParams.get("q") || "";
+    return { date: q ? "" : today(), status: "", specialtyId: "", doctorId: "", q };
   });
   const [page, setPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);

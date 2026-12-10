@@ -115,3 +115,16 @@ export const getAuditLog = async (filters = {}) => {
   const response = await axiosInstance.get("/users/audit", { params });
   return response.data;
 };
+
+// T40: final email delivery failures and an admin resend.
+export const getFailedNotifications = async ({ page, limit } = {}) => {
+  const response = await axiosInstance.get("/users/notifications/failed", {
+    params: { page, limit },
+  });
+  return response.data;
+};
+
+export const resendNotification = async (deliveryId) => {
+  const response = await axiosInstance.post(`/users/notifications/${deliveryId}/resend`);
+  return response.data;
+};

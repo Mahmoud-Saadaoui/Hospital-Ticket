@@ -257,7 +257,9 @@
     "googleLoginDisabled": "Google sign-in is not available.",
     "googleTokenInvalid": "Google sign-in failed. Please try again.",
     "googleLoginNotAllowed": "This account cannot sign in with Google. Use your username and password.",
-    "accountLinkRequired": "An account with this email exists but is not verified yet. Log in with your password and verify your email, then you can use Google."
+    "accountLinkRequired": "An account with this email exists but is not verified yet. Log in with your password and verify your email, then you can use Google.",
+    "notificationNotFound": "This email record no longer exists.",
+    "notificationNotResendable": "This email can no longer be resent."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -484,6 +486,34 @@
       "Specialty": "Specialty",
       "ClinicConfig": "Clinic settings",
       "ClinicClosure": "Clinic closure"
+    }
+  },
+  "failedEmails": {
+    "title": "Failed emails",
+    "description": "Emails that still failed after 3 automatic retries. Records are kept for 12 months.",
+    "createdAt": "First attempt",
+    "lastAttemptAt": "Last attempt",
+    "type": "Email",
+    "recipient": "Recipient",
+    "attempts": "Attempts",
+    "appointment": "Appointment",
+    "actions": "Actions",
+    "resend": "Resend",
+    "resending": "Sending…",
+    "resent": "The email was sent.",
+    "noAppointment": "—",
+    "notResendable": "Not resendable",
+    "empty": "No failed emails.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
+    "types": {
+      "appointment_confirmation": "Appointment confirmation",
+      "appointment_reminder": "Reminder",
+      "appointment_cancelled": "Cancellation",
+      "doctor_suspension": "Doctor unavailable",
+      "email_verification": "Email verification",
+      "password_reset": "Password reset"
     }
   },
   "clinicSettings": {

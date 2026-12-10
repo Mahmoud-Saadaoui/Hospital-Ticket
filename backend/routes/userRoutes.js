@@ -49,6 +49,17 @@ router
   .route("/admins/:id/password")
   .post(validateObjectId, requireAdmin, asyncHandler(userController.setAdminPassword));
 router.get("/audit", requireAdmin, asyncHandler(userController.getAuditLog));
+router.get(
+  "/notifications/failed",
+  requireAdmin,
+  asyncHandler(userController.getFailedNotifications)
+);
+router.post(
+  "/notifications/:id/resend",
+  validateObjectId,
+  requireAdmin,
+  asyncHandler(userController.resendNotification)
+);
 router
   .route("/patient-profiles")
   .get(

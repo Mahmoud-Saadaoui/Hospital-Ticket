@@ -17,7 +17,7 @@ const resolveLocale = (config) =>
 // Sends one reminder per `booked` appointment starting in 20–28 h. Each
 // appointment is claimed by setting reminderSentAt atomically *before* sending,
 // so concurrent or repeated runs never send twice. A failed send is recorded
-// as a failed NotificationDelivery row (T40 handles retries) and is not resent here.
+// as a failed NotificationDelivery row; jobs/emailRetryJob.js retries it (T40).
 const sendDueReminders = async ({ now = new Date(), notifications = notificationService } = {}) => {
   const config = await ClinicConfig.findOne({ singletonKey: "default" })
     .select("remindersEnabled defaultLanguage")

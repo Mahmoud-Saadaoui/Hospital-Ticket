@@ -257,7 +257,9 @@
     "googleLoginDisabled": "تسجيل الدخول عبر Google غير متاح.",
     "googleTokenInvalid": "فشل تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.",
     "googleLoginNotAllowed": "لا يمكن لهذا الحساب تسجيل الدخول عبر Google. استخدم اسم المستخدم وكلمة المرور.",
-    "accountLinkRequired": "يوجد حساب بهذا البريد الإلكتروني لكنه غير مُؤكَّد بعد. سجّل الدخول بكلمة المرور وأكّد بريدك الإلكتروني، ثم يمكنك استخدام Google."
+    "accountLinkRequired": "يوجد حساب بهذا البريد الإلكتروني لكنه غير مُؤكَّد بعد. سجّل الدخول بكلمة المرور وأكّد بريدك الإلكتروني، ثم يمكنك استخدام Google.",
+    "notificationNotFound": "سجل هذا البريد لم يعد موجوداً.",
+    "notificationNotResendable": "لا يمكن إعادة إرسال هذا البريد."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -484,6 +486,34 @@
       "Specialty": "تخصص",
       "ClinicConfig": "إعدادات العيادة",
       "ClinicClosure": "إغلاق العيادة"
+    }
+  },
+  "failedEmails": {
+    "title": "رسائل البريد الفاشلة",
+    "description": "رسائل لم تُرسل حتى بعد 3 محاولات تلقائية. تُحفظ السجلات لمدة 12 شهراً.",
+    "createdAt": "المحاولة الأولى",
+    "lastAttemptAt": "آخر محاولة",
+    "type": "الرسالة",
+    "recipient": "المستلم",
+    "attempts": "المحاولات",
+    "appointment": "الموعد",
+    "actions": "الإجراءات",
+    "resend": "إعادة الإرسال",
+    "resending": "جارٍ الإرسال…",
+    "resent": "تم إرسال البريد.",
+    "noAppointment": "—",
+    "notResendable": "غير قابلة لإعادة الإرسال",
+    "empty": "لا توجد رسائل فاشلة.",
+    "previous": "السابق",
+    "next": "التالي",
+    "page": "الصفحة {{page}} من {{pages}}",
+    "types": {
+      "appointment_confirmation": "تأكيد الموعد",
+      "appointment_reminder": "تذكير",
+      "appointment_cancelled": "إلغاء",
+      "doctor_suspension": "الطبيب غير متاح",
+      "email_verification": "تأكيد البريد الإلكتروني",
+      "password_reset": "إعادة تعيين كلمة المرور"
     }
   },
   "clinicSettings": {

@@ -10,6 +10,10 @@ const {
 } = require("../services/userService");
 const { listAuditLogs } = require("../services/auditService");
 const {
+  listFailedDeliveries,
+  resendDelivery,
+} = require("../services/notificationDeliveryService");
+const {
   createPatientProfile,
   searchPatientProfiles,
   checkDuplicatePatientProfiles,
@@ -338,7 +342,49 @@ const getAuditLog = async (req, res, next) => {
   }
 };
 
+// T40: final email delivery failures, and an admin resend.
+const DELIVERY_STATUS_BY_CODE = {
+  NOTIFICATION_NOT_FOUND: 404,
+  NOTIFICATION_NOT_RESENDABLE: 409,
+  EMAIL_SEND_FAILED: 502,
+};
+
+const handleDeliveryError = (error, res, next) =>
+  DELIVERY_STATUS_BY_CODE[error.code]
+    ? fail(res, DELIVERY_STATUS_BY_CODE[error.code], error.message, error.code)
+    : next(error);
+
+/**
+ * @desc Final email delivery failures (no retry left)
+ * @rout GET /users/notifications/failed
+ * @access admin
+ */
+const getFailedNotifications = async (req, res, next) => {
+  try {
+    const result = await listFailedDeliveries(req.query || {});
+    return res.json({ status: httpStatusText.SUCCESS, data: result });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
+ * @desc Resend one failed email once
+ * @rout POST /users/notifications/:id/resend
+ * @access admin
+ */
+const resendNotification = async (req, res, next) => {
+  try {
+    const result = await resendDelivery(req.params.id);
+    return res.json({ status: httpStatusText.SUCCESS, data: result });
+  } catch (error) {
+    return handleDeliveryError(error, res, next);
+  }
+};
+
 module.exports = {
+  getFailedNotifications,
+  resendNotification,
   getAuditLog,
   searchPatientProfilesController,
   checkDuplicatesController,

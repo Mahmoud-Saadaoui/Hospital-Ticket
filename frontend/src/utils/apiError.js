@@ -79,6 +79,8 @@ const ERROR_CODE_KEYS = {
   ALREADY_NO_SHOW: "errors.alreadyNoShow",
   NO_EMAIL_ON_FILE: "errors.noEmailOnFile",
   EMAIL_SEND_FAILED: "errors.emailSendFailed",
+  NOTIFICATION_NOT_FOUND: "errors.notificationNotFound",
+  NOTIFICATION_NOT_RESENDABLE: "errors.notificationNotResendable",
   COMPLETION_NOT_ALLOWED: "errors.completionNotAllowed",
   FOLLOW_UP_REQUIRED_DATA: "errors.followUpRequiredData",
   FOLLOW_UP_SLOT_BOOKED: "errors.followUpSlotBooked",

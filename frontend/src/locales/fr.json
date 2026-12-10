@@ -257,7 +257,9 @@
     "googleLoginDisabled": "La connexion avec Google n'est pas disponible.",
     "googleTokenInvalid": "La connexion avec Google a échoué. Veuillez réessayer.",
     "googleLoginNotAllowed": "Ce compte ne peut pas se connecter avec Google. Utilisez votre nom d'utilisateur et votre mot de passe.",
-    "accountLinkRequired": "Un compte existe avec cet e-mail mais il n'est pas encore vérifié. Connectez-vous avec votre mot de passe et vérifiez votre e-mail, puis vous pourrez utiliser Google."
+    "accountLinkRequired": "Un compte existe avec cet e-mail mais il n'est pas encore vérifié. Connectez-vous avec votre mot de passe et vérifiez votre e-mail, puis vous pourrez utiliser Google.",
+    "notificationNotFound": "Cet envoi n'existe plus.",
+    "notificationNotResendable": "Cet email ne peut plus être renvoyé."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -484,6 +486,34 @@
       "Specialty": "Spécialité",
       "ClinicConfig": "Paramètres de la clinique",
       "ClinicClosure": "Fermeture de la clinique"
+    }
+  },
+  "failedEmails": {
+    "title": "Emails en échec",
+    "description": "Emails toujours en échec après 3 nouvelles tentatives automatiques. Les enregistrements sont conservés 12 mois.",
+    "createdAt": "Premier essai",
+    "lastAttemptAt": "Dernier essai",
+    "type": "Email",
+    "recipient": "Destinataire",
+    "attempts": "Tentatives",
+    "appointment": "Rendez-vous",
+    "actions": "Actions",
+    "resend": "Renvoyer",
+    "resending": "Envoi…",
+    "resent": "L'email a été envoyé.",
+    "noAppointment": "—",
+    "notResendable": "Non renvoyable",
+    "empty": "Aucun email en échec.",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {{page}} sur {{pages}}",
+    "types": {
+      "appointment_confirmation": "Confirmation de rendez-vous",
+      "appointment_reminder": "Rappel",
+      "appointment_cancelled": "Annulation",
+      "doctor_suspension": "Médecin indisponible",
+      "email_verification": "Vérification de l'email",
+      "password_reset": "Réinitialisation du mot de passe"
     }
   },
   "clinicSettings": {
