@@ -73,7 +73,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 | T48 | Migrations runner | done | T16 |
 | T49 | Containers and reference deployment | done | T16, T48 |
 | T50 | Backup, restore, update scripts, and the operations guide | done | T49 |
-| T51 | Continuous integration | todo | T49 |
+| T51 | Continuous integration | done | T49 |
 | T52 | End-to-end smoke test | todo | T09, T18, T34, T35, T49 |
 | T53 | Onboarding guide, versioning, changelog | todo | T50 |
 | T54 | Security review pass before the first sale | todo | T01 to T53 |
@@ -113,11 +113,6 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong; see th
 ---
 
 ## Phase J: Operations
-
-### T51: Continuous integration
-- **Status:** todo · **Depends:** T49
-- **Files:** `.github/workflows/ci.yml`.
-- **Acceptance:** On every push or PR: backend tests, frontend lint, test, and build, `npm audit --omit=dev --audit-level=high` for both, and docker build. A failure blocks the merge.
 
 ### T52: End-to-end smoke test
 - **Status:** todo · **Depends:** T09, T18, T34, T35, T49
