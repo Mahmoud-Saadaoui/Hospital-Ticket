@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Button, Dialog } from "@radix-ui/themes";
 import DoctorForm from "../../components/doctors/DoctorForm";
 import DoctorTable from "../../components/doctors/DoctorTable";
@@ -22,11 +23,15 @@ function AdminDoctorsPage() {
   const { t } = useTranslation();
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSpecialtyNeededOpen, setIsSpecialtyNeededOpen] = useState(false);
   const [doctorToDelete, setDoctorToDelete] = useState(null);
   const [page, setPage] = useState(1);
   const doctorsQuery = useDoctors(page, 10);
   const specialtiesQuery = useSpecialties();
   const specialtyData = specialtiesQuery.data?.data;
+  // A doctor needs an active specialty: with none, "Add" explains that first.
+  const hasNoSpecialty =
+    specialtiesQuery.isSuccess && (specialtyData?.specialties || []).length === 0;
   const createMutation = useCreateDoctor();
   const updateMutation = useUpdateDoctor();
   const deleteMutation = useDeleteDoctor();
@@ -108,12 +113,35 @@ function AdminDoctorsPage() {
             setSelectedDoctor(null);
             createMutation.reset();
             updateMutation.reset();
+            if (hasNoSpecialty) {
+              setIsSpecialtyNeededOpen(true);
+              return;
+            }
             setIsFormOpen(true);
           }}
         >
           {t("doctor.create")}
         </Button>
       </header>
+
+      <Dialog.Root open={isSpecialtyNeededOpen} onOpenChange={setIsSpecialtyNeededOpen}>
+        <Dialog.Content maxWidth="450px">
+          <Dialog.Title>{t("admin.needSpecialtyTitle")}</Dialog.Title>
+          <Dialog.Description size="2" mb="4">
+            {t("admin.needSpecialtyBody")}
+          </Dialog.Description>
+          <div className="responsive-actions">
+            <Dialog.Close>
+              <Button type="button" variant="soft" color="gray">
+                {t("common.cancel")}
+              </Button>
+            </Dialog.Close>
+            <Button asChild>
+              <Link to="/admin/specialties">{t("admin.needSpecialtyAction")}</Link>
+            </Button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Root>
 
       <Dialog.Root open={isFormOpen} onOpenChange={handleFormOpenChange}>
         <Dialog.Content maxWidth="650px">

@@ -320,7 +320,8 @@
     "notificationNotResendable": "Cet email ne peut plus être renvoyé.",
     "consentRequired": "Vous devez accepter la politique de confidentialité.",
     "policyVersionChanged": "La politique de confidentialité vient de changer. Relisez la nouvelle version puis acceptez-la.",
-    "reauthRequired": "Confirmez votre mot de passe ou votre compte Google."
+    "reauthRequired": "Confirmez votre mot de passe ou votre compte Google.",
+    "specialtyRequired": "Un médecin doit appartenir à une spécialité. Ajoutez d'abord une spécialité."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -436,7 +437,10 @@
     "deleteUserConfirm": "Voulez-vous vraiment supprimer cet utilisateur ?",
     "deactivateUser": "Désactiver",
     "deactivateUserConfirm": "Voulez-vous vraiment désactiver ce compte ?",
-    "admins": "Administrateurs"
+    "admins": "Administrateurs",
+    "needSpecialtyTitle": "Ajoutez d'abord une spécialité",
+    "needSpecialtyBody": "Chaque médecin appartient à une spécialité. Votre clinique n'en a encore aucune : créez-en au moins une, puis revenez ajouter le médecin.",
+    "needSpecialtyAction": "Ajouter une spécialité"
   },
   "specialties": {
     "Dental": "Dentisterie",

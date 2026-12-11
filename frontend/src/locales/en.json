@@ -320,7 +320,8 @@
     "notificationNotResendable": "This email can no longer be resent.",
     "consentRequired": "You must accept the privacy policy.",
     "policyVersionChanged": "The privacy policy has just changed. Read the new version, then accept it.",
-    "reauthRequired": "Confirm your password or your Google account."
+    "reauthRequired": "Confirm your password or your Google account.",
+    "specialtyRequired": "A doctor must belong to a specialty. Add a specialty first."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -436,7 +437,10 @@
     "deleteUserConfirm": "Are you sure you want to delete this user?",
     "deactivateUser": "Deactivate",
     "deactivateUserConfirm": "Are you sure you want to deactivate this account?",
-    "admins": "Administrators"
+    "admins": "Administrators",
+    "needSpecialtyTitle": "Add a specialty first",
+    "needSpecialtyBody": "Every doctor belongs to a specialty. Your clinic has none yet: create at least one, then come back to add the doctor.",
+    "needSpecialtyAction": "Add a specialty"
   },
   "specialties": {
     "Dental": "Dental",

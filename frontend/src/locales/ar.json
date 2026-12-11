@@ -320,7 +320,8 @@
     "notificationNotResendable": "لا يمكن إعادة إرسال هذا البريد.",
     "consentRequired": "يجب أن توافق على سياسة الخصوصية.",
     "policyVersionChanged": "تم تغيير سياسة الخصوصية للتو. اقرأ النسخة الجديدة ثم وافق عليها.",
-    "reauthRequired": "أكّد كلمة المرور أو حساب Google."
+    "reauthRequired": "أكّد كلمة المرور أو حساب Google.",
+    "specialtyRequired": "يجب أن ينتمي الطبيب إلى تخصص. أضف تخصصاً أولاً."
   },
   "patient": {
     "homeTitle": "اعثر على الطبيب المناسب",
@@ -436,7 +437,10 @@
     "deleteUserConfirm": "هل تريد بالتأكيد حذف هذا المستخدم؟",
     "deactivateUser": "إلغاء التفعيل",
     "deactivateUserConfirm": "هل تريد بالتأكيد إلغاء تفعيل هذا الحساب؟",
-    "admins": "المسؤولون"
+    "admins": "المسؤولون",
+    "needSpecialtyTitle": "أضف تخصصاً أولاً",
+    "needSpecialtyBody": "كل طبيب ينتمي إلى تخصص. لا يوجد في عيادتك أي تخصص بعد: أنشئ تخصصاً واحداً على الأقل ثم عد لإضافة الطبيب.",
+    "needSpecialtyAction": "إضافة تخصص"
   },
   "specialties": {
     "Dental": "طب الأسنان",

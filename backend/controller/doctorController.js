@@ -138,8 +138,12 @@ const createDoctor = async (req, res, next) => {
     // Admin only: enforced by requireAdmin on the route.
     const { fullName, specialtyId, bio } = req.body;
 
-    if (!fullName || !specialtyId) {
+    if (!fullName) {
       return fail(res, 400, "All fields are required", "ALL_FIELDS_REQUIRED");
+    }
+    // A doctor always belongs to a specialty: the clinic needs one first.
+    if (!specialtyId) {
+      return fail(res, 400, "A specialty is required", "SPECIALTY_REQUIRED");
     }
 
     const emailInput = readOptionalEmail(req.body.email);

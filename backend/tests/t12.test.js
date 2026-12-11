@@ -178,6 +178,22 @@ describe("T12 safe public doctor projection", () => {
     expect(badPhone.body.data.code).toBe("INVALID_PHONE");
   });
 
+  it("asks for a specialty, not for 'all fields', when none is given", async () => {
+    const noSpecialty = await run(createDoctor, {
+      userId: admin._id,
+      body: { fullName: "Dr Solo" },
+    });
+    expect(noSpecialty.statusCode).toBe(400);
+    expect(noSpecialty.body.data.code).toBe("SPECIALTY_REQUIRED");
+
+    const noName = await run(createDoctor, {
+      userId: admin._id,
+      body: { specialtyId: String(cardio._id) },
+    });
+    expect(noName.statusCode).toBe(400);
+    expect(noName.body.data.code).toBe("ALL_FIELDS_REQUIRED");
+  });
+
   it("clears optional contacts on update and releases them in the registry", async () => {
     const created = await run(createDoctor, {
       userId: admin._id,
