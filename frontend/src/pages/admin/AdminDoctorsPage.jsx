@@ -24,7 +24,6 @@ function AdminDoctorsPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [doctorToDelete, setDoctorToDelete] = useState(null);
   const [page, setPage] = useState(1);
-  const [successMessage, setSuccessMessage] = useState("");
   const doctorsQuery = useDoctors(page, 10);
   const specialtiesQuery = useSpecialties();
   const specialtyData = specialtiesQuery.data?.data;
@@ -45,7 +44,6 @@ function AdminDoctorsPage() {
   const statusMutation = suspendMutation.isPending || reactivateMutation.isPending;
 
   const handleSubmit = async (payload) => {
-    setSuccessMessage("");
     try {
       if (selectedDoctor) {
         await updateMutation.mutateAsync({
@@ -58,7 +56,6 @@ function AdminDoctorsPage() {
       setSelectedDoctor(null);
       setIsFormOpen(false);
       setPage(1);
-      setSuccessMessage(t("admin.doctorSaved"));
     } catch {
       // The translated mutation error is displayed below the form.
     }
@@ -76,7 +73,6 @@ function AdminDoctorsPage() {
 
   const handleDelete = (doctor) => {
     setDoctorToDelete(doctor);
-    setSuccessMessage("");
     deleteMutation.reset();
   };
 
@@ -93,7 +89,6 @@ function AdminDoctorsPage() {
         setSelectedDoctor(null);
       }
       setDoctorToDelete(null);
-      setSuccessMessage(t("admin.doctorDeleted"));
     } catch {
       // The translated mutation error is displayed in the page state.
     }
@@ -111,7 +106,6 @@ function AdminDoctorsPage() {
           type="button"
           onClick={() => {
             setSelectedDoctor(null);
-            setSuccessMessage("");
             createMutation.reset();
             updateMutation.reset();
             setIsFormOpen(true);
@@ -120,12 +114,6 @@ function AdminDoctorsPage() {
           {t("doctor.create")}
         </Button>
       </header>
-
-      {successMessage && (
-        <p className="admin-state admin-state--success" role="status">
-          {successMessage}
-        </p>
-      )}
 
       <Dialog.Root open={isFormOpen} onOpenChange={handleFormOpenChange}>
         <Dialog.Content maxWidth="650px">
@@ -235,7 +223,6 @@ function AdminDoctorsPage() {
               doctors={doctors}
               onEdit={(doctor) => {
                 setSelectedDoctor(doctor);
-                setSuccessMessage("");
                 createMutation.reset();
                 updateMutation.reset();
                 setIsFormOpen(true);

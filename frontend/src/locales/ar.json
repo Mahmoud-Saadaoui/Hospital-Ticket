@@ -777,5 +777,12 @@
     "noShowTitle": "نسبة الغياب ({{days}} يوماً)",
     "noShowDetail": "{{noShow}} غياب من أصل {{total}} موعد سابق",
     "noShowEmpty": "لا توجد مواعيد سابقة في هذه الفترة."
+  },
+  "toast": {
+    "region": "الإشعارات",
+    "close": "إغلاق",
+    "saved": "تم حفظ التغييرات.",
+    "deleted": "تم الحذف.",
+    "statusChanged": "تم تحديث الحالة."
   }
 }

@@ -20,6 +20,7 @@ export const useCreateSpecialty = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createSpecialty,
+    meta: { successMessage: "toast.saved" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["specialties"] }),
   });
 };
@@ -28,6 +29,7 @@ export const useUpdateSpecialty = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ specialtyId, payload }) => updateSpecialty(specialtyId, payload),
+    meta: { successMessage: "toast.saved" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["specialties"] }),
   });
 };
@@ -36,6 +38,7 @@ export const useDeleteSpecialty = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteSpecialty,
+    meta: { successMessage: "toast.deleted" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["specialties"] }),
   });
 };

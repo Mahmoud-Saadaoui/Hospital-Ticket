@@ -777,5 +777,12 @@
     "noShowTitle": "No-show rate ({{days}} days)",
     "noShowDetail": "{{noShow}} no-shows out of {{total}} past appointments",
     "noShowEmpty": "No past appointments in this period."
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Close",
+    "saved": "Changes saved.",
+    "deleted": "Deleted.",
+    "statusChanged": "Status updated."
   }
 }

@@ -58,6 +58,7 @@ export const useCreateDoctor = () => {
 
   return useMutation({
     mutationFn: createDoctor,
+    meta: { successMessage: "admin.doctorSaved" },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["doctors", "all"] });
     },
@@ -69,6 +70,7 @@ export const useUpdateDoctor = () => {
 
   return useMutation({
     mutationFn: ({ doctorId, payload }) => updateDoctor(doctorId, payload),
+    meta: { successMessage: "admin.doctorSaved" },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["doctors", "all"] });
     },
@@ -80,6 +82,7 @@ export const useDeleteDoctor = () => {
 
   return useMutation({
     mutationFn: deleteDoctor,
+    meta: { successMessage: "admin.doctorDeleted" },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["doctors", "all"] });
     },
@@ -90,6 +93,7 @@ export const useSuspendDoctor = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ doctorId, reason }) => suspendDoctor(doctorId, reason),
+    meta: { successMessage: "toast.statusChanged", errorToast: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["doctors"] }),
   });
 };
@@ -98,6 +102,7 @@ export const useReactivateDoctor = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: reactivateDoctor,
+    meta: { successMessage: "toast.statusChanged", errorToast: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["doctors"] }),
   });
 };

@@ -83,6 +83,7 @@ export const useDeleteUser = () => {
 
   return useMutation({
     mutationFn: deleteUser,
+    meta: { successMessage: "toast.deleted" },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
     },
@@ -99,6 +100,7 @@ export const useCreateStaff = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createStaff,
+    meta: { successMessage: "toast.saved" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };
@@ -107,6 +109,7 @@ export const useUpdateStaff = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ staffId, payload }) => updateStaff(staffId, payload),
+    meta: { successMessage: "toast.saved" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };
@@ -115,6 +118,7 @@ export const useSetStaffActive = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ staffId, isActive }) => setStaffActive(staffId, isActive),
+    meta: { successMessage: "toast.statusChanged", errorToast: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };
@@ -123,6 +127,7 @@ export const useSetStaffPassword = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, newPassword }) => setStaffPassword(id, newPassword),
+    meta: { successMessage: "toast.saved" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["staff"] }),
   });
 };
@@ -132,6 +137,7 @@ const useAdminMutation = (mutationFn, extraKeys = []) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
+    meta: { successMessage: "toast.saved" },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admins"] });
       extraKeys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));

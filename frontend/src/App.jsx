@@ -5,6 +5,7 @@ import { Outlet } from 'react-router-dom';
 import LoadingState from './components/common/LoadingState';
 import EmailVerificationBanner from './components/auth/EmailVerificationBanner';
 import PrivacyConsentBanner from './components/auth/PrivacyConsentBanner';
+import Toaster from './components/common/Toaster';
 
 function App() {
 
@@ -17,6 +18,7 @@ function App() {
         <Outlet/>
       </Suspense>
       <Footer/>
+      <Toaster/>
     </div>
   );
 }

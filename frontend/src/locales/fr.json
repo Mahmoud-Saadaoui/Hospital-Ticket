@@ -777,5 +777,12 @@
     "noShowTitle": "Taux d'absence ({{days}} jours)",
     "noShowDetail": "{{noShow}} absences sur {{total}} rendez-vous passés",
     "noShowEmpty": "Aucun rendez-vous passé sur cette période."
+  },
+  "toast": {
+    "region": "Notifications",
+    "close": "Fermer",
+    "saved": "Modifications enregistrées.",
+    "deleted": "Suppression effectuée.",
+    "statusChanged": "Statut mis à jour."
   }
 }
