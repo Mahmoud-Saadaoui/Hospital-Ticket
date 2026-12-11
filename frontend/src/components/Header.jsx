@@ -14,16 +14,12 @@ import {
   Cross2Icon,
   GearIcon,
   GlobeIcon,
-  SunIcon,
-  MoonIcon,
-  DesktopIcon,
   PersonIcon,
   ExitIcon,
 } from '@radix-ui/react-icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import useTheme from '../hooks/useTheme';
 import useAuth from '../hooks/useAuth';
 import { useClinicBranding } from '../hooks/useClinic';
 import { chooseLanguage } from '../config/i18n';
@@ -53,8 +49,6 @@ export const Header = () => {
     document.documentElement.dir = i18n.dir(currentLanguage);
   }, [currentLanguage, i18n]);
 
-  const { setTheme } = useTheme();
-  const onThemeChange = (newTheme) => setTheme(newTheme);
   const onLanguageChange = (lng) => chooseLanguage(lng, i18n);
   const branding = useClinicBranding();
 
@@ -113,27 +107,9 @@ export const Header = () => {
 
   const logoTarget = isAuthenticated && hasAdminRole ? '/admin' : '/';
 
-  // Thème + langue, partagés entre le menu desktop et le menu mobile
+  // Langue, partagée entre le menu desktop et le menu mobile
   const renderSettingsItems = (iconSize = 14) => (
     <>
-      <DropdownMenu.Sub>
-        <DropdownMenu.SubTrigger>
-          <SunIcon width={iconSize + 2} height={iconSize + 2} style={{ marginInlineEnd: 8 }} />
-          {t('header.theme')}
-        </DropdownMenu.SubTrigger>
-        <DropdownMenu.SubContent>
-          <DropdownMenu.Item onClick={() => onThemeChange('light')}>
-            <SunIcon width={iconSize} height={iconSize} /> {t('header.light')}
-          </DropdownMenu.Item>
-          <DropdownMenu.Item onClick={() => onThemeChange('dark')}>
-            <MoonIcon width={iconSize} height={iconSize} /> {t('header.dark')}
-          </DropdownMenu.Item>
-          <DropdownMenu.Item onClick={() => onThemeChange('system')}>
-            <DesktopIcon width={iconSize} height={iconSize} /> {t('header.system')}
-          </DropdownMenu.Item>
-        </DropdownMenu.SubContent>
-      </DropdownMenu.Sub>
-
       <DropdownMenu.Sub>
         <DropdownMenu.SubTrigger>
           <GlobeIcon width={iconSize + 2} height={iconSize + 2} style={{ marginInlineEnd: 8 }} />
@@ -151,24 +127,15 @@ export const Header = () => {
   );
 
   return (
-    <Box
-      asChild
-      style={{
-        borderBottom: '1px solid var(--color-border)',
-        backgroundColor: 'var(--color-surface)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-      }}
-    >
+    <Box asChild className="site-header">
       <header>
-        <Container size="4" px="4">
-          <Flex align="center" justify="between" py="3" gap="4">
+        <Container size="4" px={{ initial: '0', sm: '2' }}>
+          <Flex align="center" justify="between" gap="4" className="nav-pill">
             {/* 1. Logo / Nom de l'app */}
             <Flex align="center" gap="2">
               <Link
                 to={logoTarget}
-                style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 8 }}
+                className="nav-pill__brand"
               >
                 {branding.logoUrl && (
                   <img
@@ -178,7 +145,7 @@ export const Header = () => {
                     style={{ height: 32, width: 'auto', maxWidth: 120, objectFit: 'contain' }}
                   />
                 )}
-                <Text weight="bold" size="5">
+                <Text weight="bold" size="4">
                   {branding.name}
                 </Text>
               </Link>
@@ -186,13 +153,14 @@ export const Header = () => {
 
             {/* 2. Navigation Desktop */}
             <Flex asChild gap="1" align="center" display={{ initial: 'none', md: 'flex' }}>
-              <nav aria-label={t('header.navigation')}>
+              <nav aria-label={t('header.navigation')} className="nav-pill__links">
                 {navLinks.map((link) => (
                   <NavLink key={link.to} to={link.to} end={link.end} style={{ textDecoration: 'none' }}>
                     {({ isActive }) => (
                       <Button
                         variant={isActive ? 'soft' : 'ghost'}
                         color={isActive ? undefined : 'gray'}
+                        radius="full"
                         asChild
                       >
                         <span>{link.label}</span>
@@ -260,7 +228,7 @@ export const Header = () => {
                   <Button variant="ghost" color="gray" asChild>
                     <Link to="/login">{t('header.login')}</Link>
                   </Button>
-                  <Button variant="solid" asChild>
+                  <Button variant="solid" radius="full" asChild>
                     <Link to="/register">{t('header.register')}</Link>
                   </Button>
                 </Flex>

@@ -23,7 +23,6 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../api/clinicApi", () => mocks);
 vi.mock("../api/healthApi", () => ({ getHealth: vi.fn().mockResolvedValue({ data: { version: "1.0.0" } }) }));
-vi.mock("../hooks/useTheme", () => ({ default: () => ({ setTheme: vi.fn() }) }));
 vi.mock("../hooks/useAuth", () => ({
   default: () => ({
     user: { name: "Admin" },

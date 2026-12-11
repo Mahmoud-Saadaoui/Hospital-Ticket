@@ -13,6 +13,7 @@ Single-tenant appointment booking for one clinic or hospital. Plan: `docs/PLAN.m
 - Roles are `admin`, `staff`, `patient`. The backend enforces role and specialty scope. Hiding UI is not security.
 - Never log or return secrets, passwords, tokens, or full contact data. Never read or print `backend/.env`.
 - No new dependency without a justification in the task and commit message.
+- Every UI uses only the values in `DESIGN.md` (CSS variables in `frontend/src/index.css`): no raw colours, radii, shadows or durations. Light only, no dark mode.
 
 ## Conventions
 - API errors: `fail(res, status, title, CODE)` from `backend/utils/apiError.js`, which produces `{status:"fail", data:{title, code}}`. Every new code gets an `ERROR_CODE_KEYS` entry (`frontend/src/utils/apiError.js`) and fr/en/ar strings.

@@ -3,36 +3,71 @@
 
 :root {
   color-scheme: light;
-  --color-ice: #e0fbfc;
-  --color-mist: #c2dfe3;
-  --color-slate: #9db4c0;
-  --color-steel: #5c6b73;
-  --color-ink: #253237;
 
-  --color-bg: var(--color-ice);
-  --color-surface: #ffffff;
-  --color-surface-muted: var(--color-mist);
-  --color-text: var(--color-ink);
-  --color-text-muted: var(--color-steel);
-  --color-border: var(--color-slate);
-  --color-primary: var(--color-steel);
-  --color-primary-strong: var(--color-ink);
-  --color-on-primary: #ffffff;
-  --color-focus: var(--color-ink);
+  /* DESIGN.md §2: the six colours. Nothing else is a hue. */
+  --color-bg: #f5f1e8;        /* Ivory */
+  --color-paper: #fffcf6;     /* Paper */
+  --color-surface: var(--color-paper);
+  --color-primary: #0b5d4b;   /* Cedar */
+  --color-secondary: #e7dcc6; /* Sand */
+  --color-text: #1c2321;      /* Ink */
+  --color-alert: #b3361f;     /* Terracotta */
+
+  /* Derived tints of the six (DESIGN.md §2). */
+  --color-text-muted: color-mix(in oklab, var(--color-text) 70%, var(--color-bg));
+  --color-border: color-mix(in oklab, var(--color-text) 14%, transparent);
+  --color-border-strong: color-mix(in oklab, var(--color-text) 28%, transparent);
+  --color-primary-strong: color-mix(in oklab, var(--color-primary) 82%, #000);
+  --color-primary-soft: color-mix(in oklab, var(--color-primary) 10%, var(--color-surface));
+  --color-alert-soft: color-mix(in oklab, var(--color-alert) 10%, var(--color-surface));
+  --color-surface-muted: var(--color-secondary);
+  --color-on-primary: var(--color-surface);
+  --color-focus: var(--color-primary);
+
+  /* Legacy names, kept until every page is migrated (step 3). */
+  --color-ice: var(--color-bg);
+  --color-mist: var(--color-secondary);
+  --color-slate: var(--color-border-strong);
+  --color-steel: var(--color-primary);
+  --color-ink: var(--color-text);
+
+  /* DESIGN.md §3: type scale (font family unchanged: Cairo). */
+  --text-display: clamp(2.5rem, 1.6rem + 4.5vw, 5rem);
+  --text-h1: clamp(2rem, 1.6rem + 2vw, 3rem);
+  --text-h2: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  --text-h3: 1.25rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-micro: 0.75rem;
+  --text-number: clamp(2.5rem, 2rem + 3vw, 4rem);
+  --tracking-tight: -0.02em;
+
+  /* DESIGN.md §4: spacing beyond Radix --space-1..9. */
+  --space-section: clamp(4rem, 3rem + 6vw, 8rem);
+  --content-max: 76rem;
+  --prose-max: 60ch;
+  --tap-min: 2.75rem;
+
+  /* DESIGN.md §5: radii. */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* DESIGN.md §6: elevation. */
+  --shadow-none: none;
+  --shadow-float: 0 1px 2px rgb(28 35 33 / 0.06), 0 18px 40px -18px rgb(28 35 33 / 0.28);
+  --shadow-lift: 0 1px 2px rgb(28 35 33 / 0.06), 0 10px 24px -14px rgb(28 35 33 / 0.22);
+
+  /* DESIGN.md §7: motion. */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 520ms;
 }
 
-:root.dark {
-  color-scheme: dark;
-  --color-bg: #182428;
-  --color-surface: var(--color-ink);
-  --color-surface-muted: #34454b;
-  --color-text: var(--color-ice);
-  --color-text-muted: var(--color-mist);
-  --color-border: var(--color-steel);
-  --color-primary: var(--color-slate);
-  --color-primary-strong: var(--color-mist);
-  --color-on-primary: #182428;
-  --color-focus: var(--color-ice);
+:lang(ar) {
+  --tracking-tight: 0;
 }
 
 html {
@@ -85,11 +120,50 @@ body {
   }
 }
 
+/* DESIGN.md §9: Radix Themes reads the same tokens. */
 .radix-themes {
   --default-font-family: "Cairo", sans-serif;
+  --color-background: var(--color-bg);
+  /* Radix declares its own --color-surface (translucent white): pin it. */
+  --color-surface: var(--color-paper);
+  --color-panel-solid: var(--color-paper);
   --accent-9: var(--color-primary);
   --accent-10: var(--color-primary-strong);
+  --accent-11: var(--color-primary);
+  --accent-a3: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  --accent-a4: color-mix(in oklab, var(--color-primary) 16%, transparent);
   --accent-contrast: var(--color-on-primary);
+  --focus-8: var(--color-primary);
+  --red-9: var(--color-alert);
+  --red-10: color-mix(in oklab, var(--color-alert) 85%, #000);
+  --red-11: var(--color-alert);
+  --red-a3: color-mix(in oklab, var(--color-alert) 10%, transparent);
+  --red-a4: color-mix(in oklab, var(--color-alert) 16%, transparent);
+  --red-a11: var(--color-alert);
+
+  /* Status scales (DESIGN.md §2): no hue outside the palette. booked (blue)
+     and completed (green) read as Cedar, checked-in (amber) as Sand. */
+  --blue-9: var(--color-primary);
+  --blue-10: var(--color-primary-strong);
+  --blue-11: var(--color-primary);
+  --blue-a3: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  --blue-a4: color-mix(in oklab, var(--color-primary) 16%, transparent);
+  --blue-a11: var(--color-primary);
+  --blue-contrast: var(--color-on-primary);
+  --green-9: var(--color-primary);
+  --green-10: var(--color-primary-strong);
+  --green-11: var(--color-primary-strong);
+  --green-a3: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  --green-a4: color-mix(in oklab, var(--color-primary) 16%, transparent);
+  --green-a11: var(--color-primary-strong);
+  --green-contrast: var(--color-on-primary);
+  --amber-9: var(--color-secondary);
+  --amber-10: color-mix(in oklab, var(--color-secondary) 85%, var(--color-text));
+  --amber-11: var(--color-text);
+  --amber-a3: var(--color-secondary);
+  --amber-a4: color-mix(in oklab, var(--color-secondary) 85%, var(--color-text));
+  --amber-a11: var(--color-text);
+  --amber-contrast: var(--color-text);
 }
 
 * {
@@ -117,12 +191,14 @@ a {
   text-decoration: none;
 }
 
-a {
+/* Plain links only: Radix buttons rendered as <a> keep their own colours
+   (otherwise a solid green button gets green text on hover). */
+a:where(:not(.rt-BaseButton)) {
   color: var(--color-primary-strong);
   text-decoration: none;
 }
 
-a:hover {
+a:where(:not(.rt-BaseButton)):hover {
   color: var(--color-primary);
 }
 
@@ -132,6 +208,142 @@ a:hover {
   flex-direction: column;
   background-color: var(--color-bg);
   color: var(--color-text);
+  overflow-x: clip;
+}
+
+/* Floating pill navigation. */
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 50;
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.nav-pill {
+  min-block-size: 3.5rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-surface) 90%, transparent);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(12px);
+}
+
+.nav-pill__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap-min);
+  color: var(--color-text);
+}
+
+.nav-pill__brand:hover {
+  color: var(--color-primary);
+}
+
+.nav-pill__links {
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-pill .rt-IconButton {
+  min-inline-size: var(--tap-min);
+  min-block-size: var(--tap-min);
+}
+
+.site-footer {
+  margin-block-start: auto;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.tap {
+  min-block-size: var(--tap-min);
+}
+
+/* DESIGN.md §1, the signature ticket. Notches are real cuts (mask), so they
+   show whatever is behind the ticket. The shadow lives on the wrapper because
+   a mask would clip it. Notches are placed where the perforation position is
+   known: a fixed-size stub. */
+.ticket {
+  --notch: 0.75rem;
+  --stub-size: 5rem;
+  --cut-x: 0;
+  --cut-y: calc(100% - var(--stub-size));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ticket__main,
+.ticket__stub {
+  padding: var(--space-4) var(--space-5);
+}
+
+.ticket__perf {
+  flex: none;
+  margin-inline: calc(var(--notch) + var(--space-1));
+  border-block-start: 2px dashed var(--color-border-strong);
+}
+
+.ticket--column {
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut-y), #0000 98%, #000) ,
+    radial-gradient(circle var(--notch) at 100% var(--cut-y), #0000 98%, #000);
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut-y), #0000 98%, #000) ,
+    radial-gradient(circle var(--notch) at 100% var(--cut-y), #0000 98%, #000);
+  mask-composite: intersect;
+}
+
+.ticket--column > .ticket__stub {
+  display: flex;
+  flex: none;
+  align-items: center;
+  block-size: var(--stub-size);
+  padding-block: 0;
+}
+
+/* Row tickets stack on mobile with a plain perforation, then cut at 48rem. */
+@media (min-width: 48rem) {
+  .ticket--row {
+    --stub-size: 17rem;
+    --cut-x: calc(100% - var(--stub-size));
+    flex-direction: row;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at var(--cut-x) 0, #0000 98%, #000) ,
+      radial-gradient(circle var(--notch) at var(--cut-x) 100%, #0000 98%, #000);
+    -webkit-mask-composite: source-in;
+    mask:
+      radial-gradient(circle var(--notch) at var(--cut-x) 0, #0000 98%, #000) ,
+      radial-gradient(circle var(--notch) at var(--cut-x) 100%, #0000 98%, #000);
+    mask-composite: intersect;
+  }
+
+  [dir="rtl"] .ticket--row {
+    --cut-x: var(--stub-size);
+  }
+
+  .ticket--row > .ticket__main {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .ticket--row > .ticket__perf {
+    margin-inline: 0;
+    margin-block: calc(var(--notch) + var(--space-1));
+    border-block-start: 0;
+    border-inline-start: 2px dashed var(--color-border-strong);
+  }
+
+  .ticket--row > .ticket__stub {
+    flex: none;
+    inline-size: var(--stub-size);
+  }
 }
 
 .page-container {
@@ -992,4 +1204,8 @@ select:focus-visible {
 
 .weekly-hours input[type="time"] {
   min-inline-size: 7rem;
+}
+
+.nav-pill__links .rt-Button {
+  margin: 0;
 }

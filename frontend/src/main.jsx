@@ -21,7 +21,7 @@ export const Main = () => {
   }, [direction, language]);
 
   return (
-    <Theme dir={direction}>
+    <Theme dir={direction} appearance="light" accentColor="jade" grayColor="sand" radius="large">
       <QueryClientProvider client={queryClient}>
         <ClinicGate>
           <AuthProvider>

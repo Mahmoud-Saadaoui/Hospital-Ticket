@@ -163,3 +163,10 @@ export const useDeleteDoctorAbsence = (doctorId) => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: doctorAbsencesKey(doctorId) }),
   });
 };
+
+// Landing page: the first public doctors, all specialties.
+export const useFeaturedDoctors = (limit = 4) =>
+  useQuery({
+    queryKey: ["doctors", "public", "featured", { limit }],
+    queryFn: () => getPublicDoctors({ page: 1, limit }),
+  });

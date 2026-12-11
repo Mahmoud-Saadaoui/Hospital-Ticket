@@ -15,14 +15,7 @@ const Footer = () => {
   const { data: version } = useAppVersion({ enabled: isAdmin });
 
   return (
-    <Box
-      asChild
-      style={{
-        borderTop: '1px solid var(--color-border)',
-        backgroundColor: 'var(--color-surface)',
-         marginBlockStart: 'auto',
-      }}
-    >
+    <Box asChild className="site-footer">
       <footer>
         <Container size="4" px="4" py="5">
           <Flex
