@@ -81,17 +81,9 @@ export const Header = () => {
       { to: '/doctors', label: t('header.doctors') },
     ];
   } else if (hasAdminRole) {
-    navLinks = [
-      { to: '/admin', label: t('header.dashboard'), end: true },
-      { to: '/admin/doctors', label: t('header.doctors') },
-      { to: '/admin/users', label: t('header.users') },
-      { to: '/admin/staff', label: t('admin.staff') },
-      { to: '/admin/admins', label: t('admin.admins') },
-      { to: '/admin/appointments', label: t('header.appointments') },
-      { to: '/admin/audit', label: t('audit.title') },
-      { to: '/admin/settings', label: t('clinicSettings.title') },
-      { to: '/admin/hours', label: t('clinicHours.title') },
-    ];
+    // The admin sidebar (AdminLayout) holds every admin page; the header only
+    // brings the admin back to the dashboard.
+    navLinks = [{ to: '/admin', label: t('header.dashboard'), end: true }];
   } else if (isStaff) {
     navLinks = [
       { to: '/staff', label: t('staff.dashboard'), end: true },

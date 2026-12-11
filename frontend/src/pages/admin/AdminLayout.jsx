@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Box, Flex, Heading, Text } from "@radix-ui/themes";
+import { Box, Flex } from "@radix-ui/themes";
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import LoadingState from "../../components/common/LoadingState";
@@ -26,12 +26,8 @@ const AdminLayout = () => {
       <aside className="admin-sidebar" aria-label={t("admin.navigation")}>
         <Flex direction="column" gap="4">
           <Box className="admin-sidebar__heading">
-            <Heading size="5" as="h1">
-              {t("header.admin")}
-            </Heading>
-            <Text size="2" color="gray">
-              {t("admin.subtitle")}
-            </Text>
+            <h1>{t("header.admin")}</h1>
+            <p className="admin-sidebar__subtitle">{t("admin.subtitle")}</p>
           </Box>
           <nav className="admin-sidebar__nav">
             {links.map((link) => (
