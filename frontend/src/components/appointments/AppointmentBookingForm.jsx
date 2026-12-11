@@ -9,6 +9,7 @@ import { getApiErrorMessage } from "../../utils/apiError";
 import LoadingButton from "../common/LoadingButton";
 import AppointmentTicket from "./AppointmentTicket";
 import SlotPicker from "./SlotPicker";
+import FormError from "../common/FormError";
 
 const AppointmentBookingForm = ({ doctorId }) => {
   const { t } = useTranslation();
@@ -85,13 +86,13 @@ const AppointmentBookingForm = ({ doctorId }) => {
             />
 
             {createAppointment.isError && (
-              <Text color="red" role="alert">
+              <FormError>
                 {getApiErrorMessage(
                   createAppointment.error,
                   t("errors.generic"),
                   t
                 )}
-              </Text>
+              </FormError>
             )}
 
             <LoadingButton

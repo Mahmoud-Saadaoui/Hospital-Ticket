@@ -23,6 +23,7 @@ import {
 } from "../../hooks/useUsers";
 import { getApiErrorMessage } from "../../utils/apiError";
 import ResetPasswordDialog from "../../components/admin/ResetPasswordDialog";
+import FormError from "../../components/common/FormError";
 
 const emptyForm = { name: "", username: "", email: "", password: "" };
 
@@ -79,9 +80,9 @@ const DemoteDialog = ({ target, mode, specialties, mutation, onClose }) => {
             </fieldset>
           )}
           {mutation.error && (
-            <Text color="red" size="2" role="alert">
+            <FormError>
               {getApiErrorMessage(mutation.error, t("common.error"), t)}
-            </Text>
+            </FormError>
           )}
           <Flex gap="3" justify="end" wrap="wrap">
             <Button type="button" variant="soft" color="gray" onClick={close}>

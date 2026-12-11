@@ -7,6 +7,7 @@ import useAuth from '../hooks/useAuth';
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
+import FormError from "../components/common/FormError";
 
 const Register = () => {
   const { t, i18n } = useTranslation();
@@ -67,9 +68,9 @@ const Register = () => {
             <form onSubmit={handleSubmit}>
               <Flex direction="column" gap="4">
                 {errorMessage && (
-                  <Text color="red" role="alert">
+                  <FormError>
                     {errorMessage}
-                  </Text>
+                  </FormError>
                 )}
                 <Box>
                   <Text

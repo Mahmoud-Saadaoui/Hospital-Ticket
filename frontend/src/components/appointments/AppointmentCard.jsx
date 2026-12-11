@@ -8,6 +8,7 @@ import { useResendTicket } from "../../hooks/useTicket";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 import AppointmentTicket from "./AppointmentTicket";
 import AppointmentStatusBadge from "./AppointmentStatusBadge";
+import FormError from "../common/FormError";
 
 // `isUpcoming` shows the ticket and its actions; past appointments are a summary.
 // The cancel button follows the server's `canCancel` (owner cutoff, T03).
@@ -86,9 +87,9 @@ const AppointmentCard = ({ appointment, isUpcoming = false }) => {
               </Text>
             )}
             {cancelMutation.isError && (
-              <Text color="red" role="alert">
+              <FormError>
                 {getApiErrorMessage(cancelMutation.error, t("errors.generic"), t)}
-              </Text>
+              </FormError>
             )}
             {appointment.canCancel ? (
               <Button

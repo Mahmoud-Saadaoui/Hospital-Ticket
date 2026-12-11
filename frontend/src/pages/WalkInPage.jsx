@@ -13,6 +13,7 @@ import useAuth from "../hooks/useAuth";
 import { isSlotConflict, useRefreshAvailability } from "../hooks/useAvailability";
 import SlotPicker from "../components/appointments/SlotPicker";
 import { getApiErrorMessage } from "../utils/apiError";
+import FormError from "../components/common/FormError";
 
 const EMPTY_PATIENT = { firstName: "", lastName: "", phone: "", email: "" };
 
@@ -168,9 +169,9 @@ const WalkInPage = () => {
             </Flex>
           </form>
           {searchQuery.isError && (
-            <Text color="red" role="alert">
+            <FormError>
               {getApiErrorMessage(searchQuery.error, t("common.error"), t)}
-            </Text>
+            </FormError>
           )}
           {searchQuery.isSuccess && results.length === 0 && (
             <Text as="p">{t("walkIn.noResults")}</Text>
@@ -267,7 +268,7 @@ const WalkInPage = () => {
         </Card>
       )}
 
-      {error && <Text color="red" role="alert">{getApiErrorMessage(error, t("common.error"), t)}</Text>}
+      {error && <FormError>{getApiErrorMessage(error, t("common.error"), t)}</FormError>}
       {createMutation.isSuccess && <Text color="green" role="status">{t("walkIn.success")}</Text>}
     </section>
   );

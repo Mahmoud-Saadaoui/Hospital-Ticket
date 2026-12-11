@@ -646,7 +646,9 @@ a:where(:not(.rt-BaseButton)):hover {
 }
 
 .admin-state--error {
-  border-color: var(--color-steel);
+  border-color: color-mix(in oklab, var(--color-alert) 40%, transparent);
+  border-inline-start: 4px solid var(--color-alert);
+  background: var(--color-alert-soft);
   color: var(--color-text);
 }
 
@@ -735,9 +737,9 @@ a:where(:not(.rt-BaseButton)):hover {
 }
 
 .admin-button--danger {
-  border-color: var(--color-steel);
+  border-color: var(--color-alert);
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-alert);
 }
 
 .admin-button--small {
@@ -881,7 +883,7 @@ a:where(:not(.rt-BaseButton)):hover {
 }
 
 .doctor-image-upload__status--error {
-  color: var(--color-text);
+  color: var(--color-alert);
 }
 
 .patient-table {

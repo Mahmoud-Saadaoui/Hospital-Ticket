@@ -14,6 +14,7 @@ import {
   isCameraScannerEnabled,
   normalizeScannerInput,
 } from "../utils/scanner";
+import FormError from "../components/common/FormError";
 
 const NOT_FOUND_CODES = new Set(["APPOINTMENT_NOT_FOUND", "INVALID_BARCODE"]);
 
@@ -156,9 +157,9 @@ const StaffScannerPage = () => {
         </form>
       </Card>
       {errorMessage && (
-        <Text color="red" role="alert">
+        <FormError>
           {errorMessage}
-        </Text>
+        </FormError>
       )}
       {appointment && (
         <Card mt="4" aria-label={t("scanner.resultTitle")}>

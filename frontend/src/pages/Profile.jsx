@@ -16,6 +16,7 @@ import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 import { useChangePassword } from "../hooks/usePassword";
 import PrivacyDataSection from "../components/profile/PrivacyDataSection";
+import FormError from "../components/common/FormError";
 
 const ProfileDetailsForm = ({ profile, onSaved }) => {
   const { t } = useTranslation();
@@ -47,9 +48,9 @@ const ProfileDetailsForm = ({ profile, onSaved }) => {
     <form onSubmit={handleSubmit}>
       <Flex direction="column" gap="4">
         {error && (
-          <Text color="red" role="alert">
+          <FormError>
             {error}
-          </Text>
+          </FormError>
         )}
         {saved && (
           <Text color="green" role="status">
@@ -173,9 +174,9 @@ const Profile = () => {
               <Text role="status">{t("common.loading")}</Text>
             )}
             {meQuery.isError && (
-              <Text color="red" role="alert">
+              <FormError>
                 {getApiErrorMessage(meQuery.error, t("errors.generic"), t)}
-              </Text>
+              </FormError>
             )}
             {profile && (
               <ProfileDetailsForm
@@ -197,9 +198,9 @@ const Profile = () => {
             )}
 
             {canChangePassword && localError && (
-              <Text color="red" role="alert">
+              <FormError>
                 {localError}
-              </Text>
+              </FormError>
             )}
 
             {canChangePassword && (

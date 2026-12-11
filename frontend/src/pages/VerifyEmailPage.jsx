@@ -9,6 +9,7 @@ import {
 } from "../hooks/useEmailVerification";
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
+import FormError from "../components/common/FormError";
 
 const ResendForm = ({ defaultEmail }) => {
   const { t, i18n } = useTranslation();
@@ -119,11 +120,11 @@ const VerifyEmailPage = () => {
 
             {failed && (
               <>
-                <Text color="red" role="alert">
+                <FormError>
                   {token
                     ? getApiErrorMessage(verify.error, t("errors.emailTokenInvalid"), t)
                     : t("errors.emailTokenInvalid")}
-                </Text>
+                </FormError>
                 <ResendForm defaultEmail={user?.email} />
               </>
             )}

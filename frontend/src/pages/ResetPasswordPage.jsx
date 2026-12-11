@@ -6,6 +6,7 @@ import useAuth from "../hooks/useAuth";
 import { useResetPassword } from "../hooks/usePassword";
 import getApiError, { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
+import FormError from "../components/common/FormError";
 
 const PasswordField = ({ id, label, value, onChange, describedBy }) => (
   <Box>
@@ -75,9 +76,9 @@ const ResetPasswordPage = () => {
             </Text>
 
             {!token && (
-              <Text color="red" role="alert">
+              <FormError>
                 {t("errors.resetTokenInvalid")}
-              </Text>
+              </FormError>
             )}
 
             {token && reset.isSuccess && (
@@ -90,9 +91,9 @@ const ResetPasswordPage = () => {
               <form onSubmit={handleSubmit}>
                 <Flex direction="column" gap="3">
                   {errorMessage && (
-                    <Text color="red" role="alert" id="reset-error">
+                    <FormError id="reset-error">
                       {errorMessage}
-                    </Text>
+                    </FormError>
                   )}
                   <PasswordField
                     id="reset-password"

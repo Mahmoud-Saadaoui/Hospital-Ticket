@@ -7,6 +7,7 @@ import useAuth from '../hooks/useAuth';
 import { getApiErrorMessage } from "../utils/apiError";
 import LoadingButton from "../components/common/LoadingButton";
 import GoogleSignInButton from "../components/auth/GoogleSignInButton";
+import FormError from "../components/common/FormError";
 
 const Login = () => {
   const { t } = useTranslation();
@@ -77,9 +78,9 @@ const Login = () => {
             <form onSubmit={handleSubmit}>
               <Flex direction="column" gap="4">
                 {displayedErrorMessage && (
-                  <Text color="red" role="alert" aria-live="assertive" id="login-error">
+                  <FormError id="login-error">
                     {displayedErrorMessage}
-                  </Text>
+                  </FormError>
                 )}
                 <Box>
                   <Text

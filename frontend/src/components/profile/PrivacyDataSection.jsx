@@ -5,6 +5,7 @@ import { DownloadIcon, ExclamationTriangleIcon, TrashIcon } from "@radix-ui/reac
 import { useDeleteMyAccount, useExportMyData } from "../../hooks/usePrivacyData";
 import { getApiErrorMessage } from "../../utils/apiError";
 import GoogleSignInButton from "../auth/GoogleSignInButton";
+import FormError from "../common/FormError";
 
 // T43: a patient downloads their data or deletes (anonymizes) their account.
 // Deletion asks for the password, or a fresh Google sign-in for an account
@@ -44,9 +45,9 @@ const PrivacyDataSection = ({ hasPassword }) => {
       <Text color="gray">{t("profile.data.intro")}</Text>
 
       {exportMutation.isError && (
-        <Text color="red" role="alert">
+        <FormError>
           {getApiErrorMessage(exportMutation.error, t("errors.generic"), t)}
-        </Text>
+        </FormError>
       )}
       <Flex gap="3" wrap="wrap">
         <Button
@@ -75,9 +76,9 @@ const PrivacyDataSection = ({ hasPassword }) => {
           </Callout.Root>
 
           {deleteMutation.isError && (
-            <Text color="red" size="2" role="alert" as="p" mb="3">
+            <FormError>
               {getApiErrorMessage(deleteMutation.error, t("errors.generic"), t)}
-            </Text>
+            </FormError>
           )}
 
           {hasPassword ? (

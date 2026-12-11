@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Dialog, Flex, Text, TextField } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import { getApiErrorMessage } from "../../utils/apiError";
+import FormError from "../common/FormError";
 
 // Shared by the staff and admin pages. `mutation.mutateAsync` receives
 // `{ id, newPassword }`; the error stays inside the dialog.
@@ -48,9 +49,9 @@ const ResetPasswordDialog = ({ target, mutation, onClose }) => {
             />
           </Text>
           {mutation.error && (
-            <Text color="red" size="2" role="alert">
+            <FormError>
               {getApiErrorMessage(mutation.error, t("common.error"), t)}
-            </Text>
+            </FormError>
           )}
           <Flex gap="3" justify="end" wrap="wrap">
             <Button type="button" variant="soft" color="gray" onClick={close}>
