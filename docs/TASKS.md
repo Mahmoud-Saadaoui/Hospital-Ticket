@@ -77,6 +77,8 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done
 | T52 | End-to-end smoke test | done | T09, T18, T34, T35, T49 |
 | T53 | Onboarding guide, versioning, changelog | done | T50 |
 | T54 | Security review pass before the first sale | done | T01 to T53 |
+| T55 | Walk-in ticket: printed contact line and read-only public ticket page | todo | T54 |
+| T56 | Walk-in patients reach their appointments online (invite and claim by verified email) | todo | T55 |
 
 ---
 
@@ -113,3 +115,47 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done
 ---
 
 ## Phase J: Operations
+
+---
+
+## Phase K: Walk-in patients after the first sale
+
+Context: a walk-in profile (`source: "walk_in"`, `userId: null`) is never linked to an account. If the same person registers later, `register` (and Google sign-in) creates a second profile through `ensurePatientProfileForUser`, so `GET /appointment/mine` never shows the walk-in appointments. Side effects: the "one active appointment per patient per doctor per day" index is keyed on `patientProfileId`, so two profiles of one person bypass it, and `GET /users/me/export` and `DELETE /users/me` miss the walk-in appointments. Many walk-in patients (older people) have no email, so a solution must not require an account to book.
+
+### T55: Walk-in ticket: printed contact line and read-only public ticket page
+- **Status:** todo · **Depends:** T54
+- **Goal:** A patient without email or account, or a relative with a phone, can check an appointment from the printed ticket. Cancelling stays at the desk or by phone.
+- **Files:** `backend/services/barcodeService.js`, `backend/services/scanService.js`, `backend/services/printService.js`, a new public ticket service and controller, `backend/routes/appointmentRoutes.js`, `backend/middleware/rateLimit.js` (use), `frontend/src/components/workspace/PrintableTicket.jsx`, `frontend/src/pages/StaffScannerPage.jsx`, a new `frontend/src/pages/PublicTicketPage.jsx` with `api/` and `hooks/` files, `frontend/src/routes.jsx`, locales.
+- **Acceptance:**
+  - The printed ticket shows the date and time (clinic timezone), the doctor, the clinic phone from `ClinicConfig.contact.phone`, and the line "To cancel or change, call the clinic".
+  - The QR encodes the URL `<APP_URL>/t/<barcodeToken>`. Code 128 keeps the bare token.
+  - `resolveBarcodeLookup` accepts the bare token or that URL, so USB and camera scanning still work.
+  - `GET /appointment/public/:token` (no auth, rate limited) returns only the patient's first name, the doctor's name, the date and time, the status, and the clinic name and phone.
+  - An unknown or malformed token returns 404 `APPOINTMENT_NOT_FOUND`, with no detail.
+  - Cancelled and anonymized appointments return the status only, with no name.
+  - `/t/:token` renders that data in fr/en/ar (RTL). The page offers no cancel button.
+- **Notes:** the token is 96 random bits (`generateBarcodeToken`), so it is enough as a read-only bearer. Phone, email, specialty detail, and the barcode images are never returned. Cancelling from this page is deliberately left out: a lost ticket must not let a stranger cancel. If it is wanted later, require the last 4 digits of the profile phone as a second check. No new dependency.
+
+### T56: Walk-in patients reach their appointments online (invite and claim by verified email)
+- **Status:** todo · **Depends:** T55
+- **Goal:** A walk-in profile with an email can become, or join, an online account, so "My appointments" shows the bookings staff made. Phone alone never links (a phone is not proof of identity).
+- **Files:** `backend/models/AuthToken.js`, `backend/models/PatientProfile.js`, `backend/services/authTokenService.js`, `backend/services/patientProfileService.js`, `backend/services/bookingService.js`, `backend/controller/authcontroller.js`, `backend/services/googleAuthService.js`, `backend/services/notifications/emailTemplates.js`, `backend/routes/authRoutes.js`, `backend/routes/userRoutes.js`, new `frontend/src/pages/AcceptInvitePage.jsx`, `frontend/src/pages/patient/AppointmentsPage.jsx` with its `api/` and `hooks/` files, `frontend/src/pages/WalkInPage.jsx`, `frontend/src/utils/apiError.js`, locales.
+- **Acceptance:**
+  - **Invite.** When a walk-in booking creates a profile with an email that no User owns, the ticket email carries an "Activate your account to follow your appointments" link that names the patient.
+    - `POST /auth/invite/accept {token, password, acceptPrivacy}` creates a patient User with `emailVerified: true`, stores consent, and sets `userId` on **that same profile**, with no second profile.
+    - The token is single use and expires. An expired, used, or unknown token returns `INVITE_INVALID`.
+    - If a User with that email already exists, the invite returns `USER_ALREADY_EXISTS`, and the claim below applies.
+  - **Claim.** After a User's email is verified (`verifyEmailToken`, or Google sign-in with a verified email), `GET /users/me/claimable-profiles` lists profiles with `source: "walk_in"`, `userId: null`, `anonymizedAt: null`, an email equal to the account's, and no earlier decline. It returns only the first name, the last name, and the count of appointments.
+    - "My appointments" shows "We found clinic appointments under this email for X. Is this you?" with "Yes, add them" and "No".
+    - `POST /users/me/claim-walk-in {profileId}` re-checks every condition and requires a verified email (`EMAIL_NOT_VERIFIED`).
+    - In one transaction, the claim moves the profile's appointments to the account's profile, marks the walk-in profile `claimedAt`/`claimedBy`/`mergedInto`, clears its contacts, and writes an audit entry.
+    - If two active appointments would collide on the per-doctor-per-day unique index, nothing moves and the call returns 409 `CLAIM_CONFLICT`. Staff then cancel one of them.
+    - "No" (`POST /users/me/claimable-profiles/:id/decline`) records the decline, so the question does not return.
+  - **Prevention.** `POST /users/patient-profiles/check-duplicates` also matches by email, and `WalkInPage` warns when the email already belongs to an account ("This email has an account: book on that patient's profile"). The email itself is never shown.
+  - Export and deletion of a claimed account include the moved appointments.
+- **Notes:**
+  - `AuthToken.userId` is required today: add an `account_invite` purpose with `patientProfileId` and make `userId` required only for the other purposes.
+  - The email owner already receives the ticket at that address, so the claim discloses nothing new to them. The user's confirmation covers a parent who books a child under the parent's email (no automatic merge).
+  - New codes `INVITE_INVALID` and `CLAIM_CONFLICT` need `ERROR_CODE_KEYS` entries and fr/en/ar strings. No new dependency.
+  - Update `docs/PLAN.md` §2.3 and §4.4 if the implementation differs from them.
+

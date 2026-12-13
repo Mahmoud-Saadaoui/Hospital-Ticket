@@ -56,7 +56,7 @@ A web application that organizes appointment booking for **one** private clinic,
 - Slot uniqueness: partial unique index `{doctorId, appointmentDateUtc}` where `occupiesSlot:true`. Rule of one active appointment per patient per doctor per clinic day: partial unique `{patientProfileId, doctorId, clinicLocalDateKey}`.
 - Random barcode token (`crypto`), QR + Code 128. Scan disclosure is least-privilege: masked phone, and `WRONG_DEPARTMENT` when the appointment is out of scope.
 - Normal bookings are confirmed automatically. A failed email never blocks a booking.
-- `PatientProfile` is the patient identity for appointments, so walk-ins work without an online account.
+- `PatientProfile` is the patient identity for appointments, so walk-ins work without an online account. Booking never requires an account (many patients, often older, have no email). A walk-in reaches the appointments online only through a verified email (T56); a walk-in without email uses the printed ticket and the read-only public ticket page (T55).
 - USB/manual scanner first. The camera scanner stays behind a flag.
 - Doctor suspension blocks new bookings and keeps existing ones.
 - Vitest + Supertest + `mongodb-memory-server` **replica set** (transactions need it).
@@ -69,7 +69,7 @@ A web application that organizes appointment booking for **one** private clinic,
 | Email verification, Google, and password reset after the pilot | v1 (D6) | Sellable product. The ticket goes by email, so the address must be proven. |
 | Fixed 08:00–16:00, 30 min slots, cap of 16 per day | Admin-managed clinic and doctor schedules (D7) | The `ClinicConfig.slot*` fields exist but nothing reads them (`utils/timezone.js` uses constants). The cap of 16 is hard-coded in `appointmentController.js`. |
 | `Africa/Tunis` hard-coded | Set at install (D8) | Allows sales outside Tunisia at low cost. |
-| In-person walk-in to account link (old TASK-33) and claim code (old TASK-36) | **Dropped.** Staff search existing patient profiles and book for them. | Every online user already gets a profile at registration, so the link always fails with `USER_ALREADY_LINKED` (`patientLinkService.js`). The feature brings identity risk and little value, because patients keep paper records anyway. |
+| In-person walk-in to account link (old TASK-33) and claim code (old TASK-36) | **Replaced** (T55, T56). Staff still search existing profiles first. A walk-in with no email keeps a printed ticket and a read-only public ticket page (`/t/<token>`). A walk-in with an email gets an invite to activate an account on the same profile, or, after registering on their own, confirms "Is this you?" to move the appointments to their account. Phone alone never links. | The old link set `userId` on the walk-in profile and always failed with `USER_ALREADY_LINKED`, because every online user already has a profile. Moving appointments, or activating the same profile, avoids that. Dropping the link left the walk-in appointments invisible to a patient who registered later, and older patients often have no email. |
 | Waitlist (old TASK-37) | Dropped | Not requested. It conflicts with "no overbooking". |
 | Refresh-token session families (old TASK-46) | Simple rotation on refresh plus revoke-all on reset or deactivation | Proportionate to a single-clinic deployment. |
 | Admin analytics (old TASK-44) | Small overview (today's counts, no-show rate, upcoming) | Avoid scope creep. |
@@ -108,9 +108,9 @@ backend in-process jobs (node-cron, only when RUN_JOBS=true): no-show, reminders
 ### 4.4 Data model (target, after the cleanup tasks)
 - **User**: `name`, `email?` (unique when present; required for patients), `username?` (unique, lowercase; required for staff and admin), `passwordHash?` (absent for Google-only patients), `roles[]`, `specialtyIds[]`, `allSpecialties`, `isActive`, `emailVerified`, `patientProfileId?`, `consent {version, acceptedAt}`, `createdByUserId`, `lastLoginAt`, `anonymizedAt?`.
 - **AuthIdentity**: `{provider:"google", providerUserId, userId, emailAtLink}`, unique `{provider, providerUserId}`.
-- **AuthToken**: `{userId, purpose: email_verify|password_reset, tokenHash, expiresAt, usedAt}`, with a TTL index.
+- **AuthToken**: `{userId, purpose: email_verify|password_reset|account_invite, tokenHash, expiresAt, usedAt}`, with a TTL index. `account_invite` carries `patientProfileId` and has no `userId` until it is accepted (T56).
 - **RefreshSession**: existing, plus rotation (`replacedBy`, reuse ⇒ revoke all of the user's sessions).
-- **PatientProfile**: existing (`firstName`, `lastName`, `phone?`, `email?`, `userId?`, `source`), with the claim fields and photo removed.
+- **PatientProfile**: existing (`firstName`, `lastName`, `phone?`, `email?`, `userId?`, `source`), photo removed. For T56: `claimedAt`, `claimedBy`, `mergedInto?` (set when its appointments move to an account's profile) and `claimDeclinedBy[]`.
 - **Specialty**: existing.
 - **Doctor**: `fullName`, `specialtyId`, `email?`, `phone?`, `bio`, `profilePhoto`, `status`, `slotDurationMinutes?` (override), `weeklySchedule: [{weekday 0-6, start "HH:mm", end "HH:mm"}]` (several intervals per day allowed). `patients[]` is removed.
 - **DoctorAbsence**: `{doctorId, startDate, endDate (clinic-local date keys), reason?, createdBy}`.
@@ -122,11 +122,11 @@ backend in-process jobs (node-cron, only when RUN_JOBS=true): no-show, reminders
 - `ContactRegistry` stays (email uniqueness across User and Doctor; doctor phones unique among doctors; usernames are unique on User directly). Phone exclusivity between doctors and people is the application check described in §2.2.
 
 ### 4.5 API surface (summary; prefixes kept: `/auth`, `/users`, `/doctor`, `/appointment`, `/specialties`; new: `/clinic`)
-- `/auth`: `register`, `login {identifier,password}`, `google {credential}`, `email/verify`, `email/resend`, `password/forgot`, `password/reset`, `password/change` (patients and admins only), `refresh` (rotates), `logout`, `csrf`, `me`.
+- `/auth`: `register`, `login {identifier,password}`, `google {credential}`, `invite/accept {token,password,acceptPrivacy}` (T56), `email/verify`, `email/resend`, `password/forgot`, `password/reset`, `password/change` (patients and admins only), `refresh` (rotates), `logout`, `csrf`, `me`.
 - `/clinic`: `GET /public` (name, logo, contact, languages, timezone, specialtyMode, privacy policy). Admin: `GET/PATCH /settings`, `PUT /hours`, `GET/POST/DELETE /closures`.
 - `/doctor`: `GET /` (public, active only, safe projection, `?specialtyId=&page=`), `GET /:id`, `GET /:id/availability?from=&to=` (public: free slots), admin CRUD, `PUT /:id/schedule`, `GET/POST/DELETE /:id/absences`, suspend/reactivate, photo.
-- `/appointment`: `POST /new` (patient: self; staff/admin: `patientProfileId`), `GET /mine`, `GET /workspace?date=&status=&specialtyId=&doctorId=&q=&page=` (scoped), `POST /:id/cancel`, `POST /:id/complete {followUp?}`, `POST /scan/resolve`, `POST /:id/check-in`, `POST /:id/print`, `POST /:id/resend-ticket`, `GET /:id/ticket-image?format=qr|code128`, `POST /walk-ins`.
-- `/users`: `GET/PATCH /me`, `GET /me/export`, `DELETE /me` (anonymize). Admin: staff CRUD (username), admins CRUD, patients list, `GET /audit`. Staff/admin: `GET/POST /patient-profiles?q=` (scoped search, duplicate check).
+- `/appointment`: `POST /new` (patient: self; staff/admin: `patientProfileId`), `GET /mine`, `GET /workspace?date=&status=&specialtyId=&doctorId=&q=&page=` (scoped), `POST /:id/cancel`, `POST /:id/complete {followUp?}`, `POST /scan/resolve`, `POST /:id/check-in`, `POST /:id/print`, `POST /:id/resend-ticket`, `GET /:id/ticket-image?format=qr|code128`, `POST /walk-ins`, `GET /public/:token` (no auth, rate limited, read-only minimal view, T55).
+- `/users`: `GET/PATCH /me`, `GET /me/export`, `DELETE /me` (anonymize), `GET /me/claimable-profiles`, `POST /me/claimable-profiles/:id/decline`, `POST /me/claim-walk-in {profileId}` (T56). Admin: staff CRUD (username), admins CRUD, patients list, `GET /audit`. Staff/admin: `GET/POST /patient-profiles?q=` (scoped search, duplicate check).
 
 ### 4.6 Authorization matrix
 | Action | Admin | Staff (in scope) | Patient |
@@ -252,4 +252,4 @@ Hosting is decided later (D10). These artefacts work on a VPS, a PaaS with conta
 ---
 
 ## 11. Out of scope (v1)
-Medical records, doctor accounts, payments, SMS or WhatsApp, multi-tenancy, waitlist, claim codes, mobile native apps, technical licence enforcement, advanced analytics.
+Medical records, doctor accounts, payments, SMS or WhatsApp (the best channel for patients without email: first candidate after v1), multi-tenancy, waitlist, claim codes typed at the desk, family or dependant accounts, mobile native apps, technical licence enforcement, advanced analytics.
