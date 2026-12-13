@@ -718,10 +718,11 @@
   "availability": {
     "chooseDoctorFirst": "Choose a doctor to see free slots.",
     "loading": "Loading free slots…",
-    "noDays": "No free slots in these dates. Try the next dates.",
-    "previous": "Previous dates",
-    "next": "Next dates",
-    "range": "{{from}} – {{to}}"
+    "noDaysInMonth": "No free slots this month.",
+    "goToNextMonth": "See next month",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "pickDay": "Choose an available day to see the times."
   },
   "emailVerification": {
     "pageTitle": "Email confirmation",

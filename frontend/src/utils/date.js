@@ -159,3 +159,34 @@ export const addDaysToDateKey = (dateKey, days) => {
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
   return date.toISOString().slice(0, 10);
 };
+
+// Month helpers on clinic-local "YYYY-MM-DD" keys (calendar arithmetic, no timezone).
+const parseDateKey = (dateKey) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey || "");
+  return match ? { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) } : null;
+};
+
+const toDateKey = (date) => date.toISOString().slice(0, 10);
+
+export const startOfMonthKey = (dateKey) => {
+  const parts = parseDateKey(dateKey);
+  return parts ? toDateKey(new Date(Date.UTC(parts.year, parts.month - 1, 1))) : null;
+};
+
+export const endOfMonthKey = (dateKey) => {
+  const parts = parseDateKey(dateKey);
+  return parts ? toDateKey(new Date(Date.UTC(parts.year, parts.month, 0))) : null;
+};
+
+// Returns the first day of the month `months` away from dateKey's month.
+export const addMonthsToDateKey = (dateKey, months) => {
+  const parts = parseDateKey(dateKey);
+  return parts ? toDateKey(new Date(Date.UTC(parts.year, parts.month - 1 + months, 1))) : null;
+};
+
+// 0 = Monday … 6 = Sunday (the clinic's weeks start on Monday).
+export const mondayWeekdayIndex = (dateKey) => {
+  const parts = parseDateKey(dateKey);
+  if (!parts) return null;
+  return (new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay() + 6) % 7;
+};

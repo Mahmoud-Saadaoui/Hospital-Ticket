@@ -718,10 +718,11 @@
   "availability": {
     "chooseDoctorFirst": "Choisissez un médecin pour voir les créneaux libres.",
     "loading": "Chargement des créneaux libres…",
-    "noDays": "Aucun créneau libre sur ces dates. Essayez les dates suivantes.",
-    "previous": "Dates précédentes",
-    "next": "Dates suivantes",
-    "range": "{{from}} – {{to}}"
+    "noDaysInMonth": "Aucun créneau libre ce mois-ci.",
+    "goToNextMonth": "Voir le mois suivant",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "pickDay": "Choisissez un jour disponible pour voir les horaires."
   },
   "emailVerification": {
     "pageTitle": "Confirmation de l'adresse e-mail",

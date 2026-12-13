@@ -86,17 +86,19 @@ vi.mock("../hooks/useAppointments", () => ({
 }));
 vi.mock("../hooks/useAvailability", async (importOriginal) => {
   const actual = await importOriginal();
+  const { addDaysToDateKey, getClinicDateKey } = await import("../utils/date");
   return {
     ...actual,
     useAvailability: (doctorId, range) => {
+      const today = getClinicDateKey(new Date());
       mocks.availabilityFor(doctorId, range);
       return {
         isSuccess: true,
         data: {
           data: {
             days: [
-              { date: "2099-01-01", slots: [] },
-              { date: "2099-01-02", slots: [{ start: "2099-01-02T07:00:00.000Z", label: "08:00" }] },
+              { date: addDaysToDateKey(today, -1), slots: [] },
+              { date: today, slots: [{ start: "2099-01-02T07:00:00.000Z", label: "08:00" }] },
             ],
           },
         },
@@ -127,6 +129,14 @@ const renderWith = async (ui, language = "en") => {
 };
 
 const rowOf = (name) => within(screen.getByRole("table")).getByText(name).closest("tr");
+// Clicks the only day with free slots in the dialog's calendar.
+const pickFreeDay = (dialog) => {
+  const days = within(within(dialog).getByRole("group", { name: en.appointment.date })).getAllByRole("button");
+  const free = days.filter((day) => !day.disabled);
+  expect(free).toHaveLength(1);
+  fireEvent.click(free[0]);
+};
+
 const openDialog = async () => {
   await renderWith(<StaffDashboardPage />);
   fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.complete }));
@@ -175,8 +185,7 @@ describe("T09 complete and follow-up dialog", () => {
     fireEvent.change(doctor, { target: { value: "d2" } });
     expect(mocks.availabilityFor).toHaveBeenLastCalledWith("d2", expect.objectContaining({ from: expect.any(String) }));
     expect(submit).toBeDisabled();
-    const days = within(within(dialog).getByRole("group", { name: en.appointment.date })).getAllByRole("button");
-    expect(days).toHaveLength(1);
+    pickFreeDay(dialog);
     const slots = within(within(dialog).getByRole("group", { name: en.appointment.time })).getAllByRole("button");
     fireEvent.click(slots[0]);
     fireEvent.click(submit);
@@ -200,6 +209,7 @@ describe("T09 complete and follow-up dialog", () => {
     mocks.complete.mockRejectedValue(taken);
     const dialog = await openDialog();
     fireEvent.click(within(dialog).getByLabelText(en.complete.bookFollowUp));
+    pickFreeDay(dialog);
     const slot = within(within(dialog).getByRole("group", { name: en.appointment.time })).getByRole("button");
     fireEvent.click(slot);
     expect(slot).toHaveAttribute("aria-pressed", "true");

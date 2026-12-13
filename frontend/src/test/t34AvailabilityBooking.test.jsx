@@ -7,7 +7,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ar from "../locales/ar.json";
 import en from "../locales/en.json";
 import fr from "../locales/fr.json";
-import { addDaysToDateKey, getClinicDateKey } from "../utils/date";
+import {
+  addDaysToDateKey,
+  addMonthsToDateKey,
+  clinicLocalToUtc,
+  endOfMonthKey,
+  formatDate,
+  getClinicDateKey,
+} from "../utils/date";
 
 const mocks = vi.hoisted(() => ({ availability: vi.fn(), create: vi.fn() }));
 
@@ -22,22 +29,22 @@ vi.mock("../hooks/useTicket", () => ({
 const { default: AppointmentBookingForm } = await import("../components/appointments/AppointmentBookingForm");
 
 const today = getClinicDateKey(new Date());
-const day1 = addDaysToDateKey(today, 1);
-const day2 = addDaysToDateKey(today, 2);
-const day3 = addDaysToDateKey(today, 3);
 const SLOT_A = "2099-01-02T08:00:00.000Z";
 const SLOT_B = "2099-01-02T08:30:00.000Z";
 const SLOT_C = "2099-01-03T09:00:00.000Z";
 
-const availabilityWith = (day1Slots) => ({
-  data: {
-    days: [
-      { date: day1, slots: day1Slots },
-      { date: day2, slots: [] },
-      { date: day3, slots: [{ start: SLOT_C, label: "10:00" }] },
-    ],
-  },
-});
+// Free slots on the first and third day of the asked range; the second is full.
+let firstDaySlots;
+const availabilityFor = (_doctorId, { from }) =>
+  Promise.resolve({
+    data: {
+      days: [
+        { date: from, slots: firstDaySlots },
+        { date: addDaysToDateKey(from, 1), slots: [] },
+        { date: addDaysToDateKey(from, 2), slots: [{ start: SLOT_C, label: "10:00" }] },
+      ],
+    },
+  });
 
 const renderForm = async (language = "en") => {
   const i18n = i18next.createInstance();
@@ -62,54 +69,83 @@ const renderForm = async (language = "en") => {
 };
 
 const group = (name) => screen.getByRole("group", { name });
+const enabledDays = () => within(group(en.appointment.date)).getAllByRole("button").filter((b) => !b.disabled);
+
+// Next month always starts on its 1st, so all three mocked days are in view.
+const nextMonth = addMonthsToDateKey(today, 1);
+const dayLabel = (dateKey) =>
+  formatDate(clinicLocalToUtc(dateKey, 12, 0), "en", {
+    dateStyle: undefined,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+const openNextMonth = async () => {
+  await screen.findByRole("group", { name: en.appointment.date });
+  fireEvent.click(screen.getByRole("button", { name: en.availability.nextMonth }));
+  await screen.findByRole("button", { name: dayLabel(nextMonth), pressed: false });
+};
+
+const pickFirstDay = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: dayLabel(today), pressed: false }));
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.availability.mockResolvedValue(
-    availabilityWith([
-      { start: SLOT_A, label: "09:00" },
-      { start: SLOT_B, label: "09:30" },
-    ])
-  );
+  firstDaySlots = [
+    { start: SLOT_A, label: "09:00" },
+    { start: SLOT_B, label: "09:30" },
+  ];
+  mocks.availability.mockImplementation(availabilityFor);
 });
 
-describe("T34 availability-driven booking", () => {
-  it("asks the API for a window from today and lists only days with free slots", async () => {
+describe("availability-driven booking calendar", () => {
+  it("asks the API for the rest of this month and only lets days with free slots be picked", async () => {
     await renderForm();
-    const days = await screen.findAllByRole("button", { pressed: true });
-    expect(mocks.availability).toHaveBeenCalledWith("d1", { from: today, to: addDaysToDateKey(today, 13) });
-
-    const dayButtons = within(group(en.appointment.date)).getAllByRole("button");
-    expect(dayButtons).toHaveLength(2); // day2 has no slot, so it is not offered
-    expect(days[0]).toBe(dayButtons[0]);
+    await pickFirstDay();
+    expect(mocks.availability).toHaveBeenCalledWith("d1", { from: today, to: endOfMonthKey(today) });
+    expect(enabledDays().every((b) => b.getAttribute("aria-label") !== dayLabel(addDaysToDateKey(today, 1)))).toBe(true);
+    expect(screen.getByRole("button", { name: dayLabel(today) })).toHaveAttribute("aria-pressed", "true");
     expect(within(group(en.appointment.time)).getAllByRole("button").map((b) => b.textContent)).toEqual([
       "09:00",
       "09:30",
     ]);
+  });
 
-    fireEvent.click(dayButtons[1]);
+  it("shows no times until a day is clicked, then the clicked day's times", async () => {
+    await renderForm();
+    await openNextMonth();
+    expect(screen.getByText(en.availability.pickDay)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: en.appointment.time })).toBeNull();
+    expect(enabledDays()).toHaveLength(2);
+    expect(screen.getByRole("button", { name: dayLabel(addDaysToDateKey(nextMonth, 1)) })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: dayLabel(addDaysToDateKey(nextMonth, 2)) }));
     expect(within(group(en.appointment.time)).getAllByRole("button").map((b) => b.textContent)).toEqual(["10:00"]);
   });
 
-  it("pages to the next dates and cannot go before today", async () => {
+  it("pages by month and cannot go before this month", async () => {
     await renderForm();
     await screen.findByRole("group", { name: en.appointment.date });
-    expect(screen.getByRole("button", { name: en.availability.previous })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: en.availability.next }));
+    expect(screen.getByRole("button", { name: en.availability.previousMonth })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: en.availability.nextMonth }));
     await waitFor(() =>
-      expect(mocks.availability).toHaveBeenLastCalledWith("d1", {
-        from: addDaysToDateKey(today, 14),
-        to: addDaysToDateKey(today, 27),
-      })
+      expect(mocks.availability).toHaveBeenLastCalledWith("d1", { from: nextMonth, to: endOfMonthKey(nextMonth) })
     );
-    expect(screen.getByRole("button", { name: en.availability.previous })).toBeEnabled();
+    expect(screen.getByRole("button", { name: en.availability.previousMonth })).toBeEnabled();
   });
 
-  it("shows an empty message when no day has a free slot", async () => {
-    mocks.availability.mockResolvedValue({ data: { days: [{ date: day1, slots: [] }] } });
+  it("offers the next month when this month has no free slot", async () => {
+    mocks.availability.mockResolvedValue({ data: { days: [{ date: today, slots: [] }] } });
     await renderForm();
-    expect(await screen.findByText(en.availability.noDays)).toBeInTheDocument();
+    expect(await screen.findByText(en.availability.noDaysInMonth)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: dayLabel(today) })).toBeDisabled();
     expect(screen.getByRole("button", { name: en.appointment.book })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: en.availability.goToNextMonth }));
+    await waitFor(() =>
+      expect(mocks.availability).toHaveBeenLastCalledWith("d1", { from: nextMonth, to: endOfMonthKey(nextMonth) })
+    );
   });
 
   it.each([
@@ -118,9 +154,10 @@ describe("T34 availability-driven booking", () => {
   ])("on %s refetches availability, clears the slot and shows a translated message", async (code, message) => {
     mocks.create.mockRejectedValue({ response: { status: 409, data: { status: "fail", data: { code, title: "raw" } } } });
     await renderForm();
-    fireEvent.click(await screen.findByRole("button", { name: "09:00" }));
+    await pickFirstDay();
+    fireEvent.click(screen.getByRole("button", { name: "09:00" }));
     // The second fetch no longer has 09:00.
-    mocks.availability.mockResolvedValue(availabilityWith([{ start: SLOT_B, label: "09:30" }]));
+    firstDaySlots = [{ start: SLOT_B, label: "09:30" }];
     fireEvent.click(screen.getByRole("button", { name: en.appointment.book }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
@@ -134,7 +171,8 @@ describe("T34 availability-driven booking", () => {
   it("books the chosen slot start as returned by the API", async () => {
     mocks.create.mockResolvedValue({ data: { appointment: null } });
     await renderForm();
-    fireEvent.click(await screen.findByRole("button", { name: "09:30" }));
+    await pickFirstDay();
+    fireEvent.click(screen.getByRole("button", { name: "09:30" }));
     fireEvent.click(screen.getByRole("button", { name: en.appointment.book }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create.mock.calls[0][0]).toEqual({ doctorId: "d1", appointmentDate: SLOT_B });
@@ -142,8 +180,14 @@ describe("T34 availability-driven booking", () => {
 
   it("renders in Arabic with left-to-right times", async () => {
     await renderForm("ar");
-    expect(await screen.findByRole("group", { name: ar.appointment.date })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: ar.availability.next })).toBeInTheDocument();
+    await screen.findByRole("group", { name: ar.appointment.date });
+    expect(screen.getByRole("button", { name: ar.availability.nextMonth })).toBeInTheDocument();
+    const firstDay = await waitFor(() => {
+      const button = within(group(ar.appointment.date)).getAllByRole("button").find((b) => !b.disabled);
+      expect(button).toBeTruthy();
+      return button;
+    });
+    fireEvent.click(firstDay);
     const time = within(group(ar.appointment.time)).getByText("09:00");
     expect(time.closest("bdi")).toHaveAttribute("dir", "ltr");
   });

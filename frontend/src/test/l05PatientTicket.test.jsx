@@ -32,14 +32,17 @@ vi.mock("../hooks/useTicket", () => ({
     data: appointmentId === "a1" ? { qr: QR, code128: CODE128 }[format] : undefined,
   }),
 }));
-vi.mock("../hooks/useAvailability", () => ({
-  useAvailability: () => ({
-    isSuccess: true,
-    data: { data: { days: [{ date: "2099-01-02", slots: [{ start: "2099-01-02T08:00:00.000Z", label: "08:00" }] }] } },
-  }),
-  useRefreshAvailability: () => vi.fn(),
-  isSlotConflict: () => false,
-}));
+vi.mock("../hooks/useAvailability", async () => {
+  const { getClinicDateKey } = await import("../utils/date");
+  return {
+    useAvailability: () => ({
+      isSuccess: true,
+      data: { data: { days: [{ date: getClinicDateKey(new Date()), slots: [{ start: "2099-01-02T08:00:00.000Z", label: "08:00" }] }] } },
+    }),
+    useRefreshAvailability: () => vi.fn(),
+    isSlotConflict: () => false,
+  };
+});
 
 const { default: AppointmentBookingForm } = await import("../components/appointments/AppointmentBookingForm");
 const { default: AppointmentDetailsPage } = await import("../pages/patient/AppointmentDetailsPage");
@@ -72,6 +75,8 @@ describe("L05 patient ticket", () => {
     mocks.mutateAsync = vi.fn().mockResolvedValue({ data: { appointment } });
     await renderIn(<AppointmentBookingForm doctorId="d1" />);
 
+    const days = within(screen.getByRole("group", { name: en.appointment.date })).getAllByRole("button");
+    fireEvent.click(days.find((day) => !day.disabled));
     fireEvent.click(screen.getByRole("button", { name: "08:00" }));
     fireEvent.click(screen.getByRole("button", { name: en.appointment.book }));
 

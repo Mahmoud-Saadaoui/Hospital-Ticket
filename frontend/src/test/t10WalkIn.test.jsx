@@ -48,12 +48,13 @@ vi.mock("../hooks/useDoctors", () => ({
 
 vi.mock("../hooks/useAvailability", async (importOriginal) => {
   const actual = await importOriginal();
+  const { getClinicDateKey } = await import("../utils/date");
   return {
     ...actual,
     useAvailability: (doctorId) => ({
       isSuccess: Boolean(doctorId),
       data: doctorId
-        ? { data: { days: [{ date: "2099-01-02", slots: [{ start: SLOT, label: "09:00" }] }] } }
+        ? { data: { days: [{ date: getClinicDateKey(new Date()), slots: [{ start: SLOT, label: "09:00" }] }] } }
         : undefined,
     }),
     useRefreshAvailability: () => mocks.refresh,
@@ -81,6 +82,8 @@ const karim = { _id: "p1", firstName: "Karim", lastName: "Ben Ali", phone: "****
 
 const fillBooking = () => {
   fireEvent.change(screen.getByLabelText(en.walkIn.doctor), { target: { value: "d1" } });
+  const days = within(screen.getByRole("group", { name: en.appointment.date })).getAllByRole("button");
+  fireEvent.click(days.find((day) => !day.disabled));
   fireEvent.click(within(screen.getByRole("group", { name: en.appointment.time })).getByRole("button", { name: "09:00" }));
 };
 

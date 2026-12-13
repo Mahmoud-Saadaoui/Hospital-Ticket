@@ -42,9 +42,11 @@ export const getStaff = async () => {
 export const createStaff = async (payload) => {
   const response = await axiosInstance.post("/users/staff", {
     name: payload.name,
+    username: payload.username,
     email: payload.email,
     password: payload.password,
     specialtyIds: payload.specialtyIds,
+    allSpecialties: payload.allSpecialties,
   });
   return response.data;
 };
@@ -53,6 +55,7 @@ export const updateStaff = async (staffId, payload) => {
   const response = await axiosInstance.patch(`/users/staff/${staffId}`, {
     name: payload.name,
     specialtyIds: payload.specialtyIds,
+    allSpecialties: payload.allSpecialties,
   });
   return response.data;
 };
