@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import LoadingButton from "../common/LoadingButton";
-import { shouldShowSpecialtySelector } from "../../utils/specialtyUi";
+import { getSpecialtyDisplayName, shouldShowSpecialtySelector } from "../../utils/specialtyUi";
 
 const emptyDoctor = {
   fullName: "",
@@ -25,6 +25,11 @@ function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", default
     phone: doctor?.phone || emptyDoctor.phone,
     bio: doctor?.bio || emptyDoctor.bio,
   }));
+
+  // Single mode: no choice to make, but the admin still sees which specialty applies.
+  const fixedSpecialty = shouldShowSpecialtySelector(specialtyMode, specialties.length)
+    ? null
+    : specialties.find((specialty) => specialty._id === form.specialtyId) || specialties[0] || null;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -78,7 +83,19 @@ function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", default
               </option>
             ))}
           </select>
-        </label> : null}
+        </label> : fixedSpecialty ? (
+          <div className="form-field">
+            <span className="doctor-form__label" id="doctor-fixed-specialty-label">
+              {t("doctor.specialty")}
+            </span>
+            <output
+              className="doctor-form__readonly"
+              aria-labelledby="doctor-fixed-specialty-label"
+            >
+              {getSpecialtyDisplayName(fixedSpecialty, i18n.language)}
+            </output>
+          </div>
+        ) : null}
         <label>
           {t("doctor.email")}
           <input

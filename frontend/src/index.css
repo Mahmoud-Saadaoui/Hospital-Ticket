@@ -730,6 +730,21 @@ a:where(:not(.rt-BaseButton)):hover {
   resize: vertical;
 }
 
+.doctor-form__label {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.doctor-form__readonly {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 0.45rem;
+  color: var(--color-text-muted);
+}
+
 .doctor-form__bio {
   grid-column: 1 / -1;
 }

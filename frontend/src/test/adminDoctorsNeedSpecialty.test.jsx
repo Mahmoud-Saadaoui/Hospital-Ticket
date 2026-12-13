@@ -75,5 +75,8 @@ describe("Add doctor without any specialty", () => {
 
     expect(screen.queryByRole("dialog", { name: en.admin.needSpecialtyTitle })).toBeNull();
     expect(screen.getByLabelText(en.doctor.fullName)).toBeInTheDocument();
+    // Single mode: no selector, but the applied specialty is shown read-only.
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByLabelText(en.doctor.specialty)).toHaveTextContent("General");
   });
 });
