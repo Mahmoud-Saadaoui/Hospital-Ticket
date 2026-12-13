@@ -276,7 +276,7 @@ const SettingsForm = ({ settings }) => {
               {t("clinicSettings.remindersEnabled")}
             </Flex>
           </Text>
-          <Flex className="form-field--full">
+          <Flex justify="end" className="form-field--full">
             <Button type="submit" loading={updateMutation.isPending}>
               {t("common.save")}
             </Button>
@@ -355,7 +355,7 @@ const PrivacyPolicySection = ({ policy }) => {
                 {t("clinicSettings.privacyNewVersion", { version: version + 1 })}
               </Flex>
             </Text>
-            <Flex>
+            <Flex justify="end">
               <Button type="submit" loading={updateMutation.isPending}>
                 {t("common.save")}
               </Button>

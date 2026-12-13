@@ -99,22 +99,21 @@ export const Header = () => {
 
   const logoTarget = isAuthenticated && hasAdminRole ? '/admin' : '/';
 
-  // Langue, partagée entre le menu desktop et le menu mobile
+  // Langue, partagée entre le menu desktop et le menu mobile : les langues
+  // sont listées directement (un clic), sans sous-menu.
   const renderSettingsItems = (iconSize = 14) => (
     <>
-      <DropdownMenu.Sub>
-        <DropdownMenu.SubTrigger>
-          <GlobeIcon width={iconSize + 2} height={iconSize + 2} style={{ marginInlineEnd: 8 }} />
-          {t('header.language')}
-        </DropdownMenu.SubTrigger>
-        <DropdownMenu.SubContent>
-          {LANGUAGES.map(({ code, label }) => (
-            <DropdownMenu.Item key={code} onClick={() => onLanguageChange(code)}>
-              {label} {currentLanguage === code && '✓'}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.SubContent>
-      </DropdownMenu.Sub>
+      <DropdownMenu.Label>
+        <GlobeIcon width={iconSize} height={iconSize} style={{ marginInlineEnd: 8 }} />
+        {t('header.language')}
+      </DropdownMenu.Label>
+      <DropdownMenu.RadioGroup value={currentLanguage} onValueChange={onLanguageChange}>
+        {LANGUAGES.map(({ code, label }) => (
+          <DropdownMenu.RadioItem key={code} value={code} lang={code}>
+            {label}
+          </DropdownMenu.RadioItem>
+        ))}
+      </DropdownMenu.RadioGroup>
     </>
   );
 

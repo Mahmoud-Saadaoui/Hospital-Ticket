@@ -230,7 +230,7 @@ const DoctorWeeklyScheduleForm = ({ doctorId, schedule, clinicHours, onSaved }) 
             </Select.Root>
           </Flex>
 
-          <Flex mt="4">
+          <Flex mt="4" justify="end">
             <Button type="submit" loading={mutation.isPending}>
               {t("common.save")}
             </Button>

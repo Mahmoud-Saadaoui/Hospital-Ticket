@@ -169,7 +169,7 @@ const WeeklyHoursForm = ({ hours, onSaved }) => {
               </Select.Content>
             </Select.Root>
           </Flex>
-          <Flex mt="4">
+          <Flex mt="4" justify="end">
             <Button type="submit" loading={mutation.isPending}>
               {t("common.save")}
             </Button>

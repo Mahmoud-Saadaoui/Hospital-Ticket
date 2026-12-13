@@ -191,15 +191,28 @@ a {
   text-decoration: none;
 }
 
-/* Plain links only: Radix buttons rendered as <a> keep their own colours
-   (otherwise a solid green button gets green text on hover). */
-a:where(:not(.rt-BaseButton)) {
+/* Plain links only: Radix buttons and menu items rendered as <a> keep their
+   own colours (otherwise a green button or a highlighted menu item gets green
+   text on a green background on hover). */
+a:where(:not(.rt-BaseButton, .rt-BaseMenuItem)) {
   color: var(--color-primary-strong);
   text-decoration: none;
 }
 
-a:where(:not(.rt-BaseButton)):hover {
+a:where(:not(.rt-BaseButton, .rt-BaseMenuItem)):hover {
   color: var(--color-primary);
+}
+
+/* Thin scrollbars in the palette (admin sidebar, main column, tables). */
+html,
+.admin-sidebar,
+.responsive-table {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+.admin-sidebar {
+  scrollbar-color: color-mix(in oklab, var(--color-bg) 30%, transparent) transparent;
 }
 
 .app-shell {
@@ -412,7 +425,10 @@ a:where(:not(.rt-BaseButton)):hover {
 .responsive-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem;
+  margin-block-start: var(--space-2);
 }
 
 .loading-button__spinner {
@@ -763,6 +779,14 @@ a:where(:not(.rt-BaseButton)):hover {
 
 .admin-button:hover {
   background: var(--color-steel);
+}
+
+.admin-button--muted:hover {
+  background: var(--color-primary-soft);
+}
+
+.admin-button--danger:hover {
+  background: var(--color-alert-soft);
 }
 
 .admin-button:disabled {

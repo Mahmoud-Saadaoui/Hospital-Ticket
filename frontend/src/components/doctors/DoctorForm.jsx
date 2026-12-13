@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@radix-ui/themes";
 import LoadingButton from "../common/LoadingButton";
 import { getSpecialtyDisplayName, shouldShowSpecialtySelector } from "../../utils/specialtyUi";
 
@@ -127,18 +128,14 @@ function DoctorForm({ doctor, specialties = [], specialtyMode = "multi", default
       </div>
 
       <div className="responsive-actions">
-        <LoadingButton
-          type="submit"
-          className="admin-button"
-          loading={isSaving}
-        >
+        {doctor && (
+          <Button type="button" variant="soft" color="gray" onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
+        )}
+        <LoadingButton type="submit" loading={isSaving}>
           {t("common.save")}
         </LoadingButton>
-        {doctor && (
-          <button type="button" className="admin-button admin-button--muted" onClick={onCancel}>
-            {t("common.cancel")}
-          </button>
-        )}
       </div>
     </form>
   );

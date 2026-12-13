@@ -90,9 +90,11 @@ const ProfileDetailsForm = ({ profile, onSaved }) => {
           />
         </label>
 
-        <LoadingButton type="submit" loading={updateMeMutation.isPending}>
-          {t("common.save")}
-        </LoadingButton>
+        <Flex justify="end">
+          <LoadingButton type="submit" loading={updateMeMutation.isPending}>
+            {t("common.save")}
+          </LoadingButton>
+        </Flex>
       </Flex>
     </form>
   );

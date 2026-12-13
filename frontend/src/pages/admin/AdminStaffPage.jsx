@@ -180,15 +180,15 @@ const AdminStaffPage = () => {
                 )}
               </fieldset>
             )}
-            <Flex gap="3" wrap="wrap" className="form-field--full">
-              <Button type="submit">
-                {editingId ? t("common.save") : t("staff.create")}
-              </Button>
+            <Flex gap="3" wrap="wrap" justify="end" className="form-field--full">
               {editingId && (
                 <Button type="button" variant="soft" color="gray" onClick={reset}>
                   {t("common.cancel")}
                 </Button>
               )}
+              <Button type="submit">
+                {editingId ? t("common.save") : t("staff.create")}
+              </Button>
             </Flex>
           </fieldset>
         </form>

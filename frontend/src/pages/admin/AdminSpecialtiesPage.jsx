@@ -54,7 +54,7 @@ const AdminSpecialtiesPage = () => {
                 />
               </Text>
             ))}
-            <Flex className="form-field--full">
+            <Flex justify="end" className="form-field--full">
               <Button type="submit" loading={createMutation.isPending}>
                 {t("common.save")}
               </Button>
