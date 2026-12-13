@@ -790,5 +790,11 @@
     "saved": "Changes saved.",
     "deleted": "Deleted.",
     "statusChanged": "Status updated."
+  },
+  "publicTicket": {
+    "title": "Your appointment",
+    "appointment": "Appointment",
+    "notFound": "This ticket was not found. Check the link or call the clinic.",
+    "callToChange": "To cancel or change, call the clinic"
   }
 }

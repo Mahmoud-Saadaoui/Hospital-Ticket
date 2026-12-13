@@ -2,6 +2,7 @@ const Appointment = require("../models/Appointment");
 const TicketPrintAudit = require("../models/TicketPrintAudit");
 const { resolveUserScope } = require("./scopeService");
 const { generateBarcodeImages } = require("./barcodeService");
+const { getCachedClinicConfig } = require("./clinicConfigService");
 
 const maskPhone = (phone) =>
   typeof phone === "string" && phone.length >= 3 ? `***${phone.slice(-3)}` : null;
@@ -25,6 +26,7 @@ const printAppointment = async (
   }
 
   const previous = await TicketPrintAudit.exists({ appointmentId });
+  const clinic = await getCachedClinicConfig();
   const profile = appointment.patientProfileId;
   // Images are generated for this print only (inline in the payload, never stored),
   // so the printed page does not wait on extra image requests.
@@ -43,6 +45,8 @@ const printAppointment = async (
       name: appointment.doctorId?.fullName,
       specialtyId: appointment.specialtyId,
     },
+    // T55: the ticket tells the patient whom to call to cancel or change.
+    clinic: { name: clinic.name, phone: clinic.contact.phone },
   };
 
   await TicketPrintAudit.create({

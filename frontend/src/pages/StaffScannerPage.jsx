@@ -10,6 +10,7 @@ import { formatDate, formatDateTime, getClinicDateKey } from "../utils/date";
 import { getSpecialtyDisplayName } from "../utils/specialtyUi";
 import CameraScanner from "../components/scanner/CameraScanner";
 import CompleteDialog from "../components/workspace/CompleteDialog";
+import PrintableTicket from "../components/workspace/PrintableTicket";
 import {
   isCameraScannerEnabled,
   normalizeScannerInput,
@@ -224,19 +225,7 @@ const StaffScannerPage = () => {
           }}
         />
       )}
-      {printPayload && (
-        <section className="thermal-ticket" aria-label={t("scanner.printableTicket")}>
-          <strong>{printPayload.patient?.name}</strong>
-          <span>{printPayload.doctor?.name}</span>
-          <span>{printPayload.barcodeToken}</span>
-          {printPayload.barcodeImages?.code128 && (
-            <img src={printPayload.barcodeImages.code128} alt={t("appointment.barcode")} />
-          )}
-          {printPayload.barcodeImages?.qr && (
-            <img src={printPayload.barcodeImages.qr} alt={t("appointment.barcode")} />
-          )}
-        </section>
-      )}
+      <PrintableTicket payload={printPayload} />
     </section>
   );
 };

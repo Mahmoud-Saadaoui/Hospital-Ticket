@@ -14,6 +14,9 @@ version runs on the migrated database.
 ## [Unreleased]
 
 ### Added
+- Walk-in tickets (T55): the printed ticket shows the date and time, the doctor
+  and the clinic phone to call to cancel or change. Its QR opens a read-only
+  public page `/t/<token>` (`GET /appointment/public/:token`, rate limited).
 - In-app toasts confirm admin actions (doctors, specialties, staff, admins,
   users) and report errors that had no message before (suspend, reactivate).
 

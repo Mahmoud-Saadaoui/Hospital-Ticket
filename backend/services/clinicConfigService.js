@@ -372,6 +372,7 @@ const setClinicTimezone = async ({ timezone, actorId = null }) => {
 module.exports = {
   ClinicConfigError,
   CACHE_TTL_MS,
+  getCachedClinicConfig,
   getClinicTimezone,
   getPublicClinic,
   getPrivacyPolicyVersion,

@@ -97,6 +97,7 @@ const MATRIX = [
 
   // /appointment
   ["post", "/appointment/new", BOOK, (f) => ({ doctorId: f.doctor, appointmentDate: FUTURE })],
+  ["get", "/appointment/public/:any", PUBLIC],
   ["get", "/appointment/mine", PATIENT],
   ["get", "/appointment/workspace", STAFF],
   ["get", "/appointment/workspace/overview", ADMIN],

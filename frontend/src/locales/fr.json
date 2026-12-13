@@ -790,5 +790,11 @@
     "saved": "Modifications enregistrées.",
     "deleted": "Suppression effectuée.",
     "statusChanged": "Statut mis à jour."
+  },
+  "publicTicket": {
+    "title": "Votre rendez-vous",
+    "appointment": "Rendez-vous",
+    "notFound": "Ce ticket est introuvable. Vérifiez le lien ou appelez la clinique.",
+    "callToChange": "Pour annuler ou modifier, appelez la clinique"
   }
 }

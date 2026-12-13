@@ -19,6 +19,7 @@ import VerifyEmailPage from "./pages/VerifyEmailPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import PrivacyPage from "./pages/PrivacyPage";
+import PublicTicketPage from "./pages/PublicTicketPage";
 
 // Admin and staff areas load on demand, so patients never download them.
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
@@ -96,6 +97,8 @@ function Router() {
         // Open while logged in too: the link comes from an email.
         { path: "/reset-password", element: <ResetPasswordPage /> },
         { path: "/privacy", element: <PrivacyPage /> },
+        // T55: the printed QR opens this read-only page, logged in or not.
+        { path: "/t/:token", element: <PublicTicketPage /> },
         {
           path: "/profile",
           element: (

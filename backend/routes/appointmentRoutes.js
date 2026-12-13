@@ -12,6 +12,21 @@ const ticketController = require("../controller/ticketController");
 const walkInController = require("../controller/walkInController");
 const completionController = require("../controller/completionController");
 const workspaceController = require("../controller/workspaceController");
+const publicTicketController = require("../controller/publicTicketController");
+const rateLimit = require("../middleware/rateLimit");
+
+// T55: the read-only ticket page behind the printed QR. Public, so it is
+// registered before verifyJWT and rate limited per IP against token guessing.
+const publicTicketRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later",
+});
+router.get(
+  "/public/:token",
+  publicTicketRateLimit,
+  asyncHandler(publicTicketController.getTicket)
+);
 
 router.use(verifyJWT);
 router
