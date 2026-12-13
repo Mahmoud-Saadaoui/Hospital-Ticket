@@ -72,6 +72,16 @@ export const resetPassword = async ({ token, password }) => {
   return response.data;
 };
 
+// T56: activates the account offered in a walk-in ticket email.
+export const acceptInvite = async ({ token, password, acceptPrivacy }) => {
+  const response = await axiosInstance.post(
+    "/auth/invite/accept",
+    { token, password, acceptPrivacy: acceptPrivacy === true },
+    { skipAuth: true, skipAuthRefresh: true }
+  );
+  return response.data;
+};
+
 // `identifier` is an email (patients) or a username (staff, admin).
 export const login = async ({ identifier, password }) => {
   const response = await axiosInstance.post("/auth/login", {

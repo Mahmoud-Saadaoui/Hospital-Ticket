@@ -24,6 +24,9 @@ const {
   createPatientProfile,
   searchPatientProfiles,
   checkDuplicatePatientProfiles,
+  claimWalkInProfile,
+  declineWalkInProfile,
+  listClaimableProfiles,
 } = require("../services/patientProfileService");
 
 const handleStaffError = (error, res, next) => {
@@ -409,12 +412,65 @@ const searchPatientProfilesController = async (req, res) => {
  * @access private (admin, staff)
  */
 const checkDuplicatesController = async (req, res) => {
-  const { firstName, lastName, phone } = req.body || {};
-  const possibleDuplicates = await checkDuplicatePatientProfiles({ firstName, lastName, phone });
-  return res.status(200).json({
-    status: httpStatusText.SUCCESS,
-    data: { possibleDuplicates },
-  });
+  const { firstName, lastName, phone, email } = req.body || {};
+  const data = await checkDuplicatePatientProfiles({ firstName, lastName, phone, email });
+  return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+};
+
+const CLAIM_STATUS = {
+  USER_NOT_FOUND: 404,
+  PATIENT_NOT_FOUND: 404,
+  EMAIL_NOT_VERIFIED: 403,
+  CLAIM_CONFLICT: 409,
+};
+
+const handleClaimError = (error, res, next) => {
+  const status = CLAIM_STATUS[error.code];
+  if (status) return fail(res, status, error.message, error.code);
+  return next(error);
+};
+
+/**
+ * @desc Walk-in profiles under the caller's verified email (T56): first name,
+ *       last name and appointment count only
+ * @rout GET /users/me/claimable-profiles
+ * @access private (patient)
+ */
+const getClaimableProfiles = async (req, res, next) => {
+  try {
+    const profiles = await listClaimableProfiles(req.userId);
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { profiles } });
+  } catch (error) {
+    return handleClaimError(error, res, next);
+  }
+};
+
+/**
+ * @desc Move a walk-in profile's appointments to the caller's account (T56)
+ * @rout POST /users/me/claim-walk-in {profileId}
+ * @access private (patient with a verified email)
+ */
+const claimWalkIn = async (req, res, next) => {
+  try {
+    const data = await claimWalkInProfile({ userId: req.userId, profileId: req.body?.profileId });
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data });
+  } catch (error) {
+    return handleClaimError(error, res, next);
+  }
+};
+
+/**
+ * @desc "This is not me": the profile is not offered again (T56)
+ * @rout POST /users/me/claimable-profiles/:id/decline
+ * @access private (patient)
+ */
+const declineClaimableProfile = async (req, res, next) => {
+  try {
+    await declineWalkInProfile({ userId: req.userId, profileId: req.params.id });
+    return res.status(200).json({ status: httpStatusText.SUCCESS, data: { declined: true } });
+  } catch (error) {
+    return handleClaimError(error, res, next);
+  }
 };
 
 /**
@@ -477,6 +533,9 @@ module.exports = {
   getAuditLog,
   searchPatientProfilesController,
   checkDuplicatesController,
+  claimWalkIn,
+  declineClaimableProfile,
+  getClaimableProfiles,
   getAllUsers,
   getUser,
   getMe,

@@ -120,9 +120,13 @@ const WalkInPage = () => {
     try {
       if (isNewPatient && duplicates === null) {
         const result = await checkMutation.mutateAsync(patient);
-        const found = result?.data?.possibleDuplicates || [];
+        const found = {
+          profiles: result?.data?.possibleDuplicates || [],
+          // T56: the email belongs to an account (the email itself is never returned).
+          emailHasAccount: result?.data?.emailHasAccount === true,
+        };
         setDuplicates(found);
-        if (found.length > 0) return;
+        if (found.profiles.length > 0 || found.emailHasAccount) return;
       }
       await book();
     } catch (err) {
@@ -140,7 +144,8 @@ const WalkInPage = () => {
   };
 
   const hasPatient = Boolean(selectedProfile) || isNewPatient;
-  const awaitingConfirmation = isNewPatient && duplicates?.length > 0;
+  const awaitingConfirmation =
+    isNewPatient && Boolean(duplicates?.profiles.length || duplicates?.emailHasAccount);
 
   return (
     <section className="page-container">
@@ -240,9 +245,14 @@ const WalkInPage = () => {
 
             {awaitingConfirmation && (
               <div role="alert" className="walk-in-duplicates">
-                <Text as="p" color="orange">{t("walkIn.duplicateWarning")}</Text>
+                {duplicates.emailHasAccount && (
+                  <Text as="p" color="orange">{t("walkIn.emailHasAccount")}</Text>
+                )}
+                {duplicates.profiles.length > 0 && (
+                  <Text as="p" color="orange">{t("walkIn.duplicateWarning")}</Text>
+                )}
                 <ul>
-                  {duplicates.map((profile) => (
+                  {duplicates.profiles.map((profile) => (
                     <ProfileRow
                       key={profile._id}
                       profile={profile}

@@ -203,7 +203,8 @@
     "hasAccount": "has an account",
     "useExisting": "Use this patient",
     "createAnyway": "Create anyway",
-    "bookExisting": "Book"
+    "bookExisting": "Book",
+    "emailHasAccount": "This email has an account: book on that patient's profile."
   },
   "notFound": {
     "title": "404",
@@ -322,7 +323,9 @@
     "policyVersionChanged": "The privacy policy has just changed. Read the new version, then accept it.",
     "reauthRequired": "Confirm your password or your Google account.",
     "specialtyRequired": "A doctor must belong to a specialty. Add a specialty first.",
-    "phoneInUse": "This phone number is already used by someone else. Check that it is correct."
+    "phoneInUse": "This phone number is already used by someone else. Check that it is correct.",
+    "inviteInvalid": "This activation link is invalid or has expired. Ask the clinic for a new ticket, or create an account.",
+    "claimConflict": "You already have an appointment with this doctor on the same day. Ask the clinic to cancel one, then try again."
   },
   "patient": {
     "homeTitle": "Find the right doctor",
@@ -546,7 +549,8 @@
       "doctor_absence_create": "Doctor absence added",
       "doctor_absence_delete": "Doctor absence removed",
       "patient_anonymize": "Patient anonymized",
-      "retention_run": "Automatic data retention"
+      "retention_run": "Automatic data retention",
+      "patient_claim_walk_in": "Clinic appointments added to an account"
     },
     "targets": {
       "User": "Account",
@@ -796,5 +800,20 @@
     "appointment": "Appointment",
     "notFound": "This ticket was not found. Check the link or call the clinic.",
     "callToChange": "To cancel or change, call the clinic"
+  },
+  "invite": {
+    "title": "Activate your account",
+    "hint": "The clinic sent you this link with your ticket. Choose a password to see your appointments online.",
+    "submitButton": "Activate my account",
+    "successText": "Your account is active. Log in with your email address to see your appointments.",
+    "existingAccount": "An account already exists for this address. Log in: your clinic appointments will be offered in \"My appointments\"."
+  },
+  "claim": {
+    "title": "Appointments found at the clinic",
+    "question": "We found clinic appointments under this email for {{name}}. Is this you?",
+    "count": "Appointments: {{count}}",
+    "yes": "Yes, add them",
+    "no": "No",
+    "success": "The appointments were added to your account."
   }
 }

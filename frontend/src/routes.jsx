@@ -18,6 +18,7 @@ import StaffRoute from "./components/auth/StaffRoute";
 import VerifyEmailPage from "./pages/VerifyEmailPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import AcceptInvitePage from "./pages/AcceptInvitePage";
 import PrivacyPage from "./pages/PrivacyPage";
 import PublicTicketPage from "./pages/PublicTicketPage";
 
@@ -96,6 +97,8 @@ function Router() {
         },
         // Open while logged in too: the link comes from an email.
         { path: "/reset-password", element: <ResetPasswordPage /> },
+        // T56: the walk-in ticket email links here.
+        { path: "/accept-invite", element: <AcceptInvitePage /> },
         { path: "/privacy", element: <PrivacyPage /> },
         // T55: the printed QR opens this read-only page, logged in or not.
         { path: "/t/:token", element: <PublicTicketPage /> },

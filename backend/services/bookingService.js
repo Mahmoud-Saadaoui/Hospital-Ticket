@@ -16,6 +16,8 @@ const { getClinicTimezone, getPrivacyPolicyVersion } = require("./clinicConfigSe
 const { generateBarcodeToken } = require("./barcodeService");
 const { computeDoctorAvailability } = require("./availabilityService");
 const { PhoneInUseError, assertPhoneNotDoctors } = require("./phoneOwnershipService");
+const { createAccountInviteLink } = require("./authTokenService");
+const { logger } = require("../utils/logger");
 
 class BookingError extends Error {
   constructor(status, code, message) {
@@ -284,7 +286,18 @@ const bookAppointment = async ({
 
   const recipient = await resolveTicketRecipient(profile);
   if (recipient) {
+    // T56: a walk-in whose email has no account is invited to activate one.
+    // A failed invite never blocks the ticket.
+    const inviteLink = recipient.recipientUserId
+      ? null
+      : await createAccountInviteLink(profile, { now }).catch((error) => {
+          logger.error("account invite failed", { error });
+          return null;
+        });
     await notificationService.sendAppointmentConfirmation({
+      ...(inviteLink
+        ? { invite: { link: inviteLink, patientName: `${profile.firstName} ${profile.lastName || ""}`.trim() } }
+        : {}),
       to: recipient.to,
       recipientUserId: recipient.recipientUserId,
       appointmentId: appointment._id,

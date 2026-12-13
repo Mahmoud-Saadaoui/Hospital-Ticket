@@ -1,6 +1,7 @@
 import { Card, Container, Flex, Heading, Text } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 import AppointmentCard from "../../components/appointments/AppointmentCard";
+import ClaimWalkInBanner from "../../components/appointments/ClaimWalkInBanner";
 import { useMyAppointments } from "../../hooks/useAppointments";
 import { getApiErrorMessage } from "../../utils/apiError";
 
@@ -39,6 +40,8 @@ const AppointmentsPage = () => {
         <Heading size={{ initial: "7", sm: "8" }} as="h1">
           {t("patient.myAppointments")}
         </Heading>
+
+        <ClaimWalkInBanner />
 
         {appointmentsQuery.isLoading && (
           <Text role="status" aria-live="polite">

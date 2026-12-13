@@ -150,3 +150,19 @@ export const deleteMyAccount = async ({ password, googleCredential }) => {
   });
   return response.data;
 };
+
+// T56: walk-in profiles under the caller's verified email.
+export const getClaimableProfiles = async () => {
+  const response = await axiosInstance.get("/users/me/claimable-profiles");
+  return response.data;
+};
+
+export const claimWalkInProfile = async (profileId) => {
+  const response = await axiosInstance.post("/users/me/claim-walk-in", { profileId });
+  return response.data;
+};
+
+export const declineClaimableProfile = async (profileId) => {
+  const response = await axiosInstance.post(`/users/me/claimable-profiles/${profileId}/decline`);
+  return response.data;
+};

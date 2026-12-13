@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const AuthToken = require("../models/AuthToken");
 const User = require("../models/User");
 const PatientProfile = require("../models/PatientProfile");
@@ -6,6 +7,8 @@ const { resolveUserRoles } = require("./scopeService");
 const { parseAppOrigins } = require("../config/env");
 const { assertPasswordPolicy, hashPassword } = require("./passwordPolicy");
 const { revokeUserSessions } = require("./refreshSessionService");
+const { syncOwnerContacts } = require("./contactRegistryService");
+const { getPrivacyPolicyVersion } = require("./clinicConfigService");
 
 const HOUR_MS = 60 * 60 * 1000;
 const EMAIL_VERIFY_TTL_MS = 24 * HOUR_MS;
@@ -14,13 +17,22 @@ const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_VERIFY_EMAILS_PER_DAY = 5;
 const PASSWORD_RESET_TTL_MS = HOUR_MS;
 const MAX_RESET_EMAILS_PER_DAY = 5;
+// T56: the invite rides on the ticket email, which may be read days later.
+const ACCOUNT_INVITE_TTL_MS = 30 * 24 * HOUR_MS;
 
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
-const issueAuthToken = async ({ userId, purpose, ttlMs, now = new Date() }) => {
+const issueAuthToken = async ({
+  userId = null,
+  patientProfileId = null,
+  purpose,
+  ttlMs,
+  now = new Date(),
+}) => {
   const token = crypto.randomBytes(32).toString("base64url");
   await AuthToken.create({
     userId,
+    patientProfileId,
     purpose,
     tokenHash: hashToken(token),
     expiresAt: new Date(now.getTime() + ttlMs),
@@ -32,12 +44,12 @@ const issueAuthToken = async ({ userId, purpose, ttlMs, now = new Date() }) => {
 
 // Atomically marks the token used, so two concurrent requests cannot both
 // consume it. Returns the token document or null (unknown, used, or expired).
-const consumeAuthToken = async ({ token, purpose, now = new Date() }) => {
+const consumeAuthToken = async ({ token, purpose, now = new Date(), session = null }) => {
   if (typeof token !== "string" || !token || token.length > 200) return null;
   return AuthToken.findOneAndUpdate(
     { tokenHash: hashToken(token), purpose, usedAt: null, expiresAt: { $gt: now } },
     { $set: { usedAt: now } },
-    { returnDocument: "after" }
+    { returnDocument: "after", session }
   );
 };
 
@@ -206,7 +218,129 @@ const resetPassword = async ({ token, password, now = new Date() }) => {
   return user;
 };
 
+// T56: a walk-in profile with an email that no account owns can become an
+// account. Phone alone never qualifies (a phone is not proof of identity).
+const isInvitableProfile = (profile) =>
+  Boolean(profile?.email) &&
+  profile.source === "walk_in" &&
+  !profile.userId &&
+  !profile.anonymizedAt &&
+  !profile.mergedInto;
+
+// Returns the activation link for the ticket email, or null when the profile
+// cannot be invited (no email, already linked, or the email has an account).
+const createAccountInviteLink = async (profile, { now = new Date() } = {}) => {
+  if (!isInvitableProfile(profile)) return null;
+  if (await User.exists({ email: profile.email })) return null;
+  const token = await issueAuthToken({
+    patientProfileId: profile._id,
+    purpose: "account_invite",
+    ttlMs: ACCOUNT_INVITE_TTL_MS,
+    now,
+  });
+  return appLink("/accept-invite", token);
+};
+
+const inviteError = (code, message) => tokenError(code, message);
+
+/**
+ * T56: turns the invited walk-in profile into a patient account. The token is
+ * checked before the password, so a weak password does not burn the link.
+ * Throws INVITE_INVALID, CONSENT_REQUIRED, WEAK_PASSWORD, USER_ALREADY_EXISTS,
+ * or a ContactConflictError.
+ */
+const acceptAccountInvite = async ({ token, password, acceptPrivacy, now = new Date() }) => {
+  const invalid = () => inviteError("INVITE_INVALID", "Invalid or expired invitation");
+  if (typeof token !== "string" || !token || token.length > 200) throw invalid();
+  const pending = await AuthToken.findOne({
+    tokenHash: hashToken(token),
+    purpose: "account_invite",
+    usedAt: null,
+    expiresAt: { $gt: now },
+  }).lean();
+  if (!pending) throw invalid();
+  const profile = await PatientProfile.findById(pending.patientProfileId).lean();
+  if (!isInvitableProfile(profile)) throw invalid();
+  if (await User.exists({ email: profile.email })) {
+    throw inviteError("USER_ALREADY_EXISTS", "User already exists");
+  }
+  if (acceptPrivacy !== true) {
+    throw inviteError("CONSENT_REQUIRED", "You must accept the privacy policy");
+  }
+  if (typeof password !== "string") throw inviteError("WEAK_PASSWORD", "Weak password");
+  assertPasswordPolicy(password, { email: profile.email });
+
+  const hashedPassword = await hashPassword(password);
+  const consentVersion = await getPrivacyPolicyVersion();
+  const session = await mongoose.startSession();
+  let user;
+  try {
+    await session.withTransaction(async () => {
+      const record = await consumeAuthToken({ token, purpose: "account_invite", now, session });
+      if (!record) throw invalid();
+      [user] = await User.create(
+        [
+          {
+            name: `${profile.firstName} ${profile.lastName || ""}`.trim(),
+            email: profile.email,
+            ...(profile.phone ? { phone: profile.phone } : {}),
+            password: hashedPassword,
+            // The link reached this inbox, which proves the address.
+            emailVerified: true,
+            roles: ["patient"],
+            specialtyIds: [],
+            consent: { version: consentVersion, acceptedAt: now },
+            patientProfileId: profile._id,
+          },
+        ],
+        { session }
+      );
+      // The same profile gets the account: its appointments stay where they are.
+      const linked = await PatientProfile.updateOne(
+        { _id: profile._id, userId: null, anonymizedAt: null, mergedInto: null },
+        {
+          $set: {
+            userId: user._id,
+            emailVerified: true,
+            claimedAt: now,
+            claimedBy: user._id,
+            claimMethod: "invite",
+          },
+        },
+        { session }
+      );
+      if (linked.modifiedCount !== 1) throw invalid();
+      await syncOwnerContacts({
+        ownerType: "User",
+        ownerId: user._id,
+        email: user.email,
+        phone: user.phone,
+        session,
+      });
+      // Other invites for this profile are now pointless.
+      await AuthToken.updateMany(
+        { patientProfileId: profile._id, purpose: "account_invite", usedAt: null },
+        { $set: { usedAt: now } },
+        { session }
+      );
+    });
+  } catch (error) {
+    // Someone registered this email in the meantime.
+    if (error?.code === 11000) {
+      throw inviteError("USER_ALREADY_EXISTS", "User already exists");
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+  return user;
+};
+
 module.exports = {
+  ACCOUNT_INVITE_TTL_MS,
+  acceptAccountInvite,
+  createAccountInviteLink,
+  isInvitableProfile,
   EMAIL_VERIFY_TTL_MS,
   MAX_RESET_EMAILS_PER_DAY,
   MAX_VERIFY_EMAILS_PER_DAY,

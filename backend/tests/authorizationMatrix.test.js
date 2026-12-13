@@ -56,6 +56,7 @@ const MATRIX = [
   ["post", "/auth/password/forgot", PUBLIC],
   ["post", "/auth/password/reset", PUBLIC],
   ["post", "/auth/google", PUBLIC],
+  ["post", "/auth/invite/accept", PUBLIC],
   ["get", "/auth/csrf", PUBLIC],
   ["post", "/auth/password/change", NOT_STAFF],
 
@@ -125,6 +126,10 @@ const MATRIX = [
   ["delete", "/users/me", PATIENT],
   ["get", "/users/me/export", PATIENT],
   ["post", "/users/me/consent", SIGNED_IN],
+  // T56: a patient takes over walk-in profiles under the account's verified email.
+  ["get", "/users/me/claimable-profiles", PATIENT],
+  ["post", "/users/me/claimable-profiles/:any/decline", PATIENT],
+  ["post", "/users/me/claim-walk-in", PATIENT, (ids) => ({ profileId: ids.any })],
   ["get", "/users/staff", ADMIN],
   ["post", "/users/staff", ADMIN],
   ["patch", "/users/staff/:targetStaff", ADMIN],

@@ -1,17 +1,30 @@
 const mongoose = require("mongoose");
 
-// One-time tokens sent by email (T35 verification, T36 password reset).
-// Only the SHA-256 hash is stored; the raw token exists only in the email.
+// One-time tokens sent by email (T35 verification, T36 password reset, T56
+// account invite). Only the SHA-256 hash is stored; the raw token exists only
+// in the email.
 const authTokenSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      // T56: an invite has no account yet, only the walk-in profile.
+      required() {
+        return this.purpose !== "account_invite";
+      },
+      default: null,
+    },
+    patientProfileId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PatientProfile",
+      required() {
+        return this.purpose === "account_invite";
+      },
+      default: null,
     },
     purpose: {
       type: String,
-      enum: ["email_verify", "password_reset"],
+      enum: ["email_verify", "password_reset", "account_invite"],
       required: true,
     },
     tokenHash: {

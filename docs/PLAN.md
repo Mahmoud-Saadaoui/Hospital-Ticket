@@ -108,7 +108,7 @@ backend in-process jobs (node-cron, only when RUN_JOBS=true): no-show, reminders
 ### 4.4 Data model (target, after the cleanup tasks)
 - **User**: `name`, `email?` (unique when present; required for patients), `username?` (unique, lowercase; required for staff and admin), `passwordHash?` (absent for Google-only patients), `roles[]`, `specialtyIds[]`, `allSpecialties`, `isActive`, `emailVerified`, `patientProfileId?`, `consent {version, acceptedAt}`, `createdByUserId`, `lastLoginAt`, `anonymizedAt?`.
 - **AuthIdentity**: `{provider:"google", providerUserId, userId, emailAtLink}`, unique `{provider, providerUserId}`.
-- **AuthToken**: `{userId, purpose: email_verify|password_reset|account_invite, tokenHash, expiresAt, usedAt}`, with a TTL index. `account_invite` carries `patientProfileId` and has no `userId` until it is accepted (T56).
+- **AuthToken**: `{userId, purpose: email_verify|password_reset|account_invite, tokenHash, expiresAt, usedAt}`, with a TTL index. `account_invite` carries `patientProfileId`, has no `userId`, and lasts 30 days (T56).
 - **RefreshSession**: existing, plus rotation (`replacedBy`, reuse ⇒ revoke all of the user's sessions).
 - **PatientProfile**: existing (`firstName`, `lastName`, `phone?`, `email?`, `userId?`, `source`), photo removed. For T56: `claimedAt`, `claimedBy`, `mergedInto?` (set when its appointments move to an account's profile) and `claimDeclinedBy[]`.
 - **Specialty**: existing.

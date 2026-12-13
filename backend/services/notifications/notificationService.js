@@ -76,6 +76,7 @@ const buildMessage = async (type, params) => {
           imageSources: ticketImageSources(),
           appointmentDate: params.appointmentDate,
           timeZone: await getClinicTimezone(),
+          invite: params.invite,
         }),
         attachments: await buildTicketAttachments(params.barcodeText),
       };
@@ -261,6 +262,9 @@ const createNotificationService = ({
       barcodeText,
       appointmentDate,
       locale = "fr",
+      // T56: { link, patientName }. Not stored, so a retried email goes
+      // without it (the raw token exists only in the first email).
+      invite,
     }) {
       return deliverEmail({
         type: "appointment_confirmation",
@@ -268,7 +272,7 @@ const createNotificationService = ({
         recipientUserId,
         appointmentId,
         locale,
-        params: { barcodeText, appointmentDate },
+        params: { barcodeText, appointmentDate, invite },
       });
     },
     async sendDoctorSuspension({

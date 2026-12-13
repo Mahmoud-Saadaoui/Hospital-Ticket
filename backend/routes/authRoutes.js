@@ -45,6 +45,10 @@ router
 router
   .route("/password/reset")
   .post(passwordResetRateLimit, asyncHandler(authController.resetPassword));
+const inviteAcceptRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 20, message: MESSAGE });
+router
+  .route("/invite/accept")
+  .post(inviteAcceptRateLimit, asyncHandler(authController.acceptInvite));
 const googleRateLimit = rateLimit({ windowMs: WINDOW_MS, max: 20, message: MESSAGE });
 router.route("/google").post(googleRateLimit, asyncHandler(authController.googleLogin));
 router.route("/csrf").get(issueCsrfToken);

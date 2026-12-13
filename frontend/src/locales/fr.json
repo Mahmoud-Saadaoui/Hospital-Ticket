@@ -203,7 +203,8 @@
     "hasAccount": "a un compte",
     "useExisting": "Utiliser ce patient",
     "createAnyway": "Créer quand même",
-    "bookExisting": "Réserver"
+    "bookExisting": "Réserver",
+    "emailHasAccount": "Cette adresse e-mail a déjà un compte : prenez le rendez-vous sur le profil de ce patient."
   },
   "notFound": {
     "title": "404",
@@ -322,7 +323,9 @@
     "policyVersionChanged": "La politique de confidentialité vient de changer. Relisez la nouvelle version puis acceptez-la.",
     "reauthRequired": "Confirmez votre mot de passe ou votre compte Google.",
     "specialtyRequired": "Un médecin doit appartenir à une spécialité. Ajoutez d'abord une spécialité.",
-    "phoneInUse": "Ce numéro de téléphone est déjà utilisé par une autre personne. Vérifiez qu'il est correct."
+    "phoneInUse": "Ce numéro de téléphone est déjà utilisé par une autre personne. Vérifiez qu'il est correct.",
+    "inviteInvalid": "Ce lien d'activation est invalide ou a expiré. Demandez un nouveau ticket à la clinique, ou créez un compte.",
+    "claimConflict": "Vous avez déjà un rendez-vous avec ce médecin le même jour. Demandez à la clinique d'en annuler un, puis réessayez."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",
@@ -546,7 +549,8 @@
       "doctor_absence_create": "Ajout d'une absence de médecin",
       "doctor_absence_delete": "Suppression d'une absence de médecin",
       "patient_anonymize": "Anonymisation d'un patient",
-      "retention_run": "Rétention automatique des données"
+      "retention_run": "Rétention automatique des données",
+      "patient_claim_walk_in": "Rendez-vous de la clinique rattachés à un compte"
     },
     "targets": {
       "User": "Compte",
@@ -796,5 +800,20 @@
     "appointment": "Rendez-vous",
     "notFound": "Ce ticket est introuvable. Vérifiez le lien ou appelez la clinique.",
     "callToChange": "Pour annuler ou modifier, appelez la clinique"
+  },
+  "invite": {
+    "title": "Activer votre compte",
+    "hint": "La clinique vous a envoyé ce lien avec votre ticket. Choisissez un mot de passe pour retrouver vos rendez-vous en ligne.",
+    "submitButton": "Activer mon compte",
+    "successText": "Votre compte est activé. Connectez-vous avec votre adresse e-mail pour voir vos rendez-vous.",
+    "existingAccount": "Un compte existe déjà pour cette adresse. Connectez-vous : vos rendez-vous à la clinique vous seront proposés dans « Mes rendez-vous »."
+  },
+  "claim": {
+    "title": "Rendez-vous trouvés à la clinique",
+    "question": "Nous avons trouvé des rendez-vous pris à la clinique avec cette adresse e-mail pour {{name}}. Est-ce vous ?",
+    "count": "Nombre de rendez-vous : {{count}}",
+    "yes": "Oui, les ajouter",
+    "no": "Non",
+    "success": "Les rendez-vous ont été ajoutés à votre compte."
   }
 }

@@ -36,6 +36,7 @@ const AUDIT_ACTIONS = [
   "doctor.absence_create",
   "doctor.absence_delete",
   "patient.anonymize",
+  "patient.claim_walk_in",
   "retention.run",
 ];
 

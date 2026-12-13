@@ -10,11 +10,12 @@ export const searchPatientProfiles = async (q) => {
   return response.data;
 };
 
-export const checkPatientDuplicates = async ({ firstName, lastName, phone }) => {
+export const checkPatientDuplicates = async ({ firstName, lastName, phone, email }) => {
   const response = await axiosInstance.post("/users/patient-profiles/check-duplicates", {
     firstName,
     lastName,
     phone,
+    email,
   });
   return response.data;
 };

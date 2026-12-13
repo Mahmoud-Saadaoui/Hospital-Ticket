@@ -89,6 +89,8 @@ export const ERROR_CODE_KEYS = {
   EMAIL_NOT_VERIFIED: "errors.emailNotVerified",
   EMAIL_TOKEN_INVALID: "errors.emailTokenInvalid",
   RESET_TOKEN_INVALID: "errors.resetTokenInvalid",
+  INVITE_INVALID: "errors.inviteInvalid",
+  CLAIM_CONFLICT: "errors.claimConflict",
   GOOGLE_LOGIN_DISABLED: "errors.googleLoginDisabled",
   GOOGLE_TOKEN_INVALID: "errors.googleTokenInvalid",
   GOOGLE_LOGIN_NOT_ALLOWED: "errors.googleLoginNotAllowed",

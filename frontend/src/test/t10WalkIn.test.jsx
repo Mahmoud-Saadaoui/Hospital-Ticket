@@ -194,3 +194,24 @@ describe("T10 walk-in page", () => {
     expect(screen.getByLabelText(ar.walkIn.searchLabel)).toBeInTheDocument();
   });
 });
+
+describe("T56 walk-in email that already has an account", () => {
+  it("sends the email to the duplicate check and warns without showing it", async () => {
+    const owner = { ...karim, _id: "p9", hasAccount: true };
+    mocks.check.mockResolvedValue({ data: { possibleDuplicates: [owner], emailHasAccount: true } });
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.newPatient }));
+    fireEvent.change(screen.getByLabelText(en.walkIn.firstName), { target: { value: "Someone" } });
+    fireEvent.change(screen.getByLabelText(en.walkIn.email), { target: { value: "karim@example.com" } });
+    fillBooking();
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.book }));
+
+    await screen.findByText(en.walkIn.emailHasAccount);
+    expect(mocks.check.mock.calls[0][0]).toMatchObject({ email: "karim@example.com" });
+    expect(mocks.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.useExisting }));
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.bookExisting }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0][0]).toMatchObject({ patientProfileId: "p9" });
+  });
+});

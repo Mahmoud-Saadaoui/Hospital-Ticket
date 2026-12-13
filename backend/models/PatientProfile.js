@@ -20,6 +20,10 @@ const patientProfileSchema = new mongoose.Schema(
     claimedAt: { type: Date, default: null },
     claimedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     claimMethod: { type: String, default: null },
+    // T56: the account profile this walk-in profile's appointments moved to.
+    mergedInto: { type: mongoose.Schema.Types.ObjectId, ref: "PatientProfile", default: null },
+    // T56: accounts that answered "No" to "Is this you?".
+    claimDeclinedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
     duplicateReviewStatus: { type: String, default: "unreviewed" },
     // T43: set when the profile was anonymized; it then names nobody.
     anonymizedAt: { type: Date, default: null },
@@ -33,6 +37,7 @@ patientProfileSchema.index(
 );
 patientProfileSchema.index({ phoneNormalized: 1 });
 patientProfileSchema.index({ normalizedName: 1 });
+patientProfileSchema.index({ email: 1 });
 
 patientProfileSchema.pre("validate", function normalizeProfile() {
   this.normalizedName = `${this.firstName} ${this.lastName || ""}`

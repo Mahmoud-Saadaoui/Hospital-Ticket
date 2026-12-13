@@ -13,6 +13,12 @@ vi.mock("../hooks/useAppointments", () => ({
   useMyAppointments: () => mocks.list,
   useCancelAppointment: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false }),
 }));
+// T56: the walk-in claim banner has its own test.
+vi.mock("../hooks/useWalkInClaim", () => ({
+  useClaimableProfiles: () => ({ data: { data: { profiles: [] } } }),
+  useClaimWalkIn: () => ({ mutate: vi.fn() }),
+  useDeclineClaim: () => ({ mutate: vi.fn() }),
+}));
 vi.mock("../hooks/useTicket", () => ({
   useResendTicket: () => ({ mutateAsync: vi.fn(), error: null }),
   useTicketImage: (_id, format) => ({

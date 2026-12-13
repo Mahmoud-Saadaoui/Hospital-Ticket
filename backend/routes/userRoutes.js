@@ -16,6 +16,18 @@ router
   .delete(requireRole("patient"), asyncHandler(userController.deleteMe));
 router.get("/me/export", requireRole("patient"), asyncHandler(userController.exportMe));
 router.post("/me/consent", asyncHandler(userController.acceptConsent));
+router.get(
+  "/me/claimable-profiles",
+  requireRole("patient"),
+  asyncHandler(userController.getClaimableProfiles)
+);
+router.post(
+  "/me/claimable-profiles/:id/decline",
+  validateObjectId,
+  requireRole("patient"),
+  asyncHandler(userController.declineClaimableProfile)
+);
+router.post("/me/claim-walk-in", requireRole("patient"), asyncHandler(userController.claimWalkIn));
 router
   .route("/staff")
   .post(requireAdmin, asyncHandler(userController.createStaff))

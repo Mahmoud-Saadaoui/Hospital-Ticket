@@ -22,6 +22,7 @@ const {
 } = require("../services/refreshSessionService");
 const { resolveUserRoles } = require("../services/scopeService");
 const {
+  acceptAccountInvite,
   requestPasswordReset,
   resendVerificationEmail,
   resetPassword: resetPasswordWithToken,
@@ -430,6 +431,42 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
+const INVITE_ERRORS = {
+  INVITE_INVALID: [400, "Invalid or expired invitation"],
+  USER_ALREADY_EXISTS: [409, "User already exists"],
+  CONSENT_REQUIRED: [400, "You must accept the privacy policy"],
+  WEAK_PASSWORD: [400, "Password does not meet the strength requirements"],
+};
+
+/**
+ * @desc Activate the account offered in a walk-in ticket email (T56). The
+ *       account takes over the walk-in profile itself; the patient then logs in.
+ * @route POST /auth/invite/accept {token, password, acceptPrivacy}
+ * @access public
+ */
+const acceptInvite = async (req, res, next) => {
+  if (hasNonString(req.body, ["token", "password"]) || !req.body?.token) {
+    return fail(res, 400, "Invalid or expired invitation", "INVITE_INVALID");
+  }
+  try {
+    await acceptAccountInvite({
+      token: req.body.token,
+      password: req.body.password,
+      acceptPrivacy: req.body.acceptPrivacy === true,
+    });
+    return res.status(201).json({ status: httpStatusText.SUCCESS, data: { accepted: true } });
+  } catch (error) {
+    if (INVITE_ERRORS[error.code]) {
+      const [status, title] = INVITE_ERRORS[error.code];
+      return fail(res, status, title, error.code);
+    }
+    if (error instanceof ContactConflictError) {
+      return fail(res, 409, "Contact already exists", "CONTACT_ALREADY_EXISTS");
+    }
+    return next(error);
+  }
+};
+
 const GOOGLE_ERRORS = {
   GOOGLE_LOGIN_DISABLED: [503, "Google login is not available"],
   GOOGLE_TOKEN_INVALID: [401, "Invalid Google credential"],
@@ -475,6 +512,7 @@ const googleLogin = async (req, res, next) => {
 };
 
 module.exports = {
+  acceptInvite,
   googleLogin,
   forgotPassword,
   resetPassword,

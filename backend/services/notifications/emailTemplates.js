@@ -26,6 +26,38 @@ const labels = {
   },
 };
 
+// T56: appended to a walk-in ticket when the email has no account yet.
+const inviteLabels = {
+  fr: {
+    heading: "Activez votre compte pour suivre vos rendez-vous",
+    message: (name) => `La clinique a enregistré ce rendez-vous au nom de ${name}. Activez votre compte pour retrouver vos rendez-vous en ligne.`,
+    action: "Activer mon compte",
+    expiry: "Ce lien est valable 30 jours. Si ce rendez-vous ne vous concerne pas, ignorez ce message.",
+  },
+  en: {
+    heading: "Activate your account to follow your appointments",
+    message: (name) => `The clinic booked this appointment for ${name}. Activate your account to see your appointments online.`,
+    action: "Activate my account",
+    expiry: "This link is valid for 30 days. If this appointment is not yours, ignore this message.",
+  },
+  ar: {
+    heading: "فعّل حسابك لمتابعة مواعيدك",
+    message: (name) => `سجّلت العيادة هذا الموعد باسم ${name}. فعّل حسابك لتجد مواعيدك على الإنترنت.`,
+    action: "تفعيل حسابي",
+    expiry: "هذا الرابط صالح لمدة 30 يوماً. إذا لم يكن هذا الموعد يخصّك، تجاهل هذه الرسالة.",
+  },
+};
+
+const renderInvite = (locale, invite) => {
+  if (!invite?.link) return { html: "", text: "" };
+  const copy = inviteLabels[locale] || inviteLabels.fr;
+  const name = String(invite.patientName || "").trim();
+  return {
+    html: `<section><h3>${copy.heading}</h3><p>${escapeHtml(copy.message(name))}</p><p><a href="${escapeHtml(invite.link)}">${copy.action}</a></p><p>${copy.expiry}</p></section>`,
+    text: `\n\n${copy.heading}\n${copy.message(name)}\n${invite.link}\n${copy.expiry}`,
+  };
+};
+
 const suspensionLabels = {
   fr: {
     subject: "Modification de votre rendez-vous",
@@ -200,8 +232,10 @@ const renderAppointmentConfirmation = ({
   appointmentDate,
   timeZone,
   branding,
+  invite,
 }) => {
   const copy = labels[locale] || labels.fr;
+  const inviteBlock = renderInvite(locale, invite);
   const formattedDate = new Intl.DateTimeFormat(
     locale === "ar" ? "ar-TN" : `${locale}-TN`,
     {
@@ -224,10 +258,11 @@ const renderAppointmentConfirmation = ({
       ${imageSources.qr ? `<img src="${escapeHtml(imageSources.qr)}" alt="${escapeHtml(copy.barcode)} QR" style="max-width:300px;" />` : ""}
       ${imageSources.code128 ? `<img src="${escapeHtml(imageSources.code128)}" alt="${escapeHtml(copy.barcode)} Code 128" style="max-width:300px;" />` : ""}
       <p>${copy.reminder}</p>
+      ${inviteBlock.html}
     </main>
   </body>
 </html>`,
-    text: `${brandTextLine(branding)}${copy.heading}\n${copy.barcode}: ${barcodeText}\n${copy.date}: ${formattedDate}\n${copy.reminder}`,
+    text: `${brandTextLine(branding)}${copy.heading}\n${copy.barcode}: ${barcodeText}\n${copy.date}: ${formattedDate}\n${copy.reminder}${inviteBlock.text}`,
   };
 };
 
