@@ -50,6 +50,7 @@ A web application that organizes appointment booking for **one** private clinic,
 - Error envelope `{ status:"fail", data:{ title, code } }`, with `code` in UPPER_SNAKE_CASE and translated on the frontend via `ERROR_CODE_KEYS` (fr/en/ar).
 - Frontend layering `api/ → hooks/ → pages/`, with no axios calls in pages. Use logical CSS properties for RTL.
 - Email: trim and lowercase. Phone: E.164 via libphonenumber-js (default country from config). A phone number is never proof of identity.
+- **A doctor's phone is reserved for that doctor** (`PHONE_IN_USE`, 409): no account (User) or patient profile may use it, and a doctor may not take a number an account or a profile already uses. This catches a patient who mistypes their number into a doctor's. Patients may still share a number between them (families, walk-ins: staff only get a duplicate warning). Checked in `services/phoneOwnershipService.js` on register, `PATCH /users/me`, walk-in profile creation, doctor create and update. Application check only: no index spans the three collections.
 - Anti-duplicate rule: application check plus unique index plus E11000 handling.
 - Appointment statuses `booked → checked_in → completed`, `booked → cancelled | no_show`, and `checked_in → cancelled`. Nothing is physically deleted, and every transition is audited.
 - Slot uniqueness: partial unique index `{doctorId, appointmentDateUtc}` where `occupiesSlot:true`. Rule of one active appointment per patient per doctor per clinic day: partial unique `{patientProfileId, doctorId, clinicLocalDateKey}`.
@@ -73,7 +74,7 @@ A web application that organizes appointment booking for **one** private clinic,
 | Refresh-token session families (old TASK-46) | Simple rotation on refresh plus revoke-all on reset or deactivation | Proportionate to a single-clinic deployment. |
 | Admin analytics (old TASK-44) | Small overview (today's counts, no-show rate, upcoming) | Avoid scope creep. |
 | Legacy compatibility fields and migration scripts (`HOSP-` barcodes, `isAdmin`, `legacyIsAdmin`, `patient`/`doctor` duplicates, `appointmentDate` plus `appointmentDateUtc`, `scripts/migrate*.js`) | **Removed before the first sale** | The database was recreated fresh (`opencode/PROGRESS.md`). There is no legacy data to protect, and dual fields already cause bugs (see `docs/archive/AUDIT-2026-12-05.md` §3.2). |
-| Doctor email and phone required and unique | Optional (unique when present) | A doctor is a directory entry. Requiring contacts blocks data entry and exposes personal data. |
+| Doctor email and phone required and unique | Optional (unique when present; a doctor's phone is also refused for any account or patient profile) | A doctor is a directory entry. Requiring contacts blocks data entry and exposes personal data. A mistyped patient number must not land on a doctor's. |
 | Patient profile photo upload | Removed | Data minimization. It serves no booking purpose. |
 
 ---
@@ -118,7 +119,7 @@ backend in-process jobs (node-cron, only when RUN_JOBS=true): no-show, reminders
 - **Appointment**: `barcodeToken` (unique), `doctorId`, `specialtyId`, `patientProfileId`, `bookedByUserId`, `appointmentDateUtc`, `durationMinutes`, `clinicLocalDateKey`, `status`, `occupiesSlot`, transition timestamps and actors, `cancelReason`, `followUpOf?`, `source`, `reminderSentAt?`. Barcode images are **generated on demand** from the token and are not stored as base64 in each document.
 - **DoctorDayLock**: `{doctorId, dateKey, version}`, a write-conflict anchor for race-safe booking (§5).
 - Audit: `AppointmentStatusAudit`, `TicketPrintAudit`, `NotificationDelivery` (existing), plus `AdminAuditLog {actorUserId, action, targetType, targetId, at, meta (no secrets, no PII beyond IDs)}`.
-- `ContactRegistry` stays (email uniqueness across User and Doctor; usernames are unique on User directly).
+- `ContactRegistry` stays (email uniqueness across User and Doctor; doctor phones unique among doctors; usernames are unique on User directly). Phone exclusivity between doctors and people is the application check described in §2.2.
 
 ### 4.5 API surface (summary; prefixes kept: `/auth`, `/users`, `/doctor`, `/appointment`, `/specialties`; new: `/clinic`)
 - `/auth`: `register`, `login {identifier,password}`, `google {credential}`, `email/verify`, `email/resend`, `password/forgot`, `password/reset`, `password/change` (patients and admins only), `refresh` (rotates), `logout`, `csrf`, `me`.

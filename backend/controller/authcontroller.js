@@ -32,6 +32,7 @@ const { signInWithGoogle } = require("../services/googleAuthService");
 const { getPrivacyPolicyVersion } = require("../services/clinicConfigService");
 const { fail } = require("../utils/apiError");
 const { logger } = require("../utils/logger");
+const { PhoneInUseError, assertPhoneNotDoctors } = require("../services/phoneOwnershipService");
 const {
   REFRESH_COOKIE,
   refreshCookieOptions,
@@ -123,6 +124,14 @@ const register = async (req, res, next) => {
       assertPasswordPolicy(password, { email });
     } catch {
       return fail(res, 400, "Password does not meet the strength requirements", "WEAK_PASSWORD");
+    }
+    try {
+      await assertPhoneNotDoctors(phone);
+    } catch (error) {
+      if (error instanceof PhoneInUseError) {
+        return fail(res, 409, "Phone number already used by someone else", "PHONE_IN_USE");
+      }
+      throw error;
     }
     session.startTransaction();
     const foundUser = await User.findOne({ email }).session(session).exec();

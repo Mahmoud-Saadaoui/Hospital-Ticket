@@ -321,7 +321,8 @@
     "consentRequired": "You must accept the privacy policy.",
     "policyVersionChanged": "The privacy policy has just changed. Read the new version, then accept it.",
     "reauthRequired": "Confirm your password or your Google account.",
-    "specialtyRequired": "A doctor must belong to a specialty. Add a specialty first."
+    "specialtyRequired": "A doctor must belong to a specialty. Add a specialty first.",
+    "phoneInUse": "This phone number is already used by someone else. Check that it is correct."
   },
   "patient": {
     "homeTitle": "Find the right doctor",

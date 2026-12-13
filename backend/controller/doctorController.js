@@ -10,6 +10,10 @@ const mongoose = require("mongoose");
 const { resolveActiveSpecialty } = require("../services/specialtyService");
 const { normalizePhone } = require("../utils/normalizePhone");
 const {
+  PhoneInUseError,
+  assertPhoneFreeForDoctor,
+} = require("../services/phoneOwnershipService");
+const {
   ContactConflictError,
   syncOwnerContacts,
 } = require("../services/contactRegistryService");
@@ -72,6 +76,9 @@ const sendDoctorConflict = (res, field) =>
   field === "email"
     ? fail(res, 409, "Doctor email already exists", "DOCTOR_EMAIL_EXISTS")
     : fail(res, 409, "Doctor phone already exists", "DOCTOR_PHONE_EXISTS");
+
+const sendPhoneInUse = (res) =>
+  fail(res, 409, "Phone number already used by someone else", "PHONE_IN_USE");
 
 const sendContactConflict = (res) =>
   fail(res, 409, "Contact already exists", "CONTACT_ALREADY_EXISTS");
@@ -170,6 +177,12 @@ const createDoctor = async (req, res, next) => {
         res,
         email && existingDoctor.email === email ? "email" : "phone"
       );
+    }
+    try {
+      await assertPhoneFreeForDoctor(phone);
+    } catch (error) {
+      if (error instanceof PhoneInUseError) return sendPhoneInUse(res);
+      throw error;
     }
 
     const session = await mongoose.startSession();
@@ -399,6 +412,14 @@ const updateDoctor = async (req, res, next) => {
             ? "email"
             : "phone"
         );
+      }
+    }
+    if (updates.phone) {
+      try {
+        await assertPhoneFreeForDoctor(updates.phone);
+      } catch (error) {
+        if (error instanceof PhoneInUseError) return sendPhoneInUse(res);
+        throw error;
       }
     }
 

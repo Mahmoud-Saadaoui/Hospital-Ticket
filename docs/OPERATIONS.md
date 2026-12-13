@@ -235,6 +235,7 @@ Result: every route matches the matrix. No authorization fix was needed.
 | 4 | Frontend dev tools (`eslint` → `minimatch`, `cross-spawn`). | critical / moderate, dev only | `npm audit fix` (lockfile only). Not shipped in the bundle. |
 | 5 | `node-cron` 3 → `uuid` < 11.1.1: bounds check missing when a buffer is passed. The app never passes one. | moderate | Accepted. Below the CI threshold (high). Upgrade with node-cron 4 in a later update window. |
 | 6 | `POST /users/patient-profiles/check-duplicates` is not limited to the staff member's specialties. | info | Accepted by design: it prevents duplicate profiles across the clinic, and it returns only names, a masked phone and flags. |
+| 7 | `PHONE_IN_USE` on registration tells the caller that a number is already taken (by a doctor). | info | Accepted by design: it stops a mistyped number from landing on a doctor's. The message never says whose number it is, and registration is rate limited. |
 
 After the fixes, `npm audit --omit=dev --audit-level=high` passes in `backend` and
 `frontend`. That is the CI gate.

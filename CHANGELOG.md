@@ -13,6 +13,23 @@ version runs on the migrated database.
 
 ## [Unreleased]
 
+### Added
+- In-app toasts confirm admin actions (doctors, specialties, staff, admins,
+  users) and report errors that had no message before (suspend, reactivate).
+
+### Changed
+- A doctor's phone number is reserved for that doctor: registration, profile
+  edit and walk-in creation refuse it, and a doctor cannot take a number an
+  account or patient profile already uses (`PHONE_IN_USE`).
+- One look for inline errors (Terracotta panel with an icon) across forms.
+- Admin area: the header keeps only the dashboard link, the sidebar scrolls on
+  its own, and pages have side gutters.
+- With no specialty, "Add a doctor" explains that one is needed and links to
+  the specialties page; the API answers `SPECIALTY_REQUIRED`. With a single
+  specialty, the doctor form shows it read-only.
+
+Migrations: none. Restore on rollback: no.
+
 ## [1.0.0] - Unreleased
 
 First release for a single clinic. Not tagged yet.

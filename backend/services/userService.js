@@ -3,6 +3,7 @@ const { revokeUserSessions } = require("./refreshSessionService");
 const { resolveUserRoles } = require("./scopeService");
 const { normalizePhone } = require("../utils/normalizePhone");
 const { DEFAULT_PHONE_COUNTRY } = require("./identityService");
+const { assertPhoneNotDoctors } = require("./phoneOwnershipService");
 const { assertNotSelf, withLastAdminGuard } = require("./adminService");
 const { recordAdminAction } = require("./auditService");
 const { getPrivacyPolicyVersion } = require("./clinicConfigService");
@@ -60,6 +61,7 @@ const updateOwnProfile = async (userId, body) => {
   if ("phone" in body) {
     const normalized = normalizePhone(body.phone, DEFAULT_PHONE_COUNTRY);
     if (!normalized) throw validationError("Invalid phone");
+    await assertPhoneNotDoctors(normalized);
     update.phone = normalized;
   }
 

@@ -92,6 +92,7 @@ const getUser = async (req, res) => {
 const OWN_PROFILE_STATUS = {
   VALIDATION_ERROR: 400,
   USER_NOT_FOUND: 404,
+  PHONE_IN_USE: 409,
   POLICY_VERSION_CHANGED: 409,
 };
 

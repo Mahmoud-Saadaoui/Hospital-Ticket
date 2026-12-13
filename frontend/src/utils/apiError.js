@@ -15,6 +15,7 @@ export const ERROR_CODE_KEYS = {
   USER_NOT_FOUND: "errors.userNotFound",
   DOCTOR_EMAIL_EXISTS: "errors.doctorEmailExists",
   DOCTOR_PHONE_EXISTS: "errors.doctorPhoneExists",
+  PHONE_IN_USE: "errors.phoneInUse",
   INVALID_PHONE: "errors.invalidPhone",
   PATIENT_ALREADY_HAS_TICKET: "appointment.alreadyBooked",
   SLOT_BOOKED: "appointment.booked",

@@ -234,6 +234,12 @@ item is ticked:
 Also, if the clinic wants a second admin (recommended, so the clinic is not
 locked out if one leaves): `/admin/admins`.
 
+Admin and staff accounts are created only by `npm run setup` (the first admin)
+and then from `/admin/admins` and `/admin/staff`. Never add the `admin` or
+`staff` role to a patient account directly in the database: such an account has
+no username, keeps an unverified email, a phone and a patient profile, and is
+not a state the application produces or supports.
+
 Then switch the interface to Arabic once and check that the pages read right to
 left.
 

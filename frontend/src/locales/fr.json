@@ -321,7 +321,8 @@
     "consentRequired": "Vous devez accepter la politique de confidentialité.",
     "policyVersionChanged": "La politique de confidentialité vient de changer. Relisez la nouvelle version puis acceptez-la.",
     "reauthRequired": "Confirmez votre mot de passe ou votre compte Google.",
-    "specialtyRequired": "Un médecin doit appartenir à une spécialité. Ajoutez d'abord une spécialité."
+    "specialtyRequired": "Un médecin doit appartenir à une spécialité. Ajoutez d'abord une spécialité.",
+    "phoneInUse": "Ce numéro de téléphone est déjà utilisé par une autre personne. Vérifiez qu'il est correct."
   },
   "patient": {
     "homeTitle": "Trouvez le bon médecin",

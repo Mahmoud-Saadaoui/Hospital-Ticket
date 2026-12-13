@@ -15,6 +15,7 @@ const { getClinicDateKey } = require("../utils/timezone");
 const { getClinicTimezone, getPrivacyPolicyVersion } = require("./clinicConfigService");
 const { generateBarcodeToken } = require("./barcodeService");
 const { computeDoctorAvailability } = require("./availabilityService");
+const { PhoneInUseError, assertPhoneNotDoctors } = require("./phoneOwnershipService");
 
 class BookingError extends Error {
   constructor(status, code, message) {
@@ -198,6 +199,16 @@ const bookAppointment = async ({
 
   if (!(await Doctor.exists({ _id: doctorId }))) {
     throw new BookingError(404, "DOCTOR_NOT_FOUND", "doctor not found");
+  }
+  if (newPatient?.phone) {
+    try {
+      await assertPhoneNotDoctors(newPatient.phone);
+    } catch (error) {
+      if (error instanceof PhoneInUseError) {
+        throw new BookingError(409, error.code, error.message);
+      }
+      throw error;
+    }
   }
   await ensureDoctorDayLock(doctorId, clinicLocalDateKey);
 
