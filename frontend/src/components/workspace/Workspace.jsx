@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Button, Callout, Flex } from "@radix-ui/themes";
+import { useCallback, useState } from "react";
+import { Button, Callout } from "@radix-ui/themes";
+import { PlusIcon } from "@radix-ui/react-icons";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import useAuth from "../../hooks/useAuth";
@@ -17,6 +18,7 @@ import CancelAppointmentDialog from "./CancelAppointmentDialog";
 import CompleteDialog from "./CompleteDialog";
 import PrintableTicket from "./PrintableTicket";
 import WorkspaceFilters from "./WorkspaceFilters";
+import WorkspaceSearch from "./WorkspaceSearch";
 import WorkspaceStatusTabs from "./WorkspaceStatusTabs";
 import WorkspaceTable from "./WorkspaceTable";
 
@@ -34,10 +36,16 @@ function Workspace() {
   const { user, hasRole } = useAuth();
   // T40: "?q=<code>" (from the failed-email list) searches all dates for it.
   const [searchParams] = useSearchParams();
-  const [filters, setFilters] = useState(() => {
-    const q = searchParams.get("q") || "";
-    return { date: q ? "" : today(), status: "", specialtyId: "", doctorId: "", q };
-  });
+  // T57: a search spans every date; the day is kept so clearing it returns there.
+  const [filters, setFilters] = useState(() => ({
+    date: today(),
+    status: "",
+    specialtyId: "",
+    doctorId: "",
+    q: searchParams.get("q") || "",
+  }));
+  const searching = Boolean(filters.q);
+  const todayKey = today();
   const [page, setPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [completeTarget, setCompleteTarget] = useState(null);
@@ -60,7 +68,12 @@ function Workspace() {
   const doctorsQuery = useDoctorsBySpecialty(doctorSpecialtyId, 1, DOCTOR_OPTIONS_LIMIT);
   const doctors = doctorSpecialtyId ? doctorsQuery.data?.data?.doctors || [] : [];
 
-  const workspaceQuery = useWorkspace({ ...filters, page, limit: PAGE_SIZE });
+  const workspaceQuery = useWorkspace({
+    ...filters,
+    date: searching ? "" : filters.date,
+    page,
+    limit: PAGE_SIZE,
+  });
   const data = workspaceQuery.data?.data;
   const items = data?.items || [];
   const counts = data?.counts || {};
@@ -71,10 +84,11 @@ function Workspace() {
   const printMutation = usePrintAppointment();
   const resendMutation = useResendTicket();
 
-  const changeFilters = (changes) => {
+  const changeFilters = useCallback((changes) => {
     setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
-  };
+  }, []);
+  const search = useCallback((q) => changeFilters({ q }), [changeFilters]);
 
   const showError = (error) =>
     setNotice({ color: "red", text: getApiErrorMessage(error, t("common.error"), t) });
@@ -146,19 +160,25 @@ function Workspace() {
 
   return (
     <div className="workspace">
-      <Flex gap="2" wrap="wrap">
-        <Button asChild>
-          <Link to="/staff/scanner">{t("scanner.open")}</Link>
-        </Button>
-        <Button asChild variant="soft">
-          <Link to="/staff/walk-ins">{t("walkIn.open")}</Link>
-        </Button>
-      </Flex>
+      <div className="workspace-head">
+        <WorkspaceSearch value={filters.q} onSearch={search} />
+        <div className="workspace-head__actions">
+          <Button asChild size="3">
+            <Link to="/staff/walk-ins">
+              <PlusIcon aria-hidden="true" /> {t("walkIn.open")}
+            </Link>
+          </Button>
+          <Button asChild size="3" variant="soft">
+            <Link to="/staff/scanner">{t("scanner.open")}</Link>
+          </Button>
+        </div>
+      </div>
 
       <WorkspaceFilters
         filters={filters}
         onChange={changeFilters}
-        onToday={() => changeFilters({ date: today() })}
+        today={todayKey}
+        onClearSearch={() => changeFilters({ q: "" })}
         specialties={allowedSpecialties}
         showSpecialty={!isSingle}
         doctors={doctors}
@@ -192,7 +212,8 @@ function Workspace() {
         <WorkspaceTable
           appointments={items}
           showSpecialty={!isSingle}
-          timeOnly={Boolean(filters.date)}
+          timeOnly={!searching}
+          showNow={!searching && filters.date === todayKey}
           pendingId={pendingId}
           onAction={onAction}
         />

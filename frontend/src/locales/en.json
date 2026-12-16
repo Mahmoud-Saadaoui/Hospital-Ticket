@@ -462,8 +462,7 @@
     "doctor": "Doctor",
     "allDoctors": "All doctors",
     "search": "Search",
-    "searchPlaceholder": "Name, phone or ticket code",
-    "searchSubmit": "Search",
+    "searchPlaceholder": "Patient, phone or ticket code",
     "time": "Time",
     "actions": "Actions",
     "checkIn": "Check in",
@@ -479,7 +478,14 @@
     "resent": "Ticket sent by email.",
     "empty": "No appointments match these filters.",
     "complete": "Complete",
-    "completed": "Visit completed."
+    "completed": "Visit completed.",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "resultsFor": "Results for “{{q}}”",
+    "clearSearch": "Clear search",
+    "moreActions": "More actions for {{name}}",
+    "code": "Code:",
+    "now": "Now {{time}}"
   },
   "complete": {
     "title": "Complete this visit?",

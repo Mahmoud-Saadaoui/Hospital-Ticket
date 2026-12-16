@@ -18,3 +18,12 @@ export const getRowActions = (appointment, now = new Date()) => ({
   resend: appointment.status === "booked",
   complete: appointment.status === "checked_in",
 });
+
+// T57: where the "now" line goes in a day list sorted by time: before the first
+// appointment that has not started yet (items.length when all are past).
+export const getNowIndex = (appointments, now = new Date()) => {
+  const index = appointments.findIndex(
+    (appointment) => new Date(appointment.appointmentDate).getTime() >= now.getTime()
+  );
+  return index === -1 ? appointments.length : index;
+};

@@ -79,7 +79,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done
 | T54 | Security review pass before the first sale | done | T01 to T53 |
 | T55 | Walk-in ticket: printed contact line and read-only public ticket page | done | T54 |
 | T56 | Walk-in patients reach their appointments online (invite and claim by verified email) | done | T55 |
-| T57 | Staff dashboard: "the day" view and one search field | todo | T56 |
+| T57 | Staff dashboard: "the day" view and one search field | done | T56 |
 | T58 | Walk-in booking in a side panel, search first | todo | T57 |
 
 ---
@@ -129,20 +129,6 @@ Context: a walk-in profile (`source: "walk_in"`, `userId: null`) is never linked
 ## Phase L: Staff readability
 
 Context: the staff dashboard shows nine controls before the first patient (scanner, walk-in, date, "Today", doctor, search field, "Search" button, six status tabs), three buttons of equal weight on every row, and a 16-character ticket code nobody reads. The walk-in page uses unstyled native inputs with inline labels (no `walk-in-*` rules exist in `index.css`) and makes staff leave the day list. Both tasks are frontend only: `GET /workspace` already searches every date when `date` is empty, and its items carry `patient.profileId`.
-
-### T57: Staff dashboard: "the day" view and one search field
-- **Status:** todo · **Depends:** T56
-- **Goal:** Staff open the dashboard and see today's patients at once, with one obvious action per row and one search field that finds a patient or a ticket on any date.
-- **Files:** `frontend/src/components/workspace/Workspace.jsx`, `WorkspaceFilters.jsx`, `WorkspaceStatusTabs.jsx`, `WorkspaceTable.jsx`, `frontend/src/utils/workspace.js`, `frontend/src/pages/StaffDashboardPage.jsx`, `frontend/src/index.css`, locales, `frontend/src/test/t08Workspace.test.jsx` (and other tests that assert the old controls).
-- **Acceptance:**
-  - **Day bar.** The date is shown as a formatted label between "previous day" and "next day" buttons. "Today" appears only when another day is shown. The native date input stays available to jump to a date. The doctor (and, in multi-specialty mode, specialty) select sits in the same bar. "Walk-in patient" and "Scanner" are the only buttons in the header.
-  - **Counters.** The status filter is one compact row of counters (All, Booked, Checked in, Completed, No-show, Cancelled) using the existing `counts`. Clicking one filters; the active one uses Cedar.
-  - **One search field.** No "Search" button. Typing searches after a short debounce (about 300 ms) once the text is at least 2 characters; clearing it returns to the day view. While a search is active the date filter is ignored (all dates, newest first, date and time shown on each row) and a header says "Results for « … »" with a clear button. Pressing Enter searches at once, so a USB barcode scanner that types the code and Enter finds the ticket. `/` focuses the field when no other field has focus. `?q=` from the failed-email list still works.
-  - **Rows.** The "Code" column is removed. Each row has at most one primary button chosen by status (`booked` today: "Check in"; `checked_in`: "Complete"). Print, resend and cancel move to a `⋯` menu (Radix `DropdownMenu`) that also shows the ticket code. Cancel stays styled as destructive. Allowed actions still come from `getRowActions`.
-  - **Now line.** In the day view for today, a "Now HH:MM" separator sits between past and upcoming appointments (clinic timezone). It is absent on other days and in search results.
-  - The admin appointment list (same `Workspace`) gets the same layout and keeps working.
-  - fr/en/ar strings exist; the bar, menu and now line read correctly in Arabic (RTL, logical properties). Only `DESIGN.md` tokens are used.
-- **Notes:** no backend change and no new dependency (`DropdownMenu` comes from `@radix-ui/themes`, already installed).
 
 ### T58: Walk-in booking in a side panel, search first
 - **Status:** todo · **Depends:** T57

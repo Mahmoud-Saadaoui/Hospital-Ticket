@@ -462,8 +462,7 @@
     "doctor": "Médecin",
     "allDoctors": "Tous les médecins",
     "search": "Recherche",
-    "searchPlaceholder": "Nom, téléphone ou code du ticket",
-    "searchSubmit": "Rechercher",
+    "searchPlaceholder": "Patient, téléphone ou code du ticket",
     "time": "Heure",
     "actions": "Actions",
     "checkIn": "Enregistrer l'arrivée",
@@ -479,7 +478,14 @@
     "resent": "Ticket envoyé par e-mail.",
     "empty": "Aucun rendez-vous ne correspond à ces filtres.",
     "complete": "Terminer",
-    "completed": "Consultation terminée."
+    "completed": "Consultation terminée.",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "resultsFor": "Résultats pour « {{q}} »",
+    "clearSearch": "Effacer la recherche",
+    "moreActions": "Autres actions pour {{name}}",
+    "code": "Code :",
+    "now": "Maintenant {{time}}"
   },
   "complete": {
     "title": "Terminer cette consultation ?",

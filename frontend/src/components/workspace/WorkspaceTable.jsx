@@ -1,11 +1,69 @@
-import { Badge, Button, Flex } from "@radix-ui/themes";
+import { Fragment } from "react";
+import { Badge, Button, DropdownMenu, IconButton } from "@radix-ui/themes";
+import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { useTranslation } from "react-i18next";
 import { getStatusColor } from "../../utils/appointmentStatus";
 import { formatDateTime, formatTime } from "../../utils/date";
 import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
-import { getRowActions } from "../../utils/workspace";
+import { getNowIndex, getRowActions } from "../../utils/workspace";
 
-function WorkspaceTable({ appointments, showSpecialty, timeOnly, pendingId, onAction }) {
+// T57: one primary button by status; the other actions live in the "⋯" menu.
+function RowActions({ appointment, busy, onAction }) {
+  const { t } = useTranslation();
+  const actions = getRowActions(appointment);
+  const act = (type) => () => onAction(type, appointment);
+  const hasMenu = actions.print || actions.resend || actions.cancel;
+
+  return (
+    <div className="workspace-actions">
+      {actions.checkIn && (
+        <Button size="2" disabled={busy} onClick={act("checkIn")}>
+          {t("workspace.checkIn")}
+        </Button>
+      )}
+      {actions.complete && (
+        <Button size="2" disabled={busy} onClick={act("complete")}>
+          {t("workspace.complete")}
+        </Button>
+      )}
+      {hasMenu && (
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            <IconButton
+              variant="ghost"
+              color="gray"
+              disabled={busy}
+              aria-label={t("workspace.moreActions", { name: appointment.patient?.name || "" })}
+            >
+              <DotsHorizontalIcon aria-hidden="true" />
+            </IconButton>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content align="end">
+            <DropdownMenu.Label>
+              {t("workspace.code")}&nbsp;<bdi dir="ltr">{appointment.barcodeToken}</bdi>
+            </DropdownMenu.Label>
+            {actions.print && (
+              <DropdownMenu.Item onSelect={act("print")}>{t("workspace.print")}</DropdownMenu.Item>
+            )}
+            {actions.resend && (
+              <DropdownMenu.Item onSelect={act("resend")}>{t("workspace.resend")}</DropdownMenu.Item>
+            )}
+            {actions.cancel && (
+              <>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item color="red" onSelect={act("cancel")}>
+                  {t("workspace.cancel")}
+                </DropdownMenu.Item>
+              </>
+            )}
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      )}
+    </div>
+  );
+}
+
+function WorkspaceTable({ appointments, showSpecialty, timeOnly, showNow, pendingId, onAction }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const columns = {
@@ -14,34 +72,45 @@ function WorkspaceTable({ appointments, showSpecialty, timeOnly, pendingId, onAc
     doctor: t("admin.appointmentDoctor"),
     ...(showSpecialty ? { specialty: t("doctor.specialty") } : {}),
     status: t("appointment.status.label"),
-    code: t("admin.appointmentCode"),
     actions: t("workspace.actions"),
   };
+  const columnCount = Object.keys(columns).length;
+  const now = new Date();
+  const nowIndex = showNow ? getNowIndex(appointments, now) : -1;
+  const nowRow = (
+    <tr className="workspace-now">
+      <td colSpan={columnCount}>
+        <span className="workspace-now__label">
+          {t("workspace.now", { time: formatTime(now, locale) })}
+        </span>
+      </td>
+    </tr>
+  );
 
   return (
     <div className="admin-appointment-table-wrapper">
-      <table className="admin-appointment-table">
+      <table className="admin-appointment-table workspace-table">
         <thead>
           <tr>
             {Object.entries(columns).map(([key, label]) => (
-              <th key={key} scope="col">{label}</th>
+              <th key={key} scope="col" className={key === "actions" ? "workspace-table__actions" : undefined}>
+                {label}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {appointments.map((appointment) => {
-            const actions = getRowActions(appointment);
-            const busy = pendingId === appointment._id;
-            const act = (type) => () => onAction(type, appointment);
-            return (
-              <tr key={appointment._id}>
-                <td data-label={columns.date}>
+          {appointments.map((appointment, index) => (
+            <Fragment key={appointment._id}>
+              {index === nowIndex && nowRow}
+              <tr>
+                <td data-label={columns.date} className="workspace-table__time">
                   {timeOnly
                     ? formatTime(appointment.appointmentDate, locale)
                     : formatDateTime(appointment.appointmentDate, locale)}
                 </td>
                 <td data-label={columns.patient}>
-                  <div>{appointment.patient?.name || "—"}</div>
+                  <div className="workspace-table__patient">{appointment.patient?.name || "—"}</div>
                   {appointment.patient?.phone && (
                     <small dir="ltr" className="workspace-phone">{appointment.patient.phone}</small>
                   )}
@@ -57,43 +126,17 @@ function WorkspaceTable({ appointments, showSpecialty, timeOnly, pendingId, onAc
                     {t(`appointment.status.${appointment.status}`)}
                   </Badge>
                 </td>
-                <td data-label={columns.code}>
-                  <span dir="ltr" className="admin-appointment-table__barcode">
-                    {appointment.barcodeToken}
-                  </span>
-                </td>
-                <td data-label={columns.actions}>
-                  <Flex gap="2" wrap="wrap">
-                    {actions.checkIn && (
-                      <Button size="1" disabled={busy} onClick={act("checkIn")}>
-                        {t("workspace.checkIn")}
-                      </Button>
-                    )}
-                    {actions.complete && (
-                      <Button size="1" disabled={busy} onClick={act("complete")}>
-                        {t("workspace.complete")}
-                      </Button>
-                    )}
-                    {actions.print && (
-                      <Button size="1" variant="soft" disabled={busy} onClick={act("print")}>
-                        {t("workspace.print")}
-                      </Button>
-                    )}
-                    {actions.resend && (
-                      <Button size="1" variant="soft" disabled={busy} onClick={act("resend")}>
-                        {t("workspace.resend")}
-                      </Button>
-                    )}
-                    {actions.cancel && (
-                      <Button size="1" variant="soft" color="red" disabled={busy} onClick={act("cancel")}>
-                        {t("workspace.cancel")}
-                      </Button>
-                    )}
-                  </Flex>
+                <td data-label={columns.actions} className="workspace-table__actions">
+                  <RowActions
+                    appointment={appointment}
+                    busy={pendingId === appointment._id}
+                    onAction={onAction}
+                  />
                 </td>
               </tr>
-            );
-          })}
+            </Fragment>
+          ))}
+          {nowIndex === appointments.length && nowRow}
         </tbody>
       </table>
     </div>

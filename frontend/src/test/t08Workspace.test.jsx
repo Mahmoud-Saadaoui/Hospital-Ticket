@@ -1,5 +1,6 @@
 import i18next from "i18next";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Theme } from "@radix-ui/themes";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +41,13 @@ vi.mock("../hooks/useAppointments", () => ({
 }));
 vi.mock("../hooks/usePrint", () => ({ usePrintAppointment: () => ({ mutateAsync: mocks.print }) }));
 vi.mock("../hooks/useTicket", () => ({ useResendTicket: () => ({ mutateAsync: mocks.resend }) }));
+
+// Radix menus measure their trigger; jsdom has no ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 const { default: StaffDashboardPage } = await import("../pages/StaffDashboardPage");
 
@@ -95,15 +103,24 @@ const renderPage = async (language = "en", initialEntries = ["/"]) => {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter initialEntries={initialEntries}>
-        <StaffDashboardPage />
-      </MemoryRouter>
+      <Theme>
+        <MemoryRouter initialEntries={initialEntries}>
+          <StaffDashboardPage />
+        </MemoryRouter>
+      </Theme>
     </I18nextProvider>
   );
 };
 
 const lastParams = () => mocks.workspace.mock.calls.at(-1)[0];
 const rowOf = (name) => within(screen.getByRole("table")).getByText(name).closest("tr");
+// T57: print, resend and cancel live in the row's "⋯" menu.
+const openMenu = async (name) => {
+  fireEvent.keyDown(screen.getByRole("button", { name: en.workspace.moreActions.replace("{{name}}", name) }), {
+    key: "Enter",
+  });
+  return screen.findByRole("menu");
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -125,6 +142,9 @@ describe("T08 staff dashboard", () => {
     expect(within(tabs).getByRole("button", { name: `${en.appointment.status.booked} 2` })).toBeInTheDocument();
     expect(screen.getByText("Karim Ben Ali")).toBeInTheDocument();
     expect(screen.getByText("*****678")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: en.admin.appointmentCode })).toBeNull();
+    expect(screen.queryByText("TOKEN-1")).toBeNull();
+    expect(screen.queryByRole("button", { name: en.workspace.today })).toBeNull();
     expect(screen.getByRole("link", { name: en.scanner.open })).toHaveAttribute("href", "/staff/scanner");
     expect(screen.getByRole("link", { name: en.walkIn.open })).toHaveAttribute("href", "/staff/walk-ins");
   });
@@ -142,11 +162,45 @@ describe("T08 staff dashboard", () => {
     fireEvent.change(screen.getByLabelText(en.workspace.date), { target: { value: "2026-12-01" } });
     expect(lastParams()).toMatchObject({ date: "2026-12-01" });
 
-    fireEvent.change(screen.getByPlaceholderText(en.workspace.searchPlaceholder), {
-      target: { value: " Karim " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: en.workspace.searchSubmit }));
-    expect(lastParams()).toMatchObject({ q: "Karim", page: 1 });
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.nextDay }));
+    expect(lastParams()).toMatchObject({ date: "2026-12-02" });
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.today }));
+    expect(lastParams()).toMatchObject({ date: getClinicDateKey(new Date()) });
+  });
+
+  it("searches while typing across all dates, then clears back to the day", async () => {
+    await renderPage();
+    const field = screen.getByRole("searchbox", { name: en.workspace.search });
+    fireEvent.change(field, { target: { value: "K" } });
+    fireEvent.change(field, { target: { value: " Karim " } });
+    await waitFor(() => expect(lastParams()).toMatchObject({ q: "Karim", date: "", page: 1 }));
+    expect(mocks.workspace.mock.calls.some(([params]) => params.q === "K")).toBe(false);
+    expect(screen.getByText("Results for “Karim”")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: en.admin.appointmentDateTime })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.clearSearch }));
+    expect(lastParams()).toMatchObject({ q: "", date: getClinicDateKey(new Date()) });
+    expect(field).toHaveValue("");
+  });
+
+  it("searches at once on Enter (barcode scanner) and focuses the field with /", async () => {
+    await renderPage();
+    const field = screen.getByRole("searchbox", { name: en.workspace.search });
+    fireEvent.keyDown(window, { key: "/" });
+    expect(field).toHaveFocus();
+    fireEvent.change(field, { target: { value: "TOKEN-2" } });
+    fireEvent.submit(field.closest("form"));
+    expect(lastParams()).toMatchObject({ q: "TOKEN-2", date: "" });
+  });
+
+  it("draws the now line on today's list only", async () => {
+    const { unmount } = await renderPage();
+    expect(screen.getByText(/^Now /)).toBeInTheDocument();
+    unmount();
+
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: en.workspace.previousDay }));
+    expect(screen.queryByText(/^Now /)).toBeNull();
   });
 
   it("lists only the staff member's specialties and hides the filter in single mode", async () => {
@@ -168,7 +222,10 @@ describe("T08 staff dashboard", () => {
     await renderPage();
     const today = rowOf("Karim Ben Ali");
     expect(within(rowOf("Leila Trabelsi")).queryByRole("button", { name: en.workspace.checkIn })).toBeNull();
-    expect(within(rowOf("Leila Trabelsi")).getByRole("button", { name: en.workspace.resend })).toBeInTheDocument();
+    const menu = await openMenu("Leila Trabelsi");
+    expect(within(menu).getByText("TOKEN-2")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: en.workspace.resend })).toBeInTheDocument();
+    fireEvent.keyDown(menu, { key: "Escape" });
     expect(within(rowOf("Nour Haddad")).queryAllByRole("button")).toHaveLength(0);
 
     fireEvent.click(within(today).getByRole("button", { name: en.workspace.checkIn }));
@@ -182,7 +239,7 @@ describe("T08 staff dashboard", () => {
     });
     mocks.cancel.mockResolvedValueOnce({});
     await renderPage();
-    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.cancel }));
+    fireEvent.click(within(await openMenu("Karim Ben Ali")).getByRole("menuitem", { name: en.workspace.cancel }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: en.workspace.confirmCancel });
     expect(confirm).toBeDisabled();
@@ -208,12 +265,13 @@ describe("T08 staff dashboard", () => {
     });
     mocks.resend.mockResolvedValue({});
     await renderPage();
-    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.print }));
+    fireEvent.click(within(await openMenu("Karim Ben Ali")).getByRole("menuitem", { name: en.workspace.print }));
     await waitFor(() => expect(mocks.print).toHaveBeenCalledWith(expect.objectContaining({ appointmentId: "a1" })));
     expect(await screen.findByLabelText(en.scanner.printableTicket)).toBeInTheDocument();
     await waitFor(() => expect(printSpy).toHaveBeenCalled());
 
-    fireEvent.click(within(rowOf("Karim Ben Ali")).getByRole("button", { name: en.workspace.resend }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click(within(await openMenu("Karim Ben Ali")).getByRole("menuitem", { name: en.workspace.resend }));
     await waitFor(() => expect(mocks.resend).toHaveBeenCalledWith("a1"));
     expect(await screen.findByText(en.workspace.resent)).toBeInTheDocument();
     printSpy.mockRestore();
@@ -237,5 +295,6 @@ describe("T08 staff dashboard", () => {
   it("prefills the search from ?q= and clears the date", async () => {
     await renderPage("en", ["/staff?q=TOKEN-2"]);
     expect(lastParams()).toMatchObject({ q: "TOKEN-2", date: "" });
+    expect(screen.getByRole("searchbox", { name: en.workspace.search })).toHaveValue("TOKEN-2");
   });
 });

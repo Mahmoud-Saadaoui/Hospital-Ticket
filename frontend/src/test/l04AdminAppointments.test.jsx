@@ -1,5 +1,6 @@
 import i18next from "i18next";
 import { render, screen, within } from "@testing-library/react";
+import { Theme } from "@radix-ui/themes";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -45,9 +46,11 @@ const renderIn = async (language = "en") => {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
-        <AdminAppointmentsPage />
-      </MemoryRouter>
+      <Theme>
+        <MemoryRouter>
+          <AdminAppointmentsPage />
+        </MemoryRouter>
+      </Theme>
     </I18nextProvider>
   );
 };
@@ -69,15 +72,15 @@ describe("L04 admin appointment list", () => {
       dict.admin.appointmentDoctor,
       dict.doctor.specialty,
       dict.appointment.status.label,
-      dict.admin.appointmentCode,
       dict.workspace.actions,
     ]);
-    const row = screen.getAllByRole("row")[1];
+    const row = screen.getByText("Karim Ben Ali").closest("tr");
     expect(within(row).getByText("Karim Ben Ali")).toBeInTheDocument();
     expect(within(row).getByText("Dr Amal")).toBeInTheDocument();
     expect(within(row).getByText(specialty)).toBeInTheDocument();
     expect(within(row).getByText(dict.appointment.status.checked_in)).toBeInTheDocument();
-    expect(within(row).getByText("L04Token12345678")).toBeInTheDocument();
+    // T57: the ticket code moved from a column to the row's "⋯" menu.
+    expect(within(row).queryByText("L04Token12345678")).toBeNull();
   });
 
   it("shows the empty state, not an error, for an empty list", async () => {

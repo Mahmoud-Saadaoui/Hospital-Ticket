@@ -1,5 +1,6 @@
 import i18next from "i18next";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Theme } from "@radix-ui/themes";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -110,6 +111,13 @@ vi.mock("../hooks/useAvailability", async (importOriginal) => {
 vi.mock("../hooks/usePrint", () => ({ usePrintAppointment: () => ({ mutateAsync: mocks.print }) }));
 vi.mock("../hooks/useTicket", () => ({ useResendTicket: () => ({ mutateAsync: mocks.resend }) }));
 
+// Radix menus measure their trigger; jsdom has no ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 const { default: StaffDashboardPage } = await import("../pages/StaffDashboardPage");
 const { default: StaffScannerPage } = await import("../pages/StaffScannerPage");
 
@@ -123,7 +131,9 @@ const renderWith = async (ui, language = "en") => {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <Theme>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </Theme>
     </I18nextProvider>
   );
 };
