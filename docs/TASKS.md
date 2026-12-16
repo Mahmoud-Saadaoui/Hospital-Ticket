@@ -79,6 +79,8 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done
 | T54 | Security review pass before the first sale | done | T01 to T53 |
 | T55 | Walk-in ticket: printed contact line and read-only public ticket page | done | T54 |
 | T56 | Walk-in patients reach their appointments online (invite and claim by verified email) | done | T55 |
+| T57 | Staff dashboard: "the day" view and one search field | todo | T56 |
+| T58 | Walk-in booking in a side panel, search first | todo | T57 |
 
 ---
 
@@ -121,3 +123,39 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done
 ## Phase K: Walk-in patients after the first sale
 
 Context: a walk-in profile (`source: "walk_in"`, `userId: null`) is never linked to an account. If the same person registers later, `register` (and Google sign-in) creates a second profile through `ensurePatientProfileForUser`, so `GET /appointment/mine` never shows the walk-in appointments. Side effects: the "one active appointment per patient per doctor per day" index is keyed on `patientProfileId`, so two profiles of one person bypass it, and `GET /users/me/export` and `DELETE /users/me` miss the walk-in appointments. Many walk-in patients (older people) have no email, so a solution must not require an account to book.
+
+---
+
+## Phase L: Staff readability
+
+Context: the staff dashboard shows nine controls before the first patient (scanner, walk-in, date, "Today", doctor, search field, "Search" button, six status tabs), three buttons of equal weight on every row, and a 16-character ticket code nobody reads. The walk-in page uses unstyled native inputs with inline labels (no `walk-in-*` rules exist in `index.css`) and makes staff leave the day list. Both tasks are frontend only: `GET /workspace` already searches every date when `date` is empty, and its items carry `patient.profileId`.
+
+### T57: Staff dashboard: "the day" view and one search field
+- **Status:** todo · **Depends:** T56
+- **Goal:** Staff open the dashboard and see today's patients at once, with one obvious action per row and one search field that finds a patient or a ticket on any date.
+- **Files:** `frontend/src/components/workspace/Workspace.jsx`, `WorkspaceFilters.jsx`, `WorkspaceStatusTabs.jsx`, `WorkspaceTable.jsx`, `frontend/src/utils/workspace.js`, `frontend/src/pages/StaffDashboardPage.jsx`, `frontend/src/index.css`, locales, `frontend/src/test/t08Workspace.test.jsx` (and other tests that assert the old controls).
+- **Acceptance:**
+  - **Day bar.** The date is shown as a formatted label between "previous day" and "next day" buttons. "Today" appears only when another day is shown. The native date input stays available to jump to a date. The doctor (and, in multi-specialty mode, specialty) select sits in the same bar. "Walk-in patient" and "Scanner" are the only buttons in the header.
+  - **Counters.** The status filter is one compact row of counters (All, Booked, Checked in, Completed, No-show, Cancelled) using the existing `counts`. Clicking one filters; the active one uses Cedar.
+  - **One search field.** No "Search" button. Typing searches after a short debounce (about 300 ms) once the text is at least 2 characters; clearing it returns to the day view. While a search is active the date filter is ignored (all dates, newest first, date and time shown on each row) and a header says "Results for « … »" with a clear button. Pressing Enter searches at once, so a USB barcode scanner that types the code and Enter finds the ticket. `/` focuses the field when no other field has focus. `?q=` from the failed-email list still works.
+  - **Rows.** The "Code" column is removed. Each row has at most one primary button chosen by status (`booked` today: "Check in"; `checked_in`: "Complete"). Print, resend and cancel move to a `⋯` menu (Radix `DropdownMenu`) that also shows the ticket code. Cancel stays styled as destructive. Allowed actions still come from `getRowActions`.
+  - **Now line.** In the day view for today, a "Now HH:MM" separator sits between past and upcoming appointments (clinic timezone). It is absent on other days and in search results.
+  - The admin appointment list (same `Workspace`) gets the same layout and keeps working.
+  - fr/en/ar strings exist; the bar, menu and now line read correctly in Arabic (RTL, logical properties). Only `DESIGN.md` tokens are used.
+- **Notes:** no backend change and no new dependency (`DropdownMenu` comes from `@radix-ui/themes`, already installed).
+
+### T58: Walk-in booking in a side panel, search first
+- **Status:** todo · **Depends:** T57
+- **Goal:** Staff book a walk-in patient without leaving the day list, starting from one field that finds an existing profile or creates a new one.
+- **Files:** `frontend/src/pages/WalkInPage.jsx` (its logic moves to a new `frontend/src/components/walkIn/WalkInPanel.jsx`), `frontend/src/components/workspace/Workspace.jsx`, `WorkspaceTable.jsx`, `frontend/src/components/appointments/SlotPicker.jsx` (use), `frontend/src/routes.jsx`, `frontend/src/index.css`, locales, walk-in tests.
+- **Acceptance:**
+  - "Walk-in patient" on the dashboard opens a side panel (Radix `Dialog` styled as a sheet at the inline end, full screen under 48rem) over the day list. Escape or ✕ closes it.
+  - **One patient field.** Typing a name or phone lists matching profiles as you type (existing `usePatientProfileSearch`, minimum length unchanged), each with "Choose". The list ends with "+ New patient « … »", which opens the new-patient fields prefilled: digits go to the phone, text to the first name. A chosen profile shows as a removable chip.
+  - New-patient fields use Radix `TextField`, labels above, first and last name side by side, then phone and email (email marked optional, as the backend accepts it empty).
+  - Doctor select, then the slot picker starting on today; slots are clickable chips.
+  - One submit button that summarises the booking ("Book Ahmed · 09:30 · Dr …"). The duplicate warning, "Use this profile" and "Create anyway" keep their current behaviour, shown inside the panel.
+  - On success the panel closes, the day list refetches, and the new row is highlighted briefly.
+  - From a search result row, the `⋯` menu offers "New appointment", which opens the panel with that profile already chosen.
+  - `/staff/walk-ins` keeps working: it opens the dashboard with the panel open.
+  - fr/en/ar strings exist; the panel opens from the inline end and reads correctly in Arabic (RTL). Only `DESIGN.md` tokens are used.
+- **Notes:** no backend change and no new dependency.
