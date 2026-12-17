@@ -192,19 +192,20 @@
     "open": "Ajouter un patient",
     "searchLabel": "Rechercher un patient existant",
     "searchPlaceholder": "Nom ou téléphone",
-    "search": "Rechercher",
     "newPatient": "Nouveau patient",
     "noResults": "Aucun patient trouvé. Vérifiez l'orthographe ou créez un nouveau patient.",
-    "results": "Résultats de la recherche",
     "select": "Choisir",
-    "selected": "Patient",
-    "change": "Changer",
     "backToSearch": "Retour à la recherche",
     "hasAccount": "a un compte",
     "useExisting": "Utiliser ce patient",
     "createAnyway": "Créer quand même",
     "bookExisting": "Réserver",
-    "emailHasAccount": "Cette adresse e-mail a déjà un compte : prenez le rendez-vous sur le profil de ce patient."
+    "emailHasAccount": "Cette adresse e-mail a déjà un compte : prenez le rendez-vous sur le profil de ce patient.",
+    "patient": "Patient",
+    "newPatientNamed": "Nouveau patient « {{text}} »",
+    "removePatient": "Retirer {{name}}",
+    "optional": "facultatif",
+    "results": "Résultats de la recherche"
   },
   "notFound": {
     "title": "404",
@@ -485,7 +486,8 @@
     "clearSearch": "Effacer la recherche",
     "moreActions": "Autres actions pour {{name}}",
     "code": "Code :",
-    "now": "Maintenant {{time}}"
+    "now": "Maintenant {{time}}",
+    "newAppointment": "Nouveau rendez-vous"
   },
   "complete": {
     "title": "Terminer cette consultation ?",

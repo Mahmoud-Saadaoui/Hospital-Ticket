@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { Badge, Button, DropdownMenu, IconButton } from "@radix-ui/themes";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { useTranslation } from "react-i18next";
@@ -8,11 +8,13 @@ import { getSpecialtyDisplayName } from "../../utils/specialtyUi";
 import { getNowIndex, getRowActions } from "../../utils/workspace";
 
 // T57: one primary button by status; the other actions live in the "⋯" menu.
-function RowActions({ appointment, busy, onAction }) {
+function RowActions({ appointment, busy, canBookAgain, onAction }) {
   const { t } = useTranslation();
   const actions = getRowActions(appointment);
   const act = (type) => () => onAction(type, appointment);
-  const hasMenu = actions.print || actions.resend || actions.cancel;
+  // T58: a search result can start a new walk-in booking for the same profile.
+  const bookAgain = canBookAgain && Boolean(appointment.patient?.profileId);
+  const hasMenu = bookAgain || actions.print || actions.resend || actions.cancel;
 
   return (
     <div className="workspace-actions">
@@ -42,6 +44,11 @@ function RowActions({ appointment, busy, onAction }) {
             <DropdownMenu.Label>
               {t("workspace.code")}&nbsp;<bdi dir="ltr">{appointment.barcodeToken}</bdi>
             </DropdownMenu.Label>
+            {bookAgain && (
+              <DropdownMenu.Item onSelect={act("newAppointment")}>
+                {t("workspace.newAppointment")}
+              </DropdownMenu.Item>
+            )}
             {actions.print && (
               <DropdownMenu.Item onSelect={act("print")}>{t("workspace.print")}</DropdownMenu.Item>
             )}
@@ -63,8 +70,24 @@ function RowActions({ appointment, busy, onAction }) {
   );
 }
 
-function WorkspaceTable({ appointments, showSpecialty, timeOnly, showNow, pendingId, onAction }) {
+function WorkspaceTable({
+  appointments,
+  showSpecialty,
+  timeOnly,
+  showNow,
+  pendingId,
+  highlightId,
+  canBookAgain,
+  onAction,
+}) {
   const { t, i18n } = useTranslation();
+  const highlightRef = useRef(null);
+  const highlightShown = appointments.some((appointment) => appointment._id === highlightId);
+
+  // T58: bring a just-booked row into view once the refetched list contains it.
+  useEffect(() => {
+    if (highlightShown) highlightRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [highlightShown]);
   const locale = i18n.language;
   const columns = {
     date: timeOnly ? t("workspace.time") : t("admin.appointmentDateTime"),
@@ -103,7 +126,10 @@ function WorkspaceTable({ appointments, showSpecialty, timeOnly, showNow, pendin
           {appointments.map((appointment, index) => (
             <Fragment key={appointment._id}>
               {index === nowIndex && nowRow}
-              <tr>
+              <tr
+                ref={appointment._id === highlightId ? highlightRef : undefined}
+                className={appointment._id === highlightId ? "workspace-row--new" : undefined}
+              >
                 <td data-label={columns.date} className="workspace-table__time">
                   {timeOnly
                     ? formatTime(appointment.appointmentDate, locale)
@@ -130,6 +156,7 @@ function WorkspaceTable({ appointments, showSpecialty, timeOnly, showNow, pendin
                   <RowActions
                     appointment={appointment}
                     busy={pendingId === appointment._id}
+                    canBookAgain={canBookAgain}
                     onAction={onAction}
                   />
                 </td>

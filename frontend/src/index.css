@@ -1309,6 +1309,186 @@ select:focus-visible {
   color: var(--color-text-muted);
 }
 
+/* T58: a just-booked row, highlighted briefly. */
+.workspace-table tr.workspace-row--new td {
+  background: var(--color-primary-soft);
+  transition: background-color var(--dur-slow) var(--ease-out);
+}
+
+/* T58: walk-in booking sheet. A Radix Themes Dialog pinned to the inline end,
+   full screen under 48rem. Logical properties only (RTL). */
+.rt-DialogScrollPadding:has(> .walk-in-sheet) {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 100%;
+  padding: 0;
+}
+
+.walk-in-sheet.rt-DialogContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: var(--space-5);
+  border-radius: 0;
+  box-shadow: var(--shadow-float);
+  overflow-y: auto;
+  animation: walk-in-sheet-in var(--dur-base) var(--ease-out);
+}
+
+[dir="rtl"] .walk-in-sheet.rt-DialogContent {
+  animation-name: walk-in-sheet-in-rtl;
+}
+
+@media (min-width: 48rem) {
+  .walk-in-sheet.rt-DialogContent {
+    border-start-start-radius: var(--radius-lg);
+    border-end-start-radius: var(--radius-lg);
+  }
+}
+
+@keyframes walk-in-sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes walk-in-sheet-in-rtl {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walk-in-sheet.rt-DialogContent,
+  [dir="rtl"] .walk-in-sheet.rt-DialogContent {
+    animation: none;
+  }
+}
+
+.walk-in-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.walk-in-form,
+.walk-in-step,
+.walk-in-new {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.walk-in-form {
+  flex: 1;
+  align-content: start;
+}
+
+.walk-in-step + .walk-in-step {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.walk-in-field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.walk-in-field__label {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.walk-in-field__hint {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.walk-in-new__names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.walk-in-select {
+  min-height: var(--tap-min);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.walk-in-select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.walk-in-results {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.walk-in-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.walk-in-results__new {
+  padding: var(--space-2) var(--space-3);
+}
+
+.walk-in-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+}
+
+.walk-in-duplicates {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-alert-soft);
+}
+
+.walk-in-sheet__foot {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--space-5));
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-4) var(--space-5);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.walk-in-sheet__foot .rt-Button {
+  width: 100%;
+  height: auto;
+  min-height: var(--tap-min);
+  white-space: normal;
+}
+
 /* T29: clinic closures calendar. Logical properties only (RTL). */
 [dir="rtl"] .rtl-flip {
   display: inline-block;

@@ -192,19 +192,20 @@
     "open": "إضافة مريض",
     "searchLabel": "البحث عن مريض موجود",
     "searchPlaceholder": "الاسم أو الهاتف",
-    "search": "بحث",
     "newPatient": "مريض جديد",
     "noResults": "لم يتم العثور على أي مريض. تحقق من الكتابة أو أنشئ مريضاً جديداً.",
-    "results": "نتائج البحث",
     "select": "اختيار",
-    "selected": "المريض",
-    "change": "تغيير",
     "backToSearch": "العودة إلى البحث",
     "hasAccount": "لديه حساب",
     "useExisting": "استخدام هذا المريض",
     "createAnyway": "إنشاء على أي حال",
     "bookExisting": "حجز",
-    "emailHasAccount": "لهذا البريد الإلكتروني حساب: احجز الموعد على ملف هذا المريض."
+    "emailHasAccount": "لهذا البريد الإلكتروني حساب: احجز الموعد على ملف هذا المريض.",
+    "patient": "المريض",
+    "newPatientNamed": "مريض جديد « {{text}} »",
+    "removePatient": "إزالة {{name}}",
+    "optional": "اختياري",
+    "results": "نتائج البحث"
   },
   "notFound": {
     "title": "404",
@@ -485,7 +486,8 @@
     "clearSearch": "مسح البحث",
     "moreActions": "إجراءات أخرى لـ {{name}}",
     "code": "الرمز:",
-    "now": "الآن {{time}}"
+    "now": "الآن {{time}}",
+    "newAppointment": "موعد جديد"
   },
   "complete": {
     "title": "إنهاء هذه الزيارة؟",

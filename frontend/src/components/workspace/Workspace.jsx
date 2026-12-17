@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button, Callout } from "@radix-ui/themes";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { Link, useSearchParams } from "react-router-dom";
@@ -14,6 +14,7 @@ import { useResendTicket } from "../../hooks/useTicket";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { getClinicDateKey } from "../../utils/date";
 import Pagination from "../common/Pagination";
+import WalkInPanel from "../walkIn/WalkInPanel";
 import CancelAppointmentDialog from "./CancelAppointmentDialog";
 import CompleteDialog from "./CompleteDialog";
 import PrintableTicket from "./PrintableTicket";
@@ -24,6 +25,8 @@ import WorkspaceTable from "./WorkspaceTable";
 
 const PAGE_SIZE = 50;
 const DOCTOR_OPTIONS_LIMIT = 50;
+// T58: how long a newly booked row stays highlighted.
+const HIGHLIGHT_MS = 4000;
 
 const today = () => getClinicDateKey(new Date());
 
@@ -35,7 +38,7 @@ function Workspace() {
   const { t } = useTranslation();
   const { user, hasRole } = useAuth();
   // T40: "?q=<code>" (from the failed-email list) searches all dates for it.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // T57: a search spans every date; the day is kept so clearing it returns there.
   const [filters, setFilters] = useState(() => ({
     date: today(),
@@ -52,6 +55,17 @@ function Workspace() {
   const [notice, setNotice] = useState(null);
   const [pendingId, setPendingId] = useState(null);
   const [printPayload, setPrintPayload] = useState(null);
+  // T58: the walk-in panel ({ profile } or null); "?walkIn=1" (old /staff/walk-ins) opens it.
+  const [walkIn, setWalkIn] = useState(() =>
+    searchParams.get("walkIn") ? { profile: null } : null
+  );
+  const [highlightId, setHighlightId] = useState(null);
+
+  useEffect(() => {
+    if (!highlightId) return undefined;
+    const timer = window.setTimeout(() => setHighlightId(null), HIGHLIGHT_MS);
+    return () => window.clearTimeout(timer);
+  }, [highlightId]);
 
   const specialtiesQuery = useSpecialties();
   const specialties = specialtiesQuery.data?.data?.specialties || [];
@@ -90,6 +104,25 @@ function Workspace() {
   }, []);
   const search = useCallback((q) => changeFilters({ q }), [changeFilters]);
 
+  const closeWalkIn = () => {
+    setWalkIn(null);
+    if (searchParams.has("walkIn")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("walkIn");
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  // Show the day of the new appointment, where its row is highlighted.
+  const onWalkInBooked = (appointment) => {
+    closeWalkIn();
+    setNotice({ color: "green", text: t("walkIn.success") });
+    if (!appointment?._id) return;
+    const when = appointment.appointmentDateUtc || appointment.appointmentDate;
+    changeFilters({ q: "", status: "", ...(when ? { date: getClinicDateKey(new Date(when)) } : {}) });
+    setHighlightId(appointment._id);
+  };
+
   const showError = (error) =>
     setNotice({ color: "red", text: getApiErrorMessage(error, t("common.error"), t) });
 
@@ -109,6 +142,11 @@ function Workspace() {
   };
 
   const onAction = (type, appointment) => {
+    if (type === "newAppointment") {
+      const { profileId, name, phone } = appointment.patient || {};
+      if (profileId) setWalkIn({ profile: { _id: profileId, name, phone } });
+      return null;
+    }
     if (type === "cancel") {
       setNotice(null);
       setCancelTarget(appointment);
@@ -163,10 +201,8 @@ function Workspace() {
       <div className="workspace-head">
         <WorkspaceSearch value={filters.q} onSearch={search} />
         <div className="workspace-head__actions">
-          <Button asChild size="3">
-            <Link to="/staff/walk-ins">
-              <PlusIcon aria-hidden="true" /> {t("walkIn.open")}
-            </Link>
+          <Button size="3" onClick={() => setWalkIn({ profile: null })}>
+            <PlusIcon aria-hidden="true" /> {t("walkIn.open")}
           </Button>
           <Button asChild size="3" variant="soft">
             <Link to="/staff/scanner">{t("scanner.open")}</Link>
@@ -215,6 +251,8 @@ function Workspace() {
           timeOnly={!searching}
           showNow={!searching && filters.date === todayKey}
           pendingId={pendingId}
+          highlightId={highlightId}
+          canBookAgain={searching}
           onAction={onAction}
         />
       )}
@@ -245,6 +283,13 @@ function Workspace() {
           appointment={completeTarget}
           onCompleted={() => setNotice({ color: "green", text: t("workspace.completed") })}
           onClose={() => setCompleteTarget(null)}
+        />
+      )}
+      {walkIn && (
+        <WalkInPanel
+          initialProfile={walkIn.profile}
+          onClose={closeWalkIn}
+          onBooked={onWalkInBooked}
         />
       )}
       <PrintableTicket payload={printPayload} />

@@ -39,7 +39,6 @@ const AdminHoursPage = lazy(() => import("./pages/admin/AdminHoursPage"));
 const AdminDoctorSchedulePage = lazy(() => import("./pages/admin/AdminDoctorSchedulePage"));
 const StaffDashboardPage = lazy(() => import("./pages/StaffDashboardPage"));
 const StaffScannerPage = lazy(() => import("./pages/StaffScannerPage"));
-const WalkInPage = lazy(() => import("./pages/WalkInPage"));
 
 function Router() {
   const { t } = useTranslation();
@@ -135,12 +134,9 @@ function Router() {
           ),
         },
         {
+          // T58: walk-in booking is a panel over the day list.
           path: "/staff/walk-ins",
-          element: (
-            <StaffRoute>
-              <WalkInPage />
-            </StaffRoute>
-          ),
+          element: <Navigate to="/staff?walkIn=1" replace />,
         },
         {
           path: "/admin",

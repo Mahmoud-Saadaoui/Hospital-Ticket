@@ -80,7 +80,7 @@ Status values: `todo`, `partial` (code exists but is incomplete or wrong), `done
 | T55 | Walk-in ticket: printed contact line and read-only public ticket page | done | T54 |
 | T56 | Walk-in patients reach their appointments online (invite and claim by verified email) | done | T55 |
 | T57 | Staff dashboard: "the day" view and one search field | done | T56 |
-| T58 | Walk-in booking in a side panel, search first | todo | T57 |
+| T58 | Walk-in booking in a side panel, search first | done | T57 |
 
 ---
 
@@ -129,19 +129,3 @@ Context: a walk-in profile (`source: "walk_in"`, `userId: null`) is never linked
 ## Phase L: Staff readability
 
 Context: the staff dashboard shows nine controls before the first patient (scanner, walk-in, date, "Today", doctor, search field, "Search" button, six status tabs), three buttons of equal weight on every row, and a 16-character ticket code nobody reads. The walk-in page uses unstyled native inputs with inline labels (no `walk-in-*` rules exist in `index.css`) and makes staff leave the day list. Both tasks are frontend only: `GET /workspace` already searches every date when `date` is empty, and its items carry `patient.profileId`.
-
-### T58: Walk-in booking in a side panel, search first
-- **Status:** todo · **Depends:** T57
-- **Goal:** Staff book a walk-in patient without leaving the day list, starting from one field that finds an existing profile or creates a new one.
-- **Files:** `frontend/src/pages/WalkInPage.jsx` (its logic moves to a new `frontend/src/components/walkIn/WalkInPanel.jsx`), `frontend/src/components/workspace/Workspace.jsx`, `WorkspaceTable.jsx`, `frontend/src/components/appointments/SlotPicker.jsx` (use), `frontend/src/routes.jsx`, `frontend/src/index.css`, locales, walk-in tests.
-- **Acceptance:**
-  - "Walk-in patient" on the dashboard opens a side panel (Radix `Dialog` styled as a sheet at the inline end, full screen under 48rem) over the day list. Escape or ✕ closes it.
-  - **One patient field.** Typing a name or phone lists matching profiles as you type (existing `usePatientProfileSearch`, minimum length unchanged), each with "Choose". The list ends with "+ New patient « … »", which opens the new-patient fields prefilled: digits go to the phone, text to the first name. A chosen profile shows as a removable chip.
-  - New-patient fields use Radix `TextField`, labels above, first and last name side by side, then phone and email (email marked optional, as the backend accepts it empty).
-  - Doctor select, then the slot picker starting on today; slots are clickable chips.
-  - One submit button that summarises the booking ("Book Ahmed · 09:30 · Dr …"). The duplicate warning, "Use this profile" and "Create anyway" keep their current behaviour, shown inside the panel.
-  - On success the panel closes, the day list refetches, and the new row is highlighted briefly.
-  - From a search result row, the `⋯` menu offers "New appointment", which opens the panel with that profile already chosen.
-  - `/staff/walk-ins` keeps working: it opens the dashboard with the panel open.
-  - fr/en/ar strings exist; the panel opens from the inline end and reads correctly in Arabic (RTL). Only `DESIGN.md` tokens are used.
-- **Notes:** no backend change and no new dependency.

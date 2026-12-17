@@ -146,7 +146,7 @@ describe("T08 staff dashboard", () => {
     expect(screen.queryByText("TOKEN-1")).toBeNull();
     expect(screen.queryByRole("button", { name: en.workspace.today })).toBeNull();
     expect(screen.getByRole("link", { name: en.scanner.open })).toHaveAttribute("href", "/staff/scanner");
-    expect(screen.getByRole("link", { name: en.walkIn.open })).toHaveAttribute("href", "/staff/walk-ins");
+    expect(screen.getByRole("button", { name: en.walkIn.open })).toBeInTheDocument();
   });
 
   it("filters by status, specialty, doctor, date and search", async () => {

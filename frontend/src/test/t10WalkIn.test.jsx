@@ -1,5 +1,6 @@
 import i18next from "i18next";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Theme } from "@radix-ui/themes";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   createState: { isSuccess: false, error: null },
   refresh: vi.fn(),
+  close: vi.fn(),
+  booked: vi.fn(),
 }));
 
 vi.mock("../hooks/useWalkIn", () => ({
@@ -61,9 +64,16 @@ vi.mock("../hooks/useAvailability", async (importOriginal) => {
   };
 });
 
-const { default: WalkInPage } = await import("../pages/WalkInPage");
+// Radix measures elements; jsdom has no ResizeObserver.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
-const renderPage = async (language = "en") => {
+const { default: WalkInPanel } = await import("../components/walkIn/WalkInPanel");
+
+const renderPanel = async (language = "en", props = {}) => {
   const i18n = i18next.createInstance();
   await i18n.init({
     lng: language,
@@ -73,12 +83,19 @@ const renderPage = async (language = "en") => {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter><WalkInPage /></MemoryRouter>
+      <Theme>
+        <MemoryRouter>
+          <WalkInPanel onClose={mocks.close} onBooked={mocks.booked} {...props} />
+        </MemoryRouter>
+      </Theme>
     </I18nextProvider>
   );
 };
 
 const karim = { _id: "p1", firstName: "Karim", lastName: "Ben Ali", phone: "********456", hasAccount: false };
+
+const typePatient = (value) =>
+  fireEvent.change(screen.getByLabelText(en.walkIn.patient), { target: { value } });
 
 const fillBooking = () => {
   fireEvent.change(screen.getByLabelText(en.walkIn.doctor), { target: { value: "d1" } });
@@ -87,28 +104,33 @@ const fillBooking = () => {
   fireEvent.click(within(screen.getByRole("group", { name: en.appointment.time })).getByRole("button", { name: "09:00" }));
 };
 
+const bookButton = () => screen.getByRole("button", { name: /^Book\b/ });
+const createButton = () => screen.getByRole("button", { name: /^Create and book/ });
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.searchResults = [];
   mocks.createState = { isSuccess: false, error: null };
-  mocks.create.mockResolvedValue({ data: {} });
+  mocks.create.mockResolvedValue({ data: { appointment: { _id: "a9" } } });
 });
 
-describe("T10 walk-in page", () => {
-  it("searches, selects an existing patient and books with patientProfileId", async () => {
+describe("T10/T58 walk-in panel", () => {
+  it("searches while typing, chooses an existing patient and books with patientProfileId", async () => {
     mocks.searchResults = [karim];
-    await renderPage();
-    fireEvent.change(screen.getByLabelText(en.walkIn.searchLabel), { target: { value: " karim " } });
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.search }));
+    await renderPanel();
+    expect(screen.getByRole("dialog", { name: en.walkIn.title })).toBeInTheDocument();
+    typePatient(" karim ");
+    const results = await screen.findByRole("list", { name: en.walkIn.results });
+    await within(results).findByText("Karim Ben Ali");
     expect(mocks.searchFor).toHaveBeenLastCalledWith("karim");
-
-    const results = screen.getByRole("list", { name: en.walkIn.results });
-    expect(within(results).getByText("Karim Ben Ali")).toBeInTheDocument();
     expect(within(results).getByText("********456")).toBeInTheDocument();
     fireEvent.click(within(results).getByRole("button", { name: en.walkIn.select }));
 
+    // The chosen profile is a removable chip.
+    expect(screen.getByRole("button", { name: "Remove Karim Ben Ali" })).toBeInTheDocument();
     fillBooking();
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.bookExisting }));
+    expect(bookButton()).toHaveTextContent(/^Book Karim Ben Ali · \d{2}:\d{2}.* · Dr Amal$/);
+    fireEvent.click(bookButton());
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.check).not.toHaveBeenCalled();
     expect(mocks.create).toHaveBeenCalledWith({
@@ -116,28 +138,46 @@ describe("T10 walk-in page", () => {
       doctorId: "d1",
       appointmentDate: SLOT,
     });
+    expect(mocks.booked).toHaveBeenCalledWith({ _id: "a9" });
   });
 
-  it("shows a no-result message", async () => {
-    await renderPage();
-    fireEvent.change(screen.getByLabelText(en.walkIn.searchLabel), { target: { value: "zz" } });
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.search }));
-    expect(screen.getByText(en.walkIn.noResults)).toBeInTheDocument();
+  it("does not search below two characters and removes the chip back to the field", async () => {
+    await renderPanel("en", { initialProfile: { _id: "p1", name: "Karim Ben Ali", phone: "***456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove Karim Ben Ali" }));
+    typePatient("k");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(mocks.searchFor).not.toHaveBeenCalledWith("k");
+  });
+
+  it("shows a no-result message and prefills a new patient from text or digits", async () => {
+    await renderPanel();
+    typePatient("Leila");
+    expect(await screen.findByText(en.walkIn.noResults)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "New patient « Leila »" }));
+    expect(screen.getByLabelText(en.walkIn.firstName)).toHaveValue("Leila");
+    expect(screen.getByLabelText(en.walkIn.phone)).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: en.walkIn.backToSearch }));
+    typePatient("22 123 456");
+    fireEvent.click(screen.getByRole("button", { name: "New patient « 22 123 456 »" }));
+    expect(screen.getByLabelText(en.walkIn.phone)).toHaveValue("22 123 456");
+    expect(screen.getByLabelText(en.walkIn.firstName)).toHaveValue("");
+    expect(screen.getByText(`(${en.walkIn.optional})`)).toBeInTheDocument();
   });
 
   it("checks duplicates before creating and asks for confirmation", async () => {
     mocks.check.mockResolvedValue({ data: { possibleDuplicates: [karim] } });
-    await renderPage();
+    await renderPanel();
     fireEvent.click(screen.getByRole("button", { name: en.walkIn.newPatient }));
     fireEvent.change(screen.getByLabelText(en.walkIn.firstName), { target: { value: "Karim" } });
     fireEvent.change(screen.getByLabelText(en.walkIn.phone), { target: { value: "22123456" } });
     fillBooking();
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.book }));
+    fireEvent.click(createButton());
 
     await screen.findByText(en.walkIn.duplicateWarning);
     expect(mocks.create).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.createAnyway }));
+    fireEvent.click(screen.getByRole("button", { name: /^Create anyway/ }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
     expect(mocks.check).toHaveBeenCalledTimes(1);
     expect(mocks.create.mock.calls[0][0]).toMatchObject({ firstName: "Karim", phone: "22123456", doctorId: "d1" });
@@ -146,42 +186,45 @@ describe("T10 walk-in page", () => {
 
   it("can switch to the existing duplicate instead of creating", async () => {
     mocks.check.mockResolvedValue({ data: { possibleDuplicates: [karim] } });
-    await renderPage();
+    await renderPanel();
     fireEvent.click(screen.getByRole("button", { name: en.walkIn.newPatient }));
     fireEvent.change(screen.getByLabelText(en.walkIn.firstName), { target: { value: "Karim" } });
     fillBooking();
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.book }));
+    fireEvent.click(createButton());
     fireEvent.click(await screen.findByRole("button", { name: en.walkIn.useExisting }));
 
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.bookExisting }));
+    fireEvent.click(bookButton());
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create.mock.calls[0][0]).toMatchObject({ patientProfileId: "p1" });
   });
 
   it("creates directly when no duplicate is found", async () => {
     mocks.check.mockResolvedValue({ data: { possibleDuplicates: [] } });
-    await renderPage();
+    await renderPanel();
     fireEvent.click(screen.getByRole("button", { name: en.walkIn.newPatient }));
     fireEvent.change(screen.getByLabelText(en.walkIn.firstName), { target: { value: "Leila" } });
     fillBooking();
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.book }));
+    fireEvent.click(createButton());
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
   });
 
   it("only offers slots once a doctor is chosen and refreshes them when the slot is taken", async () => {
-    mocks.searchResults = [karim];
     mocks.create.mockRejectedValue({ response: { status: 409, data: { data: { code: "SLOT_BOOKED" } } } });
-    await renderPage();
-    fireEvent.change(screen.getByLabelText(en.walkIn.searchLabel), { target: { value: "karim" } });
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.search }));
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.select }));
+    await renderPanel("en", { initialProfile: karim });
 
     expect(screen.getByText(en.availability.chooseDoctorFirst)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: en.walkIn.bookExisting })).toBeDisabled();
+    expect(bookButton()).toBeDisabled();
     fillBooking();
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.bookExisting }));
+    fireEvent.click(bookButton());
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith("d1"));
     expect(screen.getByRole("button", { name: "09:00" })).toHaveAttribute("aria-pressed", "false");
+    expect(mocks.booked).not.toHaveBeenCalled();
+  });
+
+  it("closes with the close button", async () => {
+    await renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: en.common.close }));
+    expect(mocks.close).toHaveBeenCalled();
   });
 
   it("shows the past-date error in Arabic", async () => {
@@ -189,9 +232,10 @@ describe("T10 walk-in page", () => {
       isSuccess: false,
       error: { response: { status: 400, data: { data: { code: "APPOINTMENT_DATE_IN_PAST" } } } },
     };
-    await renderPage("ar");
+    await renderPanel("ar");
+    expect(screen.getByRole("dialog", { name: ar.walkIn.title })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(ar.errors.appointmentDateInPast);
-    expect(screen.getByLabelText(ar.walkIn.searchLabel)).toBeInTheDocument();
+    expect(screen.getByLabelText(ar.walkIn.patient)).toBeInTheDocument();
   });
 });
 
@@ -199,18 +243,18 @@ describe("T56 walk-in email that already has an account", () => {
   it("sends the email to the duplicate check and warns without showing it", async () => {
     const owner = { ...karim, _id: "p9", hasAccount: true };
     mocks.check.mockResolvedValue({ data: { possibleDuplicates: [owner], emailHasAccount: true } });
-    await renderPage();
+    await renderPanel();
     fireEvent.click(screen.getByRole("button", { name: en.walkIn.newPatient }));
     fireEvent.change(screen.getByLabelText(en.walkIn.firstName), { target: { value: "Someone" } });
-    fireEvent.change(screen.getByLabelText(en.walkIn.email), { target: { value: "karim@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "karim@example.com" } });
     fillBooking();
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.book }));
+    fireEvent.click(createButton());
 
     await screen.findByText(en.walkIn.emailHasAccount);
     expect(mocks.check.mock.calls[0][0]).toMatchObject({ email: "karim@example.com" });
     expect(mocks.create).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: en.walkIn.useExisting }));
-    fireEvent.click(screen.getByRole("button", { name: en.walkIn.bookExisting }));
+    fireEvent.click(bookButton());
     await waitFor(() => expect(mocks.create).toHaveBeenCalled());
     expect(mocks.create.mock.calls[0][0]).toMatchObject({ patientProfileId: "p9" });
   });

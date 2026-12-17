@@ -192,19 +192,20 @@
     "open": "Add a patient",
     "searchLabel": "Search for an existing patient",
     "searchPlaceholder": "Name or phone",
-    "search": "Search",
     "newPatient": "New patient",
     "noResults": "No patient found. Check the spelling or create a new patient.",
-    "results": "Search results",
-    "select": "Select",
-    "selected": "Patient",
-    "change": "Change",
+    "select": "Choose",
     "backToSearch": "Back to search",
     "hasAccount": "has an account",
     "useExisting": "Use this patient",
     "createAnyway": "Create anyway",
     "bookExisting": "Book",
-    "emailHasAccount": "This email has an account: book on that patient's profile."
+    "emailHasAccount": "This email has an account: book on that patient's profile.",
+    "patient": "Patient",
+    "newPatientNamed": "New patient « {{text}} »",
+    "removePatient": "Remove {{name}}",
+    "optional": "optional",
+    "results": "Search results"
   },
   "notFound": {
     "title": "404",
@@ -485,7 +486,8 @@
     "clearSearch": "Clear search",
     "moreActions": "More actions for {{name}}",
     "code": "Code:",
-    "now": "Now {{time}}"
+    "now": "Now {{time}}",
+    "newAppointment": "New appointment"
   },
   "complete": {
     "title": "Complete this visit?",
